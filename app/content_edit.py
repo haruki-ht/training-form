@@ -1,0 +1,206 @@
+"""管理画面からの設問データの編集：YAML に書き戻す。
+
+ruamel.yaml の round-trip でコメント・並び・書き方（フロー形式・ブロック文字列）を保ったまま、
+変更した項目だけを書き換える。演習・設問の追加・削除、ID・形式の変更はここではできない
+（集めた回答との対応がずれるため。YAML を直接直す）。
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import os
+import tempfile
+from pathlib import Path
+from typing import Any
+
+import yaml as pyyaml
+from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap
+from ruamel.yaml.scalarstring import LiteralScalarString
+
+from .content import ContentError, Course, parse_course
+
+
+def _yaml() -> YAML:
+    y = YAML()
+    y.preserve_quotes = True
+    y.width = 100000  # 長い行を折り返さない
+    y.indent(mapping=2, sequence=4, offset=2)
+    return y
+
+
+def file_hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _s(v: Any) -> str:
+    return str(v if v is not None else "").replace("\r\n", "\n").strip()
+
+
+def _scalar(text: str) -> Any:
+    """複数行は | のブロックで書く。"""
+    return LiteralScalarString(text + "\n") if "\n" in text else text
+
+
+def _set_text(m: CommentedMap, key: str, new: str, cur: str, required: bool = False) -> None:
+    new = _s(new)
+    if new == _s(cur):
+        return
+    if not new and not required:
+        m.pop(key, None)
+    else:
+        m[key] = _scalar(new)
+
+
+def _set_bool(m: CommentedMap, key: str, new: bool, cur: bool) -> None:
+    if bool(new) == bool(cur):
+        return
+    if key in m or new:
+        m[key] = bool(new)
+
+
+def _apply_question(m: CommentedMap, q, d: dict) -> None:
+    _set_text(m, "prompt", d.get("prompt", q.prompt), q.prompt, required=True)
+    # 選択肢の文言（{記号: 文言} の形のときだけ。リストの形は記号＝文言なので変えない）
+    opts = d.get("options") or {}
+    if isinstance(m.get("options"), dict):
+        for o in q.options:
+            if o["key"] in opts and _s(opts[o["key"]]) and _s(opts[o["key"]]) != o["label"]:
+                k = next(k for k in m["options"] if str(k) == o["key"])
+                m["options"][k] = _s(opts[o["key"]])
+    if "answer" in d:
+        a = d["answer"]
+        if q.type == "single":
+            a = _s(a) or None
+        elif q.type == "multi":
+            a = [str(x) for x in (a or [])] or None
+        elif q.type == "grid":
+            a = {str(r): str(v) for r, v in (a or {}).items() if _s(v)} or None
+        else:
+            a = _s(a) or None
+        cur = q.answer
+        if q.type in ("single", "short", "long", "grid_text") and cur is not None:
+            cur = _s(cur)
+        if q.type == "multi" and cur is not None:
+            cur = [str(x) for x in cur]
+        if q.type == "grid" and isinstance(cur, dict):
+            cur = {str(r): str(v) for r, v in cur.items()}
+        if a != cur:
+            if a is None:
+                m.pop("answer", None)
+            elif q.type == "single":
+                # 記号が数字だけのとき、元の型（int）に合わせる
+                keys = {str(k): k for k in (m.get("options") or {})} if isinstance(m.get("options"), dict) else {}
+                m["answer"] = keys.get(a, a)
+            elif isinstance(a, str):
+                m["answer"] = _scalar(a)
+            else:
+                m["answer"] = a
+    if "accept" in d and q.type == "short":
+        acc = [_s(x) for x in (d.get("accept") or []) if _s(x)]
+        if acc != q.accept:
+            if acc:
+                m["accept"] = acc
+            else:
+                m.pop("accept", None)
+    if "auto_grade" in d:
+        _set_bool(m, "auto_grade", d["auto_grade"], m.get("auto_grade", False))
+    if "explanation" in d:
+        _set_text(m, "explanation", d["explanation"], q.explanation)
+    if "placeholder" in d:
+        _set_text(m, "placeholder", d["placeholder"], q.placeholder)
+    if "volatile" in d:
+        _set_bool(m, "volatile", d["volatile"], q.volatile)
+    if "review" in d and q.reviewable and bool(d["review"]) != q.review:
+        m["review"] = bool(d["review"])  # 演習の review: true を設問だけ外すときは review: false を書く
+    if "note" in d:
+        _set_text(m, "note", d["note"], m.get("note", ""))
+
+
+def _apply_exercise(m: CommentedMap, e, d: dict) -> None:
+    _set_text(m, "title", d.get("title", e.title), e.title, required=True)
+    if "minutes" in d:
+        try:
+            mins = int(d["minutes"] or 0)
+        except (TypeError, ValueError):
+            raise ContentError("目安時間は整数で入力してください")
+        if mins != e.minutes:
+            m["minutes"] = mins
+    for k in ("context", "note"):
+        if k in d:
+            _set_text(m, k, d[k], getattr(e, k))
+    # ヒント：既存の編集と末尾への追加（削除はしない。公開済みヒントの番号がずれるため）
+    if "hints" in d:
+        hs = m.get("hints")
+        new = [h for h in (d.get("hints") or []) if isinstance(h, dict)]
+        for i, h in enumerate(new):
+            title, body, vol = _s(h.get("title")), _s(h.get("body")), bool(h.get("volatile"))
+            if i < len(e.hints):
+                old = e.hints[i]
+                if (title or old["title"]) == old["title"] and body == old["body"] and vol == old["volatile"]:
+                    continue
+                item = hs[i]
+                if isinstance(item, str):
+                    item = CommentedMap()
+                    hs[i] = item
+                    if not title:
+                        title = old["title"]
+                if title:
+                    item["title"] = title
+                item["body"] = _scalar(body)
+                _set_bool(item, "volatile", vol, item.get("volatile", False))
+            elif body:
+                if hs is None:
+                    hs = m["hints"] = []
+                item = CommentedMap()
+                item["title"] = title or f"ヒント{i + 1}"
+                item["body"] = _scalar(body)
+                if vol:
+                    item["volatile"] = True
+                hs.append(item)
+    qmap = {str(qm.get("id")): qm for qm in (m.get("questions") or [])}
+    for q in e.questions:
+        if q.id in (d.get("questions") or {}):
+            _apply_question(qmap[q.id], q, d["questions"][q.id])
+
+
+def edit_exercise(path: Path, course: Course, ex_id: str, data: dict, base_hash: str | None) -> tuple[str, Course]:
+    """演習 ex_id を data の内容で書き換えた YAML の文字列と、その検証結果の講座を返す（書き込まない）。"""
+    src = path.read_text(encoding="utf-8")
+    if base_hash and base_hash != file_hash(src):
+        raise ContentError("ほかの人（またはファイルの直接編集）で設問データが更新されています。画面を開き直してから編集してください")
+    y = _yaml()
+    doc = y.load(src)
+    e = course.exercise(ex_id)
+    em = next((x for x in doc.get("exercises") or [] if str(x.get("id")) == ex_id), None)
+    if not e or em is None:
+        raise ContentError(f"演習 {ex_id} が見つかりません")
+    _apply_exercise(em, e, data)
+    out = io.StringIO()
+    y.dump(doc, out)
+    text = out.getvalue()
+    new = parse_course(pyyaml.safe_load(text), path.name)  # 読み込みと同じ検証
+    if new.id != course.id:
+        raise ContentError("講座IDは変更できません")
+    ne = new.exercise(ex_id)
+    if not ne or [q.id for q in ne.questions] != [q.id for q in e.questions]:
+        raise ContentError("設問の構成が変わっています（画面からは変更できません）")
+    return text, new
+
+
+def write_atomic(path: Path, text: str, backup_dir: Path, stamp: str) -> Path:
+    """前の内容を backup_dir に残してから、一時ファイル＋rename で置き換える。"""
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    bk = backup_dir / f"{path.stem}.{stamp}{path.suffix}"
+    bk.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(tmp, 0o664)  # サーバの配置ユーザ（同じグループ）からも書き換えられるように
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    return bk

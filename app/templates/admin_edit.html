@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}編集：{{ e.title }} - {{ c.title }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ back }}">← 戻る</a>
+  {% if nav.prev %}｜<a href="/admin/content/{{ c.id }}/edit/{{ nav.prev.id }}">前：{{ nav.prev.title }}</a>{% endif %}
+  {% if nav.next %}｜<a href="/admin/content/{{ c.id }}/edit/{{ nav.next.id }}">次：{{ nav.next.title }}</a>{% endif %}</p>
+<h1>設問データの編集 <span class="badge">{{ c.kind_label(e.kind) }}</span></h1>
+<p class="muted small">{{ c.title }}（{{ c.source }}）／ 演習ID {{ e.id }}。保存すると YAML ファイルを書き換え、すぐに採点・表示に反映します（提出済みの回答の正誤も変わります）。
+  前の内容はサーバの data/backup/content/ に残ります。演習・設問の追加や削除、ID・形式の変更は YAML を直接直してください。
+  <b>画面で直した YAML は「設問データ」画面からダウンロードして GitHub に反映してください。</b></p>
+{% if not writable %}<div class="error">サーバの content/ に書き込めないため保存できません（docs/OPERATIONS.md「画面での設問データの編集」を参照）。</div>{% endif %}
+
+<form id="edit" class="edit" data-course="{{ c.id }}" data-ex="{{ e.id }}" data-hash="{{ base_hash }}" onsubmit="return false">
+<section class="card">
+  <h2 style="margin-top:0">演習</h2>
+  <label>タイトル<input type="text" name="title" value="{{ e.title }}"></label>
+  <label class="short">目安時間（分）<input type="text" name="minutes" type="number" min="0" value="{{ e.minutes }}"></label>
+  <label>問題文・調査対象（受講者に表示。答えを書かない）<textarea name="context" rows="{{ [3, e.context.count('\n') + 2]|max }}">{{ e.context }}</textarea></label>
+  <label>講師メモ（受講者には表示しない）<textarea name="note" rows="2">{{ e.note }}</textarea></label>
+  <h3>ヒント・参考情報 <span class="muted small">（削除は YAML で。講師が公開した番号がずれるため）</span></h3>
+  <div id="hints">
+  {% for h in e.hints %}
+    <div class="hint-edit" data-hint>
+      <input type="text" name="h-title" value="{{ h.title }}" placeholder="見出し">
+      <textarea name="h-body" rows="{{ [2, h.body.count('\n') + 2]|max }}">{{ h.body }}</textarea>
+      <label class="chk"><input type="checkbox" name="h-vol" {{ 'checked' if h.volatile }}> 講座前に確認</label>
+    </div>
+  {% endfor %}
+  </div>
+  <button type="button" class="sub sm" id="add-hint">ヒントを追加</button>
+</section>
+
+{% for q in e.questions %}
+<section class="card q-edit" data-q="{{ q.id }}" data-type="{{ q.type }}">
+  <h2 style="margin-top:0">Q{{ loop.index }} <span class="muted small">{{ q.id }}・{{ {'single':'単一選択','multi':'複数選択','grid':'表（選択）','grid_text':'表（記述）','short':'短文','long':'記述'}[q.type] }}</span>
+    {% if q.gradable %}<span class="badge b-submitted">自動採点</span>{% endif %}</h2>
+  <label>設問文<textarea name="prompt" rows="{{ [2, q.prompt.count('\n') + 2]|max }}">{{ q.prompt }}</textarea></label>
+  {% set ans = q.answer %}
+  {% if q.type in ('single', 'multi') %}
+    <div class="lab">選択肢と正解{% if q.type == 'multi' %}（正解をすべてチェック）{% endif %}</div>
+    <table class="opts">
+    {% for o in q.options %}
+      <tr><td class="nowrap">
+        {% if q.type == 'single' %}<input type="radio" name="ans-{{ q.id }}" value="{{ o.key }}" {{ 'checked' if ans is not none and ans|string == o.key }}>
+        {% else %}<input type="checkbox" name="ans-{{ q.id }}" value="{{ o.key }}" {{ 'checked' if ans and o.key in ans|map('string')|list }}>{% endif %}
+        <b>{{ o.key }}</b></td>
+        <td>{% if o.key != o.label %}<input type="text" name="opt" data-key="{{ o.key }}" value="{{ o.label }}">{% else %}<span class="muted small">（記号がそのまま選択肢）</span>{% endif %}</td></tr>
+    {% endfor %}
+    {% if q.type == 'single' %}<tr><td class="nowrap"><input type="radio" name="ans-{{ q.id }}" value="" {{ 'checked' if ans is none }}> <span class="muted">なし</span></td><td class="muted small">正解なし（解答例は解説に書く）</td></tr>{% endif %}
+    </table>
+  {% elif q.type == 'grid' %}
+    <div class="lab">正解（行ごとに選ぶ）</div>
+    <table class="opts">
+    {% for r in q.rows %}<tr><th class="nowrap">{{ r }}</th><td><select name="grid" data-row="{{ r }}"><option value="">（なし）</option>
+      {% for col in q.columns %}<option value="{{ col.key }}" {{ 'selected' if ans and ans[r] is defined and ans[r]|string == col.key }}>{{ col.key }}{% if col.key != col.label %}：{{ col.label }}{% endif %}</option>{% endfor %}</select></td></tr>{% endfor %}
+    </table>
+  {% elif q.type == 'short' %}
+    <label>正解<input type="text" name="answer" value="{{ ans if ans is not none else '' }}"></label>
+    <label>別解（1行に1つ）<textarea name="accept" rows="{{ [2, q.accept|length + 1]|max }}">{{ q.accept|join('\n') }}</textarea></label>
+    <p class="muted small" style="margin:.2rem 0">比較のとき、全角半角・大文字小文字・空白・末尾の「.」・[.] などのマスク表記の違いは無視します。</p>
+  {% else %}
+    <label>解答例（表示のみ。自動採点しません）<textarea name="answer" rows="{{ [2, (ans|string).count('\n') + 2]|max if ans else 2 }}">{{ ans if ans is not none else '' }}</textarea></label>
+  {% endif %}
+  <label>解説（解答公開後に受講者へ表示）<textarea name="explanation" rows="{{ [2, q.explanation.count('\n') + 2]|max }}">{{ q.explanation }}</textarea></label>
+  <div class="ctrl">
+    {% if q.type in ('single', 'multi', 'grid', 'short') %}<label class="chk"><input type="checkbox" name="auto_grade" {{ 'checked' if q.auto_grade }}> 自動採点する</label>{% endif %}
+    {% if q.reviewable %}<label class="chk"><input type="checkbox" name="review" {{ 'checked' if q.id in review }}> 要採点（講師が ○／× を付ける）</label>{% endif %}
+    <label class="chk"><input type="checkbox" name="volatile" {{ 'checked' if q.volatile }}> 講座前に確認（実データ依存）</label>
+  </div>
+  {% if q.type in ('short', 'long', 'grid_text') %}<label>入力欄の薄い表示<input type="text" name="placeholder" value="{{ q.placeholder }}"></label>{% endif %}
+</section>
+{% endfor %}
+
+<div class="save-bar">
+  <button type="button" class="sub" id="diff-btn">変更点を確認</button>
+  <button type="button" id="save-btn" {{ 'disabled' if not writable }}>保存（YAML に書き込む）</button>
+  <a class="btn sub" href="/admin/content/{{ c.id }}/preview/{{ e.id }}" target="_blank" rel="noopener">受講者画面のプレビュー</a>
+  <span id="save-msg" class="muted"></span>
+</div>
+<pre id="diff" class="diff" hidden></pre>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/admin.js?v={{ VERSION }}"></script>
+<script>initEdit();</script>{% endblock %}

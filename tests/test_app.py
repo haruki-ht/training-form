@@ -162,3 +162,49 @@ def test_custom_kinds():
                           {"id": "q", "type": "single", "prompt": "p", "options": ["はい", "いいえ"],
                            "answer": "はい", "auto_grade": True}]}]})
     assert c.kinds == [{"id": "quiz", "label": "小テスト"}] and c.exercises[0].questions[0].gradable
+
+
+def test_content_edit(tmp_path):
+    """画面からの編集：変えた項目だけが YAML で変わり、コメントは残る。"""
+    import shutil
+
+    import yaml
+
+    from app import content_edit
+    src = ROOT / "content" / "osint-basic-v2.yaml"
+    path = tmp_path / src.name
+    shutil.copy(src, path)
+    c = parse_course(yaml.safe_load(path.read_text(encoding="utf-8")), path.name)
+    data = {"title": "ハンズオン1：新しい題", "questions": {
+        "q1": {"answer": "B", "explanation": "1行目\n2行目"},
+        "q5": {"review": True}}}
+    h = content_edit.file_hash(path.read_text(encoding="utf-8"))
+    text, new = content_edit.edit_exercise(path, c, "ho1", data, h)
+    e = new.exercise("ho1")
+    assert e.title == "ハンズオン1：新しい題" and e.questions[0].answer == "B"
+    assert e.questions[0].explanation == "1行目\n2行目" and e.questions[4].review
+    old = path.read_text(encoding="utf-8").splitlines()
+    assert text.splitlines()[:4] == old[:4]  # 先頭のコメントがそのまま
+    import difflib
+    added = [ln[1:].strip() for ln in difflib.unified_diff(old, text.splitlines(), lineterm="", n=0)
+             if ln[:1] == "+" and ln[:3] != "+++"]
+    assert added == ["title: ハンズオン1：新しい題", "answer: B", "auto_grade: true", "explanation: |",
+                     "1行目", "2行目", "review: true"], added
+    # 古い版を元にした保存は拒否
+    with pytest.raises(Exception):
+        content_edit.edit_exercise(path, c, "ho1", data, "0" * 16)
+    # 不正な値は保存しない（single の正解が選択肢にない → 警告になり採点対象外）
+    t2, n2 = content_edit.edit_exercise(path, c, "ho1", {"questions": {"q1": {"answer": "Z"}}}, h)
+    assert not n2.exercise("ho1").questions[0].gradable
+    bk = content_edit.write_atomic(path, text, tmp_path / "bk", "x")
+    assert bk.exists() and path.read_text(encoding="utf-8") == text
+
+
+def test_content_edit_api(admin):
+    r = admin.get("/admin/content/osint-basic-v2/edit/ho1")
+    assert r.status_code == 200 and "設問データの編集" in r.text
+    h = re.search(r'data-hash="(\w+)"', r.text).group(1)
+    r = admin.post("/api/a/content/osint-basic-v2/ho1", headers=H,
+                   json={"base_hash": h, "dry_run": True, "data": {"questions": {"q1": {"explanation": "テスト"}}}})
+    assert r.json()["ok"] and r.json()["changed"] and "+" in r.json()["diff"]
+    assert admin.get("/admin/content/osint-basic-v2/download").text.startswith("#")

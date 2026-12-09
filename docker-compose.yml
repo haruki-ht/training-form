@@ -12,7 +12,10 @@ services:
       - "${HTTP_PORT:-80}:8000"
     volumes:
       - ./data:/data              # DB・秘密鍵・バックアップ（これだけバックアップすればよい）
-      - ./content:/app/content:ro # 設問 YAML。書き換えて管理画面の「読み直す」で反映
+      - ./content:/app/content    # 設問 YAML。書き換えて管理画面の「読み直す」で反映。管理画面の「編集」もここに書き込む
+    # content/ を配置ユーザ（既定 gid 1000）と共有して、アプリ（uid 10001）からも書き込めるようにする
+    group_add:
+      - "${CONTENT_GID:-1000}"
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}

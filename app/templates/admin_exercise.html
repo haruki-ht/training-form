@@ -22,7 +22,8 @@
   {% endif %}
   <p class="muted small">「解答・解説を公開」にすると受講者は回答を変更できなくなり、正誤・答え・解説が表示されます。</p>
   <p><a class="btn sub sm" href="/admin/events/{{ ev.id }}/screen/{{ c.id }}/{{ e.id }}" target="_blank" rel="noopener">投影用画面を開く</a>
-     <a class="btn sub sm" href="/admin/content/{{ c.id }}/preview/{{ e.id }}" target="_blank" rel="noopener">受講者画面のプレビュー</a></p>
+     <a class="btn sub sm" href="/admin/content/{{ c.id }}/preview/{{ e.id }}" target="_blank" rel="noopener">受講者画面のプレビュー</a>
+     <a class="btn sub sm" href="/admin/content/{{ c.id }}/edit/{{ e.id }}?back={{ ('/admin/events/' ~ ev.id ~ '/ex/' ~ c.id ~ '/' ~ e.id)|urlencode }}">設問・正解を編集</a></p>
 </section>
 <section class="card">
   <h2 style="margin-top:0">経過時間</h2>

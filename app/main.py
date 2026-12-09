@@ -23,8 +23,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import export
-from .content import MODES, ContentStore
+from . import content_edit, export
+from .content import MODES, ContentError, ContentStore
 from .db import DB, JST, fmt_time, now
 from .service import STATUS_LABEL, Service
 
@@ -693,8 +693,11 @@ def admin_reset_event(request: Request, eid: int, confirm: str = Form("")):
 @app.get("/admin/content", response_class=HTMLResponse)
 def admin_content(request: Request):
     need_admin(request)
+    edits = {}
+    for r in db.q("SELECT ts, actor, detail FROM audit_log WHERE action='content.edit' ORDER BY id"):
+        edits[r["detail"].split(" ")[0]] = {"ts": r["ts"], "actor": r["actor"]}
     return render(request, "admin_content.html", courses=list(store.courses.values()), errors=store.errors,
-                  content_dir=str(CONTENT_DIR))
+                  content_dir=str(CONTENT_DIR), edits=edits)
 
 
 @app.post("/admin/content/reload")
@@ -713,6 +716,81 @@ def admin_content_course(request: Request, course: str, volatile: int = 0):
     if not c:
         raise HTTPException(404)
     return render(request, "admin_key.html", c=c, only_volatile=bool(volatile))
+
+
+def _course_path(c) -> Path:
+    path = (CONTENT_DIR / c.source).resolve()
+    if path.parent != CONTENT_DIR.resolve() or not path.is_file():
+        raise HTTPException(404)
+    return path
+
+
+@app.get("/admin/content/{course}/download")
+def admin_content_download(request: Request, course: str):
+    """設問データ（YAML）をそのままダウンロードする。画面で編集した内容を GitHub に反映するときに使う。"""
+    a = need_admin(request)
+    c = store.get(course)
+    if not c:
+        raise HTTPException(404)
+    path = _course_path(c)
+    db.audit(a, "content.download", c.source)
+    return Response(path.read_bytes(), media_type="application/x-yaml; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(c.source)}"})
+
+
+@app.get("/admin/content/{course}/edit/{ex_id}", response_class=HTMLResponse)
+def admin_content_edit(request: Request, course: str, ex_id: str, back: str = ""):
+    need_admin(request)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    text = _course_path(c).read_text(encoding="utf-8")
+    review = svc.review_set(c)[e.id]
+    idx = c.exercises.index(e)
+    nav = {"prev": c.exercises[idx - 1] if idx > 0 else None,
+           "next": c.exercises[idx + 1] if idx + 1 < len(c.exercises) else None}
+    if not back.startswith("/admin/"):
+        back = f"/admin/content/{c.id}#ex-{e.id}"
+    return render(request, "admin_edit.html", c=c, e=e, review=review, nav=nav, back=back,
+                  base_hash=content_edit.file_hash(text), writable=os.access(_course_path(c).parent, os.W_OK))
+
+
+@app.post("/api/a/content/{course}/{ex_id}")
+async def a_content_save(request: Request, course: str, ex_id: str):
+    """演習の設問データを YAML に書き戻す。dry_run なら変更点（差分）だけ返す。"""
+    require_json_header(request)
+    a = need_admin(request)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    body = await request.json()
+    path = _course_path(c)
+    old = path.read_text(encoding="utf-8")
+    try:
+        text, new = content_edit.edit_exercise(path, c, ex_id, body.get("data") or {}, body.get("base_hash"))
+    except ContentError as ex:
+        return JSONResponse({"ok": False, "error": str(ex)}, status_code=422)
+    import difflib
+    diff = "\n".join(difflib.unified_diff(old.splitlines(), text.splitlines(), c.source, c.source + "（保存後）",
+                                          lineterm="", n=1))
+    warns = [w for w in new.warnings if f"/{ex_id}" in w]
+    if body.get("dry_run") or text == old:
+        return {"ok": True, "changed": text != old, "diff": diff, "warnings": warns}
+    stamp = datetime.now(JST).strftime("%Y%m%d_%H%M%S")
+    try:
+        bk = content_edit.write_atomic(path, text, DATA_DIR / "backup" / "content", stamp)
+    except OSError as ex:
+        return JSONResponse({"ok": False, "error": f"ファイルに書き込めません（{ex.strerror}）。サーバの content/ の権限を確認してください"},
+                            status_code=500)
+    # 要採点は、画面の指定も含めて YAML に書いたので、管理画面の指定は消す（YAML の値＝表示中の値）
+    qs = body["data"].get("questions") or {}
+    svc.set_review(c, e, [q for q in qs if "review" in qs[q]], None)
+    store.reload()
+    db.audit(a, "content.edit", f"{c.source} {ex_id}（バックアップ {bk.name}）")
+    return {"ok": True, "changed": True, "diff": diff, "warnings": warns, "hash": content_edit.file_hash(text),
+            "error": store.errors.get(c.source)}
 
 
 @app.get("/admin/content/{course}/key.md")

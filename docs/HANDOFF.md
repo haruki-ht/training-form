@@ -34,6 +34,7 @@ claude.ai での検討結果（`C:\Users\diabolo\Downloads\osint_form_handoff\os
 - 経過時間タイマー（目安時間の超過を赤表示）
 - 投影用画面（分布を大きく表示。解答公開前は正解・正答率を映さない）
 - 記述回答の一覧（開いたときだけ表示）と講師の手動判定（○／×）、提出の差し戻し
+- 設問データの画面編集（YAML に書き戻し、ダウンロードして GitHub に反映。配置は画面で編集したファイルを上書きしない）
 - 要採点の指定（YAML の `review` と管理画面。管理画面の指定は review_flags テーブル）と、進捗ボードの「採点待ち」表示・新しい提出の強調
 - 受講者画面へのお知らせ表示
 - 回答の CSV 出力（Excel 用 BOM 付き）
@@ -50,6 +51,7 @@ training-form/
 │   ├── main.py        画面とAPI（FastAPI）
 │   ├── service.py     演習の状態・採点・進捗ボード・集計
 │   ├── content.py     YAML の読み込み・検証・採点（python -m app.content で検証）
+│   ├── content_edit.py 管理画面からの設問データの編集（ruamel.yaml でコメントを保ったまま YAML に書き戻す）
 │   ├── db.py          SQLite（スキーマはここ）
 │   ├── export.py      CSV・受講者の解答 HTML・解答一覧 Markdown
 │   ├── manage.py      管理コマンド（管理者追加・バックアップ・期限切れ削除）

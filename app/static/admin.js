@@ -257,3 +257,57 @@ function initExercise(eventId, course, exId, minutes, screen) {
   setInterval(load, 5000);
   setInterval(tick, 1000);
 }
+
+// 設問データの編集画面：フォームの内容を集めて YAML に書き戻す
+function initEdit() {
+  const f = document.getElementById("edit");
+  const $ = s => document.querySelector(s);
+  let dirty = false;
+  f.addEventListener("input", () => { dirty = true; });
+  window.addEventListener("beforeunload", ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+  $("#add-hint").addEventListener("click", () => {
+    $("#hints").append(el("div", {class: "hint-edit", "data-hint": ""},
+      el("input", {type: "text", name: "h-title", placeholder: "見出し"}), el("textarea", {name: "h-body", rows: 2}),
+      el("label", {class: "chk"}, el("input", {type: "checkbox", name: "h-vol"}), " 講座前に確認")));
+  });
+  const v = (root, n) => { const x = root.querySelector(`[name="${n}"]`); return x ? (x.type === "checkbox" ? x.checked : x.value) : undefined; };
+
+  function collect() {
+    const d = {title: v(f, "title"), minutes: v(f, "minutes"), context: v(f, "context"), note: v(f, "note"), questions: {}};
+    d.hints = [...f.querySelectorAll("[data-hint]")].map(h => ({title: v(h, "h-title"), body: v(h, "h-body"), volatile: v(h, "h-vol")}));
+    for (const s of f.querySelectorAll(".q-edit")) {
+      const q = {prompt: v(s, "prompt"), explanation: v(s, "explanation")}, t = s.dataset.type, id = s.dataset.q;
+      for (const k of ["auto_grade", "review", "volatile", "placeholder"]) { const x = v(s, k); if (x !== undefined) q[k] = x; }
+      if (t === "single") q.answer = (s.querySelector(`[name="ans-${id}"]:checked`) || {}).value || null;
+      else if (t === "multi") q.answer = [...s.querySelectorAll(`[name="ans-${id}"]:checked`)].map(x => x.value);
+      else if (t === "grid") { q.answer = {}; s.querySelectorAll('[name="grid"]').forEach(x => q.answer[x.dataset.row] = x.value); }
+      else q.answer = v(s, "answer");
+      if (t === "short") q.accept = v(s, "accept").split("\n");
+      const opts = s.querySelectorAll('[name="opt"]');
+      if (opts.length) { q.options = {}; opts.forEach(x => q.options[x.dataset.key] = x.value); }
+      d.questions[id] = q;
+    }
+    return d;
+  }
+
+  async function send(dryRun) {
+    const msg = $("#save-msg");
+    msg.textContent = dryRun ? "確認中…" : "保存中…"; msg.style.color = "";
+    const r = await fetch(`/api/a/content/${encodeURIComponent(f.dataset.course)}/${encodeURIComponent(f.dataset.ex)}`, {
+      method: "POST", headers: {"Content-Type": "application/json", "X-Requested-With": "fetch"},
+      body: JSON.stringify({data: collect(), base_hash: f.dataset.hash, dry_run: dryRun})});
+    const j = await r.json().catch(() => ({ok: false, error: `エラー（${r.status}）`}));
+    if (!j.ok) { msg.textContent = j.error || j.detail || "保存できませんでした"; msg.style.color = "var(--ng)"; return; }
+    const pre = $("#diff");
+    pre.hidden = !j.diff;
+    pre.replaceChildren(...(j.diff || "").split("\n").map(l => el("div", {class: l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : "", text: l})));
+    const w = j.warnings && j.warnings.length ? `　警告：${j.warnings.join(" / ")}` : "";
+    if (!j.changed) { msg.textContent = "変更はありません" + w; return; }
+    if (dryRun) { msg.textContent = "下の差分の内容で保存します（まだ保存していません）" + w; return; }
+    f.dataset.hash = j.hash; dirty = false;
+    msg.textContent = `保存しました（${new Date().toLocaleTimeString("ja-JP")}）` + w + (j.error ? `　読み込みエラー：${j.error}` : "");
+    msg.style.color = j.error ? "var(--ng)" : "var(--ok)";
+  }
+  $("#diff-btn").addEventListener("click", () => send(true));
+  $("#save-btn").addEventListener("click", () => send(false));
+}

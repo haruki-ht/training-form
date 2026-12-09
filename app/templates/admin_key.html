@@ -7,6 +7,7 @@
   {% if only_volatile %}<a class="btn sub sm" href="/admin/content/{{ c.id }}">全演習を表示</a>
   {% else %}<a class="btn sub sm" href="/admin/content/{{ c.id }}?volatile=1">講座前に確認が必要なものだけ</a>{% endif %}
   <a class="btn sub sm" href="/admin/content/{{ c.id }}/key.md{{ '?volatile=1' if only_volatile }}">Markdown で保存</a>
+  <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML をダウンロード</a>
   <button class="sub sm" onclick="print()">印刷・PDF</button>
 </p>
 {% for k in c.kinds %}
@@ -15,10 +16,11 @@
 {% if exs %}
 <h2>{{ k.label }}</h2>
 {% for e in exs %}
-<div class="key-ex card">
+<div class="key-ex card" id="ex-{{ e.id }}">
   <div class="ex-head"><h3 style="margin:0;flex:1">{{ e.title }}</h3>
     <span class="muted small">{{ e.id }}　章 {{ e.chapter }}　目安 {{ e.minutes }} 分　{{ MODES[e.mode] }}</span>
-    <a class="noprint small" href="/admin/content/{{ c.id }}/preview/{{ e.id }}">プレビュー</a></div>
+    <a class="noprint small" href="/admin/content/{{ c.id }}/preview/{{ e.id }}">プレビュー</a>
+    <a class="noprint btn sub sm" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a></div>
   {% if e.context %}<pre class="ctx">{{ e.context }}</pre>{% endif %}
   {% if e.note %}<p class="muted small">講師メモ：{{ e.note }}</p>{% endif %}
   {% for h in e.hints %}{% if not only_volatile or h.volatile %}<div class="hint"><b>{{ h.title }}</b>{% if h.volatile %} <span class="badge b-vol">講座前に確認</span>{% endif %}<pre>{{ h.body }}</pre></div>{% endif %}{% endfor %}

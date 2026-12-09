@@ -133,3 +133,16 @@ table.board td.flash{animation:flash 6s ease-out}
 tr.pend th,tr.pend td{background:#f6f0fe}
 .review-ctl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.85rem;margin:.2rem 0 .4rem}
 [hidden]{display:none!important}
+/* 設問データの編集 */
+form.edit label{display:block;margin:.5rem 0;font-size:.9rem;color:var(--sub)}
+form.edit label input:not([type=checkbox]):not([type=radio]),form.edit label textarea,.hint-edit input,.hint-edit textarea{display:block;width:100%;margin-top:.15rem;color:var(--ink)}
+form.edit label.short{max-width:12rem}
+form.edit label.chk{display:inline-flex;gap:.3rem;align-items:center;margin:.2rem .8rem .2rem 0;color:var(--ink)}
+form.edit .lab{font-size:.9rem;color:var(--sub);margin-top:.5rem}
+form.edit table.opts{border-collapse:collapse;width:100%}form.edit table.opts td,form.edit table.opts th{padding:.2rem .4rem;text-align:left;vertical-align:middle}
+form.edit table.opts td:last-child input{width:100%}
+.hint-edit{border-left:3px solid var(--line);padding:.3rem 0 .3rem .7rem;margin:.5rem 0}
+.save-bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:.6rem 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;z-index:5}
+pre.diff{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.6rem;font-size:.82rem;max-height:60vh;overflow:auto;white-space:pre-wrap}
+pre.diff .add{background:#e6f5ec}pre.diff .del{background:#fdeeee}
+form.edit textarea{min-height:2.6rem}

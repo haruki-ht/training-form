@@ -2,7 +2,9 @@
 {% block content %}
 <h1>設問データ</h1>
 <p class="muted">設問は <code>{{ content_dir }}</code> の YAML（1ファイル＝1講座）が唯一の元データです。
-  ファイルを変更したら「読み直す」を押してください（再起動は不要）。書き方は docs/CONTENT_GUIDE.md。</p>
+  ファイルを変更したら「読み直す」を押してください（再起動は不要）。書き方は docs/CONTENT_GUIDE.md。
+  正解・解説などは「解答一覧」の各演習の「編集」から画面で直せます（YAML に書き込みます）。
+  <b>画面で直したら「YAML」でダウンロードし、GitHub の content/ に反映してください</b>（反映するまで、配置し直してもサーバの内容が残ります）。</p>
 <form method="post" action="/admin/content/reload"><button>読み直す</button></form>
 {% for name, err in errors.items() %}<div class="error" style="margin-top:1rem"><b>{{ name }}</b>：{{ err }}<br><span class="small">（このファイルは前回読み込めた内容のまま動いています）</span></div>{% endfor %}
 <table class="list card" style="margin-top:1rem">
@@ -14,11 +16,13 @@
     <td style="min-width:20rem"><b>{{ c.title }}</b>
       <div class="muted small">{{ c.description }}</div>
       <div class="muted small">ID：{{ c.id }}　版：{{ c.version }}　ファイル：{{ c.source }}</div>
+      {% if edits.get(c.source) %}<div class="small" style="color:#5b21b6">画面で編集：{{ fmt_time(edits[c.source].ts) }}（{{ edits[c.source].actor }}）</div>{% endif %}
       {% for w in c.warnings %}<div class="small" style="color:var(--warn)">警告：{{ w }}</div>{% endfor %}</td>
     <td class="small nowrap">{% for k in c.kinds %}{{ k.label }} {{ c.exercises|selectattr('kind', 'equalto', k.id)|list|length }}<br>{% endfor %}<b>計 {{ c.exercises|length }}</b></td>
     <td class="small nowrap">{{ ns.q }} 問<br><span class="muted">うち自動採点 {{ ns.g }}</span></td>
     <td class="small nowrap">{% if ns.v %}<a href="/admin/content/{{ c.id }}?volatile=1">{{ ns.v }} 演習</a>{% else %}なし{% endif %}</td>
-    <td class="nowrap"><a class="btn sub sm" href="/admin/content/{{ c.id }}">解答一覧</a></td>
+    <td class="nowrap"><a class="btn sub sm" href="/admin/content/{{ c.id }}">解答一覧・編集</a>
+      <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML</a></td>
   </tr>
   {% endfor %}
 </table>
