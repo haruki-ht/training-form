@@ -244,3 +244,18 @@ def test_items_multiline():
     assert not grade(q, "emerson.ns.cloudflare.com")
     assert not grade(q, "emerson.ns.cloudflare.com\npoppy.ns.cloudflare.com\nx.example")
     assert grade(r, "toby.ns.cloudflare.com\ndara.ns.cloudflare.com") and grade(r, "dara.ns.cloudflare.com")
+
+
+def test_content_edit_pattern_quoting(tmp_path):
+    """? や [ を含む正規表現を画面から保存しても、YAML が壊れない（フロー形式の中でも）。"""
+    import shutil
+
+    import yaml
+
+    from app import content_edit
+    path = tmp_path / "osint-basic-v2.yaml"
+    shutil.copy(ROOT / "content" / "osint-basic-v2.yaml", path)
+    c = parse_course(yaml.safe_load(path.read_text(encoding="utf-8")), path.name)
+    pat = r"(?=.*a\.b)(?=.*[,、]?c).*"
+    text, new = content_edit.edit_exercise(path, c, "ch1-3", {"questions": {"q3": {"pattern": [pat]}}}, None)
+    assert new.exercise("ch1-3").question("q3").pattern == [pat]

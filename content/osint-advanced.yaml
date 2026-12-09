@@ -84,7 +84,9 @@ exercises:
         type: short
         prompt: ランサムウェアの感染経路で最も多いものとその割合
         answer: VPN 機器：18件（感染経路の有効回答36件中、50%）
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*vpn)(?=.*(?:50\s?%|18)).*'
 
   - id: ch1-3
     kind: challenge
@@ -106,8 +108,10 @@ exercises:
         type: short
         prompt: 製品名と、何のログイン画面か
         answer: Fortinet FortiGate（FortiOS）の SSL-VPN ログイン画面
-        auto_grade: false
+        auto_grade: true
         explanation: ロゴだけではベンダーまでしか分からない点がポイント
+        pattern:
+          - '(?=.*forti)(?=.*vpn).*'
       - id: q2
         type: short
         prompt: 悪用が確認されている脆弱性（CISA KEV 登録済み）を1件
@@ -138,18 +142,24 @@ exercises:
         type: short
         prompt: TrendMicro 社の検知結果
         answer: Trojan.JS.URSNIF.SMMR2
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*trojan\.js\.ursnif\.smmr2).*'
       - id: q3
         type: short
         prompt: ファイルの初回登録日
         answer: 2019-04-23 11:50:40 UTC
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*(?:2019\D0?4\D0?23(?!\d)|(?<!\d)0?23(?:st|nd|rd|th)?\s?apr[a-z]*\.?,?\s?2019|apr[a-z]*\.?\s?0?23(?:st|nd|rd|th)?,?\s?2019)).*'
       - id: q4
         type: short
         prompt: ファイルサイズ
         answer: 58.92 KB（60338 bytes）
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '.*(?:60,?338|58\.9\d?\s?kb).*'
       - id: q5
         type: short
         prompt: 登録時のファイル名
@@ -159,7 +169,9 @@ exercises:
         type: short
         prompt: ファイルのダウンロード先 URL
         answer: hxxp://news-medias[.]ru/report.exe
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*news-medias\.ru/report\.exe).*'
 
   - id: ch2-2
     kind: challenge
@@ -177,12 +189,16 @@ exercises:
         type: short
         prompt: ファイルタイプ（形式）
         answer: Win32 EXE
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*(?:win32|pe32|pe))(?=.*(?:exe|executable|実行)).*'
       - id: q2
         type: short
         prompt: コンパイルタイム
         answer: 2017-11-30 23:09:28 UTC
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*(?:2017\D0?11\D0?30(?!\d)|(?<!\d)0?30(?:st|nd|rd|th)?\s?nov[a-z]*\.?,?\s?2017|nov[a-z]*\.?\s?0?30(?:st|nd|rd|th)?,?\s?2017))(?=.*23:09).*'
       - id: q3
         type: short
         prompt: 登録時のファイル名
@@ -192,7 +208,9 @@ exercises:
         type: short
         prompt: 実行時に作成されるファイル名
         answer: C:\Documents and Settings\Administrator\Application Data\Microsoft\Apph0_36\aaclr_35.exe
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*aaclr_35\.exe).*'
 
   - id: ch2-3
     kind: challenge
@@ -210,7 +228,9 @@ exercises:
         type: short
         prompt: ファイルタイプ（形式）
         answer: MS Excel Spreadsheet
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '.*(?:excel|xls).*'
       - id: q2
         type: short
         prompt: 登録時のファイル名
@@ -220,12 +240,16 @@ exercises:
         type: short
         prompt: ファイル作成日
         answer: 2015-06-05 18:17:20 UTC
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*(?:2015\D0?6\D0?5(?!\d)|(?<!\d)0?5(?:st|nd|rd|th)?\s?jun[a-z]*\.?,?\s?2015|jun[a-z]*\.?\s?0?5(?:st|nd|rd|th)?,?\s?2015)).*'
       - id: q4
         type: short
         prompt: ファイルダウンロード先の URL
         answer: hxxp://actividades.laforetlanguages[.]com/wp-admin/BlkdOKDXL/
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*actividades\.laforetlanguages\.com/wp-admin/blkdokdxl).*'
       - id: q5
         type: short
         prompt: ファイルダウンロード先の HTTP レスポンスコード
@@ -255,20 +279,26 @@ exercises:
         type: short
         prompt: 割当てられていた IP アドレス
         answer: 108.160.132[.]108
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*108\.160\.132\.108).*'
       - id: q2
         type: short
         prompt: ドメインのレジストラ
         answer: PDR Ltd. d/b/a PublicDomainRegistry.com
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:publicdomainregistry|pdr\s?ltd)).*'
       - id: q3
         type: short
         prompt: 「1.」の IP アドレスの割当先組織
         answer: AS-CHOOPA（Choopa：Web ホスティングサービス）
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*choopa).*'
       - id: q4
         type: long
         prompt: 「1.」の IP アドレスが過去割り当てられていたドメイン
@@ -294,20 +324,26 @@ exercises:
         type: short
         prompt: ドメインに割り当てられていた IP アドレス
         answer: 162.210.102[.]230
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*162\.210\.102\.230).*'
       - id: q2
         type: short
         prompt: IP アドレスの割り当て地域
         answer: United States
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:united\s?states|(?<![a-z])usa?(?![a-z])|アメリカ|米国)).*'
       - id: q3
         type: short
         prompt: ドメインの登録レジストラ
         answer: TLDS, LLC DBA SRSPLUS
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:tlds|srsplus)).*'
       - id: q4
         type: long
         prompt: ドメインを管理する DNS サーバ
@@ -336,20 +372,26 @@ exercises:
         type: short
         prompt: ドメインに割り当てられていた IP アドレス
         answer: 108.61.163[.]36
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*108\.61\.163\.36).*'
       - id: q2
         type: short
         prompt: IP アドレスの割り当て地域
         answer: Japan
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:japan|(?<![a-z])jp(?![a-z])|日本)).*'
       - id: q3
         type: short
         prompt: ドメインの登録レジストラ
         answer: RETHEM HOSTING LLC
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*rethem).*'
       - id: q4
         type: long
         prompt: ドメインを管理する DNS サーバ
@@ -360,9 +402,11 @@ exercises:
         type: short
         prompt: 関連する攻撃者グループ
         answer: BlackTech
-        auto_grade: false
+        auto_grade: true
         volatile: true
         explanation: Pulse の情報から確認する
+        pattern:
+          - '(?=.*(?:black\s?tech|ブラックテック)).*'
 
   # =========================== 3.1 基本ツール：DNS History ===========================
   - id: ch4-1
@@ -579,14 +623,18 @@ exercises:
         type: short
         prompt: 権威 DNS サーバを運用する組織を確認してください
         answer: CLOUDFLARENET（Cloudflare）
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*cloudflare).*'
       - id: q2
         type: short
         prompt: メールサーバを運用する組織を確認してください
         answer: MICROSOFT-CORP-MSN-AS-BLOCK
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:microsoft|msn)).*'
       - id: q3
         type: long
         prompt: ホストで稼働するサービスのバージョンを確認してください
@@ -597,8 +645,10 @@ exercises:
         type: short
         prompt: 153.127.48.250 の稼働ポートを確認してください
         answer: 22/TCP、80/TCP、443/TCP
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?<!\d)22(?!\d))(?=.*(?<!\d)80(?!\d))(?=.*(?<!\d)443(?!\d)).*'
 
   - id: ch6-2
     kind: challenge
@@ -624,8 +674,10 @@ exercises:
         type: short
         prompt: ホスト「www」の発行者（Issuer）を確認してください
         answer: C=US, O=Google Trust Services LLC, CN=GTS CA 1D4
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:gts\s?ca\s?1d4|google\s?trust\s?services)).*'
       - id: q3
         type: short
         prompt: ホスト「chat」に最初に発行された証明書の発行日時を確認してください
@@ -656,18 +708,22 @@ exercises:
         type: short
         prompt: ドメインの登録日を確認してください
         answer: 2023年9月7日（7th September 2023）
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:2023\D0?9\D0?7(?!\d)|(?<!\d)0?7(?:st|nd|rd|th)?\s?sep[a-z]*\.?,?\s?2023|sep[a-z]*\.?\s?0?7(?:st|nd|rd|th)?,?\s?2023)).*'
       - id: q2
         type: short
         prompt: ドメインの権威 DNS サーバを確認してください（2021年03月時点）
         answer: ns03.domaincontrol.com、ns04.domaincontrol.com
-        auto_grade: false
+        auto_grade: true
+        items: true
       - id: q3
         type: short
         prompt: ドメインの権威 DNS サーバを確認してください（2023年06月時点）
         answer: ns1.bodis.com、ns2.bodis.com、ns3.bd-verify-gu7sqsxf6r.com
-        auto_grade: false
+        auto_grade: true
+        items: true
       - id: q4
         type: long
         prompt: 2022年11月17日時点の Whois データとその前の Whois データの差分を確認してください
@@ -790,31 +846,41 @@ exercises:
         type: short
         prompt: 本攻撃者グループの情報の作成日を確認してください
         answer: 2019年9月23日（23 September 2019）
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*(?:2019\D0?9\D0?23(?!\d)|(?<!\d)0?23(?:st|nd|rd|th)?\s?sep[a-z]*\.?,?\s?2019|sep[a-z]*\.?\s?0?23(?:st|nd|rd|th)?,?\s?2019)).*'
       - id: q2
         type: short
         prompt: 本攻撃者グループの別名を確認してください
         answer: Wicked Panda
-        auto_grade: false
+        auto_grade: true
         volatile: true
         explanation: ATT&CK の Associated Groups に複数の別名が載る。CrowdStrike の命名である Wicked Panda を想定
+        pattern:
+          - '(?=.*(?:wicked\s?panda|barium|winnti|blackfly|brass\s?typhoon|earth\s?baku|bronze\s?atlas|red\s?kelpie|grayfly|hoodoo)).*'
       - id: q3
         type: short
         prompt: 「2.」の名前を付けたセキュリティベンダを特定してください
         answer: CrowdStrike
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*(?:crowdstrike|クラウドストライク)).*'
       - id: q4
         type: short
         prompt: 本攻撃者グループによる攻撃を最後に確認した（情報を公開した）セキュリティベンダを確認してください
         answer: Mandiant（参考文献 4）
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*mandiant).*'
       - id: q5
         type: short
         prompt: 「4.」の攻撃はどこの組織をターゲットにしていたか確認してください
         answer: 米国の州政府（U.S. State Government）
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:州政府|state\s?government)).*'
 
   - id: ch6-7
     kind: challenge
@@ -964,8 +1030,10 @@ exercises:
         type: short
         prompt: SNS アカウントを確認して、攻撃者グループ名を解答してください
         answer: NoName057(16)
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*noname\s?057).*'
       - id: q3
         type: long
         prompt: 当該攻撃者グループが使用する「2.」で確認した SNS アカウント以外の SNS の URL を解答してください
@@ -1053,21 +1121,27 @@ exercises:
         type: short
         prompt: Q1. 対象ドメインが登録された日時を確認してください
         answer: 2025/11/24
-        auto_grade: false
+        auto_grade: true
         explanation: 参考：Whoxy（https://www.whoxy.com/kjarz.com）
+        pattern:
+          - '(?=.*(?:2025\D0?11\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?nov[a-z]*\.?,?\s?2025|nov[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025)).*'
       - id: q2
         type: short
         prompt: Q2. 対象ドメインに割り当てられた IP アドレスを確認してください（2025年）
         answer: 88.214.50[.]121
-        auto_grade: false
+        auto_grade: true
         volatile: true
         explanation: 参考：VirusTotal の Relations
+        pattern:
+          - '(?=.*88\.214\.50\.121).*'
       - id: q3
         type: short
         prompt: Q3. 対象ドメインに発行された SSL/TLS 証明書の有効期間を確認してください
         answer: 2025-11-24 11:13:01 〜 2026-02-22 11:13:00（UTC）
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        pattern:
+          - '(?=.*(?:2025\D0?11\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?nov[a-z]*\.?,?\s?2025|nov[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025))(?=.*(?:2026\D0?2\D0?22(?!\d)|(?<!\d)0?22(?:st|nd|rd|th)?\s?feb[a-z]*\.?,?\s?2026|feb[a-z]*\.?\s?0?22(?:st|nd|rd|th)?,?\s?2026)).*'
       - id: q4
         type: short
         prompt: Q4. サイトにアクセスした時にコピーされたコードからアクセスした可能性があるファイルのハッシュ値を確認してください

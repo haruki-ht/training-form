@@ -191,8 +191,10 @@ exercises:
         type: short
         prompt: 公式発表（一次情報）を探し、最初の公表日と発表者を確認してください
         answer: 2024年6月9日、株式会社KADOKAWA
-        auto_grade: false
+        auto_grade: true
         explanation: 2024年6月9日に KADOKAWA が「複数ウェブサイトにおける障害の発生について」を公表（6月8日未明からサーバにアクセスできない、サイバー攻撃の可能性が高い）。6月14日に「ランサムウェアを含む大規模なサイバー攻撃」と続報
+        pattern:
+          - '(?=.*(?:2024\D0?6\D0?9(?!\d)|(?<!\d)0?9(?:st|nd|rd|th)?\s?jun[a-z]*\.?,?\s?2024|jun[a-z]*\.?\s?0?9(?:st|nd|rd|th)?,?\s?2024))(?=.*kadokawa).*'
       - id: q2
         type: long
         prompt: 報道記事を2つ探し、公式発表にない情報とその情報源を挙げてください
@@ -338,7 +340,7 @@ exercises:
     questions:
       - {id: q1, type: short, prompt: 登録日／有効期限, answer: "登録日 2019/12/19／有効期限 2026/12/31（2026-12-09 時点。更新後は変わる）", pattern: ['.*2019[/-]12[/-]19.*2026[/-]12[/-]31.*'], auto_grade: true, volatile: true, multiline: true}
       - {id: q2, type: short, prompt: ドメインを管理するDNSサーバ, answer: "emerson.ns.cloudflare.com, poppy.ns.cloudflare.com", items: true, auto_grade: true, volatile: true}
-      - {id: q3, type: short, prompt: 技術連絡担当者の最終更新日, answer: "2024/05/31 16:30:58 (JST)", auto_grade: false, volatile: true, explanation: "whois HT60019JP -h whois.jprs.jp で技術連絡担当者のハンドルを引く"}
+      - {id: q3, type: short, prompt: 技術連絡担当者の最終更新日, answer: "2024/05/31 16:30:58 (JST)", auto_grade: true, volatile: true, explanation: "whois HT60019JP -h whois.jprs.jp で技術連絡担当者のハンドルを引く", pattern: ['(?=.*(?:2024\D0?5\D0?31(?!\d)|(?<!\d)0?31(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2024|may[a-z]*\.?\s?0?31(?:st|nd|rd|th)?,?\s?2024)).*']}
 
   - id: ch1-4
     kind: challenge
@@ -383,8 +385,8 @@ exercises:
       ヒント：値に含まれるドメイン名（google.com、outlook.com、cloudflare.com など）に注目しましょう
     note: 解説スライド「レコードから分かる利用サービス」を次に表示する。解答は 2026-12-09 に dig で確認した値。講座前に再確認する
     questions:
-      - {id: q1, type: short, prompt: "NSレコード：DNSを運用している事業者", answer: "Cloudflare（dara.ns.cloudflare.com, toby.ns.cloudflare.com）", auto_grade: false, volatile: true}
-      - {id: q2, type: short, prompt: "MXレコード：利用しているメールサービス", answer: "Proofpoint（mxa-00729401.gslb.pphosted.com, mxb-00729401.gslb.pphosted.com）", auto_grade: false, volatile: true, explanation: pphosted.com は Proofpoint のメールセキュリティサービス。受信メールを Proofpoint で中継・検査している}
+      - {id: q1, type: short, prompt: "NSレコード：DNSを運用している事業者", answer: "Cloudflare（dara.ns.cloudflare.com, toby.ns.cloudflare.com）", auto_grade: true, volatile: true, pattern: ['(?=.*cloudflare).*']}
+      - {id: q2, type: short, prompt: "MXレコード：利用しているメールサービス", answer: "Proofpoint（mxa-00729401.gslb.pphosted.com, mxb-00729401.gslb.pphosted.com）", auto_grade: true, volatile: true, explanation: pphosted.com は Proofpoint のメールセキュリティサービス。受信メールを Proofpoint で中継・検査している, pattern: ['(?=.*(?:proofpoint|pphosted)).*']}
       - {id: q3, type: long, prompt: "TXTレコード：メールの送信を許可しているサービス、所有確認から分かる利用サービス", answer: "v=spf1 include:_spf.google.com ~all → Google（Google Workspace）からのメール送信を許可／google-site-verification=…（2件）→ Google のサービス（Search Console など）で所有確認", auto_grade: false, volatile: true}
       - {id: q4, type: long, prompt: "www の A／CNAME と逆引き（PTR）：Webサイトのホスティング先・CDN", answer: "CNAME なし、A は 104.21.22.52 と 172.67.202.243（Cloudflare）、逆引きなし → Cloudflare の CDN 経由で公開", auto_grade: false, volatile: true}
 
@@ -398,8 +400,8 @@ exercises:
     context: digコマンドを用いて確認してください。調査対象 freeddns[.]org
     questions:
       - {id: q1, type: short, prompt: FQDNのAレコード, answer: 162.216.242.208, auto_grade: true, volatile: true}
-      - {id: q2, type: short, prompt: 1. のTTL値, answer: "86400", auto_grade: false, volatile: true, explanation: キャッシュの残り時間が表示されることがあるため権威サーバに問い合わせた値で確認}
-      - {id: q3, type: short, prompt: ドメインのNSレコード, answer: "ns0〜ns6.dynu.com", auto_grade: false, volatile: true}
+      - {id: q2, type: short, prompt: 1. のTTL値, answer: "86400", auto_grade: true, volatile: true, explanation: キャッシュの残り時間が表示されることがあるため権威サーバに問い合わせた値で確認}
+      - {id: q3, type: short, prompt: ドメインのNSレコード, answer: "ns0〜ns6.dynu.com", auto_grade: true, volatile: true, items: true, accept: [ns0.dynu.com ns1.dynu.com ns2.dynu.com ns3.dynu.com ns4.dynu.com ns5.dynu.com ns6.dynu.com], pattern: ['.*ns0.{1,3}ns6\.dynu\.com.*']}
 
   - id: ho3
     kind: handson
@@ -473,10 +475,10 @@ exercises:
     mode: form
     context: /home/user/training/challenge/sample-mail-header-1.txt
     questions:
-      - {id: q1, type: short, prompt: 送信元／送信先メールアドレス, answer: "from-addr@armoris.jp／to-addr@yahoo.co.jp", auto_grade: false}
-      - {id: q2, type: short, prompt: 送信日時とタイムゾーン, answer: "Mon, 26 May 2025 17:07:08 +0900", auto_grade: false}
+      - {id: q1, type: short, prompt: 送信元／送信先メールアドレス, answer: "from-addr@armoris.jp／to-addr@yahoo.co.jp", auto_grade: true, pattern: ['(?=.*from-addr@armoris\.jp)(?=.*to-addr@yahoo\.co\.jp).*']}
+      - {id: q2, type: short, prompt: 送信日時とタイムゾーン, answer: "Mon, 26 May 2025 17:07:08 +0900", auto_grade: true, pattern: ['(?=.*(?:2025\D0?5\D0?26(?!\d)|(?<!\d)0?26(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?26(?:st|nd|rd|th)?,?\s?2025))(?=.*17:07)(?=.*(?:\+0900|\+09:?00|jst|日本)).*']}
       - {id: q3, type: short, prompt: 送信に使用されたメーラ, answer: Mozilla Thunderbird, accept: [Thunderbird], auto_grade: true}
-      - {id: q4, type: short, prompt: 送信元IPアドレスと逆引き結果, answer: "121.2.168.222／p7902a8de.tokynt01.ap.so-net.ne.jp", auto_grade: false, volatile: true}
+      - {id: q4, type: short, prompt: 送信元IPアドレスと逆引き結果, answer: "121.2.168.222／p7902a8de.tokynt01.ap.so-net.ne.jp", auto_grade: true, volatile: true, pattern: ['(?=.*121\.2\.168\.222)(?=.*p7902a8de\.tokynt01\.ap\.so-net\.ne\.jp).*']}
 
   - id: ho4-1
     kind: handson
@@ -490,9 +492,9 @@ exercises:
       /home/user/training/handson/mail/ph-sample-1.eml
     questions:
       - {id: q1, type: long, prompt: From の表示名とメールアドレス（ドメイン）を確認し、ギャップを指摘してください, answer: "表示名「Amazon.co.jp」、アドレス Amazon.kazu.break@pivq[.]com（Amazon と無関係のドメイン）", auto_grade: false}
-      - {id: q2, type: short, prompt: 送信日時とタイムゾーンを確認し、日本時間に直してください, answer: "Fri, 23 May 2025 23:16:04 +0000 → 2025/05/24（土）08:16:04 JST", auto_grade: false}
-      - {id: q3, type: short, prompt: 送信元 IP アドレス（Received）の割り当て組織・国を確認してください, answer: "177.136.37.232：TASCOM TELECOMUNICAÇÕES LTDA（ブラジル）", auto_grade: false, volatile: true}
-      - {id: q4, type: short, prompt: 本文内の URL のドメインを確認してください（アクセスはしない）, answer: "gybqx[.]cn", auto_grade: false}
+      - {id: q2, type: short, prompt: 送信日時とタイムゾーンを確認し、日本時間に直してください, answer: "Fri, 23 May 2025 23:16:04 +0000 → 2025/05/24（土）08:16:04 JST", auto_grade: true, pattern: ['(?=.*(?:2025\D0?5\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025))(?=.*(?<!\d)0?8:16).*']}
+      - {id: q3, type: short, prompt: 送信元 IP アドレス（Received）の割り当て組織・国を確認してください, answer: "177.136.37.232：TASCOM TELECOMUNICAÇÕES LTDA（ブラジル）", auto_grade: true, volatile: true, pattern: ['(?=.*tascom)(?=.*(?:ブラジル|brazil|(?<![a-z])br(?![a-z]))).*']}
+      - {id: q4, type: short, prompt: 本文内の URL のドメインを確認してください（アクセスはしない）, answer: "gybqx[.]cn", auto_grade: true, pattern: ['(?=.*gybqx\.cn).*']}
       - {id: q5, type: long, prompt: 本物の Amazon からのメールではないと判断できる根拠を2つ挙げてください, auto_grade: false, explanation: 表示名とドメインの不一致／送信元が Amazon と無関係の海外 ISP／URL のドメインが無関係}
 
   - id: ho4-2
@@ -508,7 +510,7 @@ exercises:
     note: 4-1 が早く終わった人向けの発展課題。時間内に終わらなかった場合は持ち帰り課題とし、解答例を配布する
     questions:
       - {id: q1, type: long, prompt: From の表示名（エンコードされている）をデコードし、表示名とメールアドレスを確認してください, answer: "表示名「佐川急便株式会社」（=?utf-8?B?5L2Q5bed5oCl5L6/5qCq5byP5Lya56S+?=）、notice.mojiwd@service.ftgyvyy[.]cn", auto_grade: false}
-      - {id: q2, type: short, prompt: 送信日時とタイムゾーンを確認し、日本時間に直してください, answer: "Thu, 22 May 2025 06:31:33 +0800 → 2025/05/22（木）07:31:33 JST", auto_grade: false}
+      - {id: q2, type: short, prompt: 送信日時とタイムゾーンを確認し、日本時間に直してください, answer: "Thu, 22 May 2025 06:31:33 +0800 → 2025/05/22（木）07:31:33 JST", auto_grade: true, pattern: ['(?=.*(?:2025\D0?5\D0?22(?!\d)|(?<!\d)0?22(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?22(?:st|nd|rd|th)?,?\s?2025))(?=.*(?<!\d)0?7:31).*']}
       - {id: q3, type: long, prompt: Received ヘッダにある送信元 IP アドレスの割り当て組織・国を確認してください, answer: "107.172.76.105：RackNerd LLC（米国、ARIN）／43.165.191.24：whois で特定できない場合あり", auto_grade: false, volatile: true}
       - {id: q4, type: short, prompt: 使用しているメーラ（X-Mailer）を確認してください, answer: "Foxmail 6, 13, 102, 15 [cn]", accept: ["Foxmail 6,13,102,15 [cn]", Foxmail], auto_grade: true}
       - {id: q5, type: long, prompt: 4-1 と共通する「なりすましメールの特徴」を挙げてください, auto_grade: false}
@@ -523,8 +525,8 @@ exercises:
     mode: form
     context: Linux 上で /home/user/training 以下に sample.txt を作成し、SHA256 を取得→内容を変更して保存→再取得（値が変化することを確認する）
     questions:
-      - {id: q1, type: short, prompt: "SHA256（sample text1 を入力した場合）", answer: cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b, auto_grade: false, explanation: 改行の有無で値が変わるため、入力方法をそろえないと一致しない}
-      - {id: q2, type: short, prompt: "SHA256（sample text2 を次の行に追記した場合）", answer: 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b, auto_grade: false}
+      - {id: q1, type: short, prompt: "SHA256（sample text1 を入力した場合）", answer: cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b, auto_grade: true, explanation: 改行の有無で値が変わるため、入力方法をそろえないと一致しない, pattern: ['.*(?:cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b|325d6b77bbab57535074d8e3efc6843e3dcbdd0bc03ebb061752714b4b84d9b2).*']}
+      - {id: q2, type: short, prompt: "SHA256（sample text2 を次の行に追記した場合）", answer: 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b, auto_grade: true, pattern: ['.*(?:74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b|94ddf118ac71cf8551e3eae7fa7500bb2b7b0f89e12d3a602f86603a4b696bab).*']}
 
   - id: ho5-1
     kind: handson
@@ -591,8 +593,8 @@ exercises:
         prompt: 送信ドメイン認証の結果を確認し、その結果から「言えること」と「言えないこと」を答えてください
         auto_grade: false
         explanation: SPF・DKIM・DMARC はすべて pass。freemail.example から送られたことは確認できるが、誰でも作れるフリーメールのため、送信者が本物の応募者かは分からない。Received でたどれるのもフリーメールの送信サーバ（198.51.100.25）まで
-      - {id: q3, type: short, prompt: 送信日時とタイムゾーンを確認してください, answer: "Mon, 7 Dec 2026 09:12:40 +0800 → 日本時間 10:12:40", auto_grade: false, explanation: Date はメールソフトなら端末、Web メールならサービス側の設定で付くため、送信環境が日本時間でない可能性はあるが断定できない。単独では根拠にしない}
-      - {id: q4, type: short, prompt: 本文のリンク先のドメインと、それがどのようなサービスかを答えてください（アクセスはしない）, answer: "drive.google.com（Google ドライブ）", auto_grade: false, explanation: 正規のクラウドストレージを悪用したファイルの受け渡し}
+      - {id: q3, type: short, prompt: 送信日時とタイムゾーンを確認してください, answer: "Mon, 7 Dec 2026 09:12:40 +0800 → 日本時間 10:12:40", auto_grade: true, explanation: Date はメールソフトなら端末、Web メールならサービス側の設定で付くため、送信環境が日本時間でない可能性はあるが断定できない。単独では根拠にしない, pattern: ['(?=.*(?<!\d)0?9:12)(?=.*\+0?8:?00).*', '(?=.*10:12).*']}
+      - {id: q4, type: short, prompt: 本文のリンク先のドメインと、それがどのようなサービスかを答えてください（アクセスはしない）, answer: "drive.google.com（Google ドライブ）", auto_grade: true, explanation: 正規のクラウドストレージを悪用したファイルの受け渡し, pattern: ['(?=.*drive\.google\.com).*']}
 
   - id: final-2
     kind: final

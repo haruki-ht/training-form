@@ -15,8 +15,8 @@ from typing import Any
 
 import yaml as pyyaml
 from ruamel.yaml import YAML
-from ruamel.yaml.comments import CommentedMap
-from ruamel.yaml.scalarstring import LiteralScalarString
+from ruamel.yaml.comments import CommentedMap, CommentedSeq
+from ruamel.yaml.scalarstring import LiteralScalarString, SingleQuotedScalarString
 
 from .content import ContentError, Course, parse_course
 
@@ -27,6 +27,26 @@ def _yaml() -> YAML:
     y.width = 100000  # 長い行を折り返さない
     y.indent(mapping=2, sequence=4, offset=2)
     return y
+
+
+def put(m: CommentedMap, key: str, value: Any) -> None:
+    """キーを設定する。新しいキーを末尾に足すとき、最後のキーの後ろの空行・コメントは新しいキーの後ろへ移す
+    （そのままだと「空行 → 新しいキー」の順になり、次の項目との区切りが崩れる）。"""
+    if key in m or not len(m):
+        m[key] = value
+        return
+    last = list(m.keys())[-1]
+    tok = m.ca.items.get(last)
+    m[key] = value
+    if tok and len(tok) > 2 and tok[2] is not None:
+        if isinstance(value, list) and value:
+            # 値がリスト（ブロック形式）なら、空行は最後の要素の後ろに付ける
+            seq = value if isinstance(value, CommentedSeq) else CommentedSeq(value)
+            seq.ca.items[len(seq) - 1] = [tok[2], None]
+            m[key] = seq
+        else:
+            m.ca.items[key] = [None, None, tok[2], None]
+        tok[2] = None
 
 
 def file_hash(text: str) -> str:
@@ -49,14 +69,14 @@ def _set_text(m: CommentedMap, key: str, new: str, cur: str, required: bool = Fa
     if not new and not required:
         m.pop(key, None)
     else:
-        m[key] = _scalar(new)
+        put(m, key, _scalar(new))
 
 
 def _set_bool(m: CommentedMap, key: str, new: bool, cur: bool) -> None:
     if bool(new) == bool(cur):
         return
     if key in m or new:
-        m[key] = bool(new)
+        put(m, key, bool(new))
 
 
 def _apply_question(m: CommentedMap, q, d: dict) -> None:
@@ -91,16 +111,16 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
             elif q.type == "single":
                 # 記号が数字だけのとき、元の型（int）に合わせる
                 keys = {str(k): k for k in (m.get("options") or {})} if isinstance(m.get("options"), dict) else {}
-                m["answer"] = keys.get(a, a)
+                put(m, "answer", keys.get(a, a))
             elif isinstance(a, str):
-                m["answer"] = _scalar(a)
+                put(m, "answer", _scalar(a))
             else:
-                m["answer"] = a
+                put(m, "answer", a)
     if "accept" in d and q.type == "short":
         acc = [_s(x) for x in (d.get("accept") or []) if _s(x)]
         if acc != q.accept:
             if acc:
-                m["accept"] = acc
+                put(m, "accept", acc)
             else:
                 m.pop("accept", None)
     if "pattern" in d and q.type == "short":
@@ -109,7 +129,8 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
         cur = [str(x) for x in (cur if isinstance(cur, list) else [cur] if cur else [])]
         if pats != cur:
             if pats:
-                m["pattern"] = pats
+                # 正規表現は ? や [ を含むので、必ず引用符で囲む（フロー形式の中でも壊れないように）
+                put(m, "pattern", [SingleQuotedScalarString(p) for p in pats])
             else:
                 m.pop("pattern", None)
     if "auto_grade" in d:
@@ -125,7 +146,7 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
             if k in d:
                 _set_bool(m, k, d[k], getattr(q, k))
     if "review" in d and q.reviewable and bool(d["review"]) != q.review:
-        m["review"] = bool(d["review"])  # 演習の review: true を設問だけ外すときは review: false を書く
+        put(m, "review", bool(d["review"]))  # 演習の review: true を設問だけ外すときは review: false を書く
     if "note" in d:
         _set_text(m, "note", d["note"], m.get("note", ""))
 
@@ -138,7 +159,7 @@ def _apply_exercise(m: CommentedMap, e, d: dict) -> None:
         except (TypeError, ValueError):
             raise ContentError("目安時間は整数で入力してください")
         if mins != e.minutes:
-            m["minutes"] = mins
+            put(m, "minutes", mins)
     for k in ("context", "note"):
         if k in d:
             _set_text(m, k, d[k], getattr(e, k))
@@ -164,7 +185,7 @@ def _apply_exercise(m: CommentedMap, e, d: dict) -> None:
                 _set_bool(item, "volatile", vol, item.get("volatile", False))
             elif body:
                 if hs is None:
-                    hs = m["hints"] = []
+                    hs = []; put(m, "hints", hs)
                 item = CommentedMap()
                 item["title"] = title or f"ヒント{i + 1}"
                 item["body"] = _scalar(body)

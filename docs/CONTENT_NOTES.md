@@ -97,3 +97,93 @@
 - ho5 q1 の攻撃発生時期：md の「2026年上半期」のまま。レポートで要確認
 - ho3 q1・q4：スライドの「不審ですか？」「感染しますか？」を二択にした
 - 自動採点は時期で変わりにくい値のみ（JVNDB 番号、KEV 追加日、件数、ファイル名、ファミリー名、ハッシュ値など）。日付・サイズ・コンパイル時刻は表記が揺れるので手動判定
+
+## 正規表現・複数の値による自動採点（2026-12-09 追加）
+
+正規表現（pattern）と複数の値（items）を使えるようにしたのに合わせて、自動採点していなかった短文の設問を自動採点にした。
+判定の条件は YAML の pattern／items／accept。「講座前確認」が ○ の設問は値が変わりうるので、講座前に確認し、変わっていたら管理画面の編集画面で正規表現を直す。
+正規表現は「必要な値が含まれていれば正解」とし、表記の揺れ（日付の書き方、[.] 表記、ラベルの有無、改行・カンマ区切り）は許している。外れた回答は講師が ○ を付けて直す。
+
+
+### OSINT基礎
+
+| 設問 | 内容 | 方法 | 正解になる例 | 不正解になる例 | 講座前確認 |
+|---|---|---|---|---|---|
+| ch2 q1 | 送信元/送信先メールアドレスを確認してください | 正規表現 | from-addr@armoris.jp / to-addr@yahoo.co.jp ／ 送信元 from-addr@armoris.jp ⏎ 送信先 to-addr@yahoo.co.jp | from-addr@armoris.jp |  |
+| ch2 q2 | 送信日時とタイムゾーンを確認してください | 正規表現 | Date: Mon, 26 May 2025 17:07:08 +0900 ／ 2025/05/26 17:07:08 JST | 17:07:08 +0900 ／ 2025/05/26 17:07:08 |  |
+| ch3 q1 | SHA256でハッシュ値の取得を実施 | 正規表現 | cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b ／ 325D6B77BBAB57535074D8E3EFC6843E3DCBDD0BC03EBB061752714B4B84D9B2 ／ SHA256: cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b | 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b |  |
+| ch3 q3 | SHA256でハッシュ値の再取得を実施（値が変化する事を確認する） | 正規表現 | 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b ／ 94ddf118ac71cf8551e3eae7fa7500bb2b7b0f89e12d3a602f86603a4b696bab | cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b |  |
+| ho4-1 q1 | 送信元メールアドレスおよびドメインを確認してください | 正規表現 | Amazon.kazu.break@pivq[.]com／pivq[.]com ／ amazon.kazu.break@pivq.com | pivq.com ／ Amazon.co.jp |  |
+| ho4-1 q2 | 送信日時とタイムゾーンを確認してください | 正規表現 | Fri, 23 May 2025 23:16:04 +0000 ／ 2025/05/24 08:16:04 JST ／ 日本時間 2025年5月24日 8:16 | 23:16:04 +0000 ／ 2025/05/24 23:16 |  |
+| ho4-2 q1 | 送信元メールアドレスおよびドメインを確認してください | 正規表現 | 佐川急便株式会社 <notice.mojiwd@service.ftgyvyy[.]cn>／service.ftgyvyy[.]cn | service.ftgyvyy.cn |  |
+| ho4-2 q2 | 送信日時とタイムゾーンを確認してください | 正規表現 | Thu, 22 May 2025 06:31:33 +0800 ／ 2025/05/22 07:31:33 JST | 06:31:33 ／ 2025/05/23 07:31 |  |
+| ch1-6 q2 | 1. のTTL値の確認 | 正解と一致 | 86400 | 6573 | ○ |
+| ch2 q4 | 送信元IPアドレスと逆引き結果を確認してください | 正規表現 | 121.2.168.222／p7902a8de.tokynt01.ap.so-net.ne.jp. | 121.2.168.222 | ○ |
+| ho4-1 q3 | 送信元IPアドレスの割り当て組織/地域を確認してください | 正規表現 | TASCOM TELECOMUNICAÇÕES LTDA／ブラジル ／ tascom, BR | TASCOM | ○ |
+
+### OSINT基礎（改良版）
+
+| 設問 | 内容 | 方法 | 正解になる例 | 不正解になる例 | 講座前確認 |
+|---|---|---|---|---|---|
+| ho2 q1 | 公式発表（一次情報）を探し、最初の公表日と発表者を確認してください | 正規表現 | 2024年6月9日、株式会社KADOKAWA ／ KADOKAWA 2024/06/09 | 2024年6月8日 KADOKAWA ／ 2024年6月9日 |  |
+| ch2 q1 | 送信元／送信先メールアドレス | 正規表現 | from-addr@armoris.jp／to-addr@yahoo.co.jp | to-addr@yahoo.co.jp |  |
+| ch2 q2 | 送信日時とタイムゾーン | 正規表現 | Mon, 26 May 2025 17:07:08 +0900 | Mon, 26 May 2025 17:07:08 |  |
+| ho4-1 q2 | 送信日時とタイムゾーンを確認し、日本時間に直してください | 正規表現 | Fri, 23 May 2025 23:16:04 +0000 → 2025/05/24（土）08:16:04 JST ／ 2025-05-24 8:16 | Fri, 23 May 2025 23:16:04 +0000 |  |
+| ho4-1 q4 | 本文内の URL のドメインを確認してください（アクセスはしない） | 正規表現 | gybqx[.]cn ／ http://gybqx.cn/xxx | gybqx.com |  |
+| ho4-2 q2 | 送信日時とタイムゾーンを確認し、日本時間に直してください | 正規表現 | Thu, 22 May 2025 06:31:33 +0800 → 2025/05/22（木）07:31:33 JST | Thu, 22 May 2025 06:31:33 +0800 |  |
+| ch3 q1 | SHA256（sample text1 を入力した場合） | 正規表現 | cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b ／ 325d6b77bbab57535074d8e3efc6843e3dcbdd0bc03ebb061752714b4b84d9b2 | 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b |  |
+| ch3 q2 | SHA256（sample text2 を次の行に追記した場合） | 正規表現 | 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b ／ 94ddf118ac71cf8551e3eae7fa7500bb2b7b0f89e12d3a602f86603a4b696bab | cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b |  |
+| final-1 q3 | 送信日時とタイムゾーンを確認してください | 正規表現 | Mon, 7 Dec 2026 09:12:40 +0800 ／ 日本時間 10:12:40 | 09:12:40 |  |
+| final-1 q4 | 本文のリンク先のドメインと、それがどのようなサービスかを答えてください（アクセスはしない） | 正規表現 | drive.google.com（Google ドライブ） ／ drive[.]google[.]com | google.com |  |
+| ch1-3 q3 | 技術連絡担当者の最終更新日 | 正規表現 | 2024/05/31 16:30:58 (JST) ／ 2024-05-31 | 2024/05/30 | ○ |
+| ch1-5 q1 | NSレコード：DNSを運用している事業者 | 正規表現 | Cloudflare ／ dara.ns.cloudflare.com | Google | ○ |
+| ch1-5 q2 | MXレコード：利用しているメールサービス | 正規表現 | Proofpoint ／ mxa-00729401.gslb.pphosted.com | Google | ○ |
+| ch1-6 q2 | 1. のTTL値 | 正解と一致 | 86400 | 6573 | ○ |
+| ch1-6 q3 | ドメインのNSレコード | 複数の値（順不同）＋正規表現 | ns0.dynu.com ⏎ ns1.dynu.com ⏎ ns2.dynu.com ⏎ ns3.dynu.com ⏎ ns4.dynu.com ⏎ ns5.dynu.com ⏎ ns6.dynu.com ／ ns0〜ns6.dynu.com ／ ns6.dynu.com, ns5.dynu.com, ns4.dynu.com, ns3.dynu.com, ns2.dynu.com, ns1.dynu.com, ns0.dynu.com | ns0.dynu.com ／ ns0.dynu.com ns1.dynu.com | ○ |
+| ch2 q4 | 送信元IPアドレスと逆引き結果 | 正規表現 | 121.2.168.222 ⏎ p7902a8de.tokynt01.ap.so-net.ne.jp | p7902a8de.tokynt01.ap.so-net.ne.jp | ○ |
+| ho4-1 q3 | 送信元 IP アドレス（Received）の割り当て組織・国を確認してください | 正規表現 | 177.136.37.232：TASCOM TELECOMUNICAÇÕES LTDA（ブラジル） | ブラジル | ○ |
+
+### OSINT実践
+
+| 設問 | 内容 | 方法 | 正解になる例 | 不正解になる例 | 講座前確認 |
+|---|---|---|---|---|---|
+| ch1-2 q3 | ランサムウェアの感染経路で最も多いものとその割合 | 正規表現 | VPN 機器：18件（50%） ／ VPN機器 50% | VPN機器 ／ リモートデスクトップ 50% |  |
+| ch1-3 q1 | 製品名と、何のログイン画面か | 正規表現 | Fortinet FortiGate（FortiOS）の SSL-VPN ログイン画面 ／ FortiGate SSLVPN | FortiGate ／ Pulse Secure VPN |  |
+| ch2-1 q3 | ファイルの初回登録日 | 正規表現 | 2019-04-23 11:50:40 UTC ／ 2019/4/23 | 2019-04-24 |  |
+| ch2-1 q4 | ファイルサイズ | 正規表現 | 58.92 KB（60338 bytes） ／ 60,338 ／ 58.92KB | 59 KB |  |
+| ch2-1 q6 | ファイルのダウンロード先 URL | 正規表現 | hxxp://news-medias[.]ru/report.exe ／ http://news-medias.ru/report.exe | news-medias.ru |  |
+| ch2-2 q1 | ファイルタイプ（形式） | 正規表現 | Win32 EXE ／ PE32 executable | DLL ／ Excel |  |
+| ch2-2 q2 | コンパイルタイム | 正規表現 | 2017-11-30 23:09:28 UTC | 2017-11-30 |  |
+| ch2-2 q4 | 実行時に作成されるファイル名 | 正規表現 | C:\Documents and Settings\Administrator\Application Data\Microsoft\Apph0_36\aaclr_35.exe ／ aaclr_35.exe | Apph0_36 |  |
+| ch2-3 q1 | ファイルタイプ（形式） | 正規表現 | MS Excel Spreadsheet ／ xls | Word |  |
+| ch2-3 q3 | ファイル作成日 | 正規表現 | 2015-06-05 18:17:20 UTC | 2015-06-06 |  |
+| ch2-3 q4 | ファイルダウンロード先の URL | 正規表現 | hxxp://actividades.laforetlanguages[.]com/wp-admin/BlkdOKDXL/ | laforetlanguages.com |  |
+| ch6-3 q2 | ドメインの権威 DNS サーバを確認してください（2021年03月時点） | 複数の値（順不同） | ns04.domaincontrol.com ⏎ ns03.domaincontrol.com ／ ns03.domaincontrol.com、ns04.domaincontrol.com | ns03.domaincontrol.com |  |
+| ch6-3 q3 | ドメインの権威 DNS サーバを確認してください（2023年06月時点） | 複数の値（順不同） | ns1.bodis.com ⏎ ns2.bodis.com ⏎ ns3.bd-verify-gu7sqsxf6r.com | ns1.bodis.com ⏎ ns2.bodis.com |  |
+| ch6-6 q1 | 本攻撃者グループの情報の作成日を確認してください | 正規表現 | 2019年9月23日 ／ 23 September 2019 ／ September 23, 2019 | 2019年9月24日 |  |
+| ch6-6 q3 | 「2.」の名前を付けたセキュリティベンダを特定してください | 正規表現 | CrowdStrike | Mandiant |  |
+| ho2 q1 | Q1. 対象ドメインが登録された日時を確認してください | 正規表現 | 2025/11/24 ／ 2025-11-24T10:00:00Z | 2025/11/25 |  |
+| ch2-1 q2 | TrendMicro 社の検知結果 | 正規表現 | Trojan.JS.URSNIF.SMMR2 | URSNIF | ○ |
+| ch2-4 q1 | 割当てられていた IP アドレス | 正規表現 | 108.160.132[.]108 | 108.160.132.10 | ○ |
+| ch2-4 q2 | ドメインのレジストラ | 正規表現 | PDR Ltd. d/b/a PublicDomainRegistry.com ／ PublicDomainRegistry | GoDaddy | ○ |
+| ch2-4 q3 | 「1.」の IP アドレスの割当先組織 | 正規表現 | AS-CHOOPA ／ Choopa, LLC | Vultr | ○ |
+| ch3-1 q1 | ドメインに割り当てられていた IP アドレス | 正規表現 | 162.210.102[.]230 | 162.210.102.23 | ○ |
+| ch3-1 q2 | IP アドレスの割り当て地域 | 正規表現 | United States ／ US ／ アメリカ | Japan | ○ |
+| ch3-1 q3 | ドメインの登録レジストラ | 正規表現 | TLDS, LLC DBA SRSPLUS | GoDaddy | ○ |
+| ch3-2 q1 | ドメインに割り当てられていた IP アドレス | 正規表現 | 108.61.163[.]36 | 108.61.163.3 | ○ |
+| ch3-2 q2 | IP アドレスの割り当て地域 | 正規表現 | Japan ／ JP ／ 日本 | United States | ○ |
+| ch3-2 q3 | ドメインの登録レジストラ | 正規表現 | RETHEM HOSTING LLC | TLDS | ○ |
+| ch3-2 q5 | 関連する攻撃者グループ | 正規表現 | BlackTech ／ Black Tech | APT41 | ○ |
+| ch6-1 q1 | 権威 DNS サーバを運用する組織を確認してください | 正規表現 | CLOUDFLARENET（Cloudflare） ／ Cloudflare | Microsoft | ○ |
+| ch6-1 q2 | メールサーバを運用する組織を確認してください | 正規表現 | MICROSOFT-CORP-MSN-AS-BLOCK ／ Microsoft | Cloudflare | ○ |
+| ch6-1 q4 | 153.127.48.250 の稼働ポートを確認してください | 正規表現 | 22/TCP、80/TCP、443/TCP ／ 22 ⏎ 80 ⏎ 443 | 80, 443 | ○ |
+| ch6-2 q2 | ホスト「www」の発行者（Issuer）を確認してください | 正規表現 | C=US, O=Google Trust Services LLC, CN=GTS CA 1D4 ／ GTS CA 1D4 | Let's Encrypt | ○ |
+| ch6-3 q1 | ドメインの登録日を確認してください | 正規表現 | 2023年9月7日 ／ 7th September 2023 ／ 2023-09-07 | 2023-09-17 | ○ |
+| ch6-6 q2 | 本攻撃者グループの別名を確認してください | 正規表現 | Wicked Panda ／ BARIUM ／ Winnti Group | APT41 | ○ |
+| ch6-6 q4 | 本攻撃者グループによる攻撃を最後に確認した（情報を公開した）セキュリティベンダを確認してください | 正規表現 | Mandiant ／ Google Mandiant | CrowdStrike | ○ |
+| ch6-6 q5 | 「4.」の攻撃はどこの組織をターゲットにしていたか確認してください | 正規表現 | 米国の州政府 ／ U.S. State Government | 米国政府 | ○ |
+| ch8-2 q2 | SNS アカウントを確認して、攻撃者グループ名を解答してください | 正規表現 | NoName057(16) ／ NoName057 | Killnet | ○ |
+| ho2 q2 | Q2. 対象ドメインに割り当てられた IP アドレスを確認してください（2025年） | 正規表現 | 88.214.50[.]121 | 88.214.50.12 | ○ |
+| ho2 q3 | Q3. 対象ドメインに発行された SSL/TLS 証明書の有効期間を確認してください | 正規表現 | 2025-11-24 11:13:01 〜 2026-02-22 11:13:00（UTC） ／ 2025/11/24～2026/2/22 | 2025-11-24 | ○ |
+
+自動採点にしなかった短文：「講座前に確認して記入」のままの設問（実践 ch5-1・5-2・6-7・8-2 Q1）、件数など毎回変わる値（実践 ch5-3・5-4・6-2 Q1・6-4・7-x・8-1、ch2-1 Q1）、受講者ごとに答えが変わる設問（基礎 ho1、実践 ch1-3 Q2 など）、時期の目安や記述的な答え（実践 ch1-1 Q4、ch6-2 Q3・Q4、基礎 ch1-3 Q1 の旧値 など）。

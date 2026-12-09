@@ -217,7 +217,7 @@ exercises:
         type: short
         prompt: 1. のTTL値の確認
         answer: "86400"
-        auto_grade: false
+        auto_grade: true
         volatile: true
         explanation: キャッシュサーバ経由だと残り時間（例 6573）が表示されるため、値は人によって変わる。権威サーバ（@ns0.dynu.com など）に問い合わせると設定値 86400 が分かる
       - id: q3
@@ -244,13 +244,17 @@ exercises:
         type: short
         prompt: 送信元/送信先メールアドレスを確認してください
         answer: 送信元 from-addr@armoris.jp／送信先 to-addr@yahoo.co.jp
-        auto_grade: false
+        auto_grade: true
+        pattern:
+          - '(?=.*from-addr@armoris\.jp)(?=.*to-addr@yahoo\.co\.jp).*'
       - id: q2
         type: short
         prompt: 送信日時とタイムゾーンを確認してください
         answer: "Date: Mon, 26 May 2025 17:07:08 +0900"
-        auto_grade: false
+        auto_grade: true
         explanation: +0900（日本時間）の環境から送信
+        pattern:
+          - '(?=.*(?:2025\D0?5\D0?26(?!\d)|(?<!\d)0?26(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?26(?:st|nd|rd|th)?,?\s?2025))(?=.*17:07)(?=.*(?:\+0900|\+09:?00|jst|日本)).*'
       - id: q3
         type: short
         prompt: 送信に使用されたメーラを確認してください
@@ -262,9 +266,11 @@ exercises:
         type: short
         prompt: 送信元IPアドレスと逆引き結果を確認してください
         answer: 送信元IPアドレス 121.2.168.222／逆引き結果 p7902a8de.tokynt01.ap.so-net.ne.jp
-        auto_grade: false
+        auto_grade: true
         volatile: true
         explanation: 送信者の自社ネットワーク（So-net）から送信されている
+        pattern:
+          - '(?=.*121\.2\.168\.222)(?=.*p7902a8de\.tokynt01\.ap\.so-net\.ne\.jp).*'
 
   # =========================== 3.3 ハッシュ値 ===========================
   - id: ch3
@@ -285,8 +291,10 @@ exercises:
         type: short
         prompt: SHA256でハッシュ値の取得を実施
         answer: cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b（sample text1 を入力した場合）
-        auto_grade: false
+        auto_grade: true
         explanation: "コマンド例：openssl dgst -r -sha256 sample.txt。入力した文字列や改行の有無で値が変わる"
+        pattern:
+          - '.*(?:cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b|325d6b77bbab57535074d8e3efc6843e3dcbdd0bc03ebb061752714b4b84d9b2).*'
       - id: q2
         type: long
         prompt: sample.txtの中身を変更して保存
@@ -299,8 +307,10 @@ exercises:
         type: short
         prompt: SHA256でハッシュ値の再取得を実施（値が変化する事を確認する）
         answer: 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b（sample text2 を次の行に追記した場合）
-        auto_grade: false
+        auto_grade: true
         explanation: 1行追記しただけでハッシュ値がまったく別の値になることを確認する
+        pattern:
+          - '.*(?:74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b|94ddf118ac71cf8551e3eae7fa7500bb2b7b0f89e12d3a602f86603a4b696bab).*'
 
   # =========================== 4章 情報収集・分析ハンズオン ===========================
   - id: ho1
@@ -492,21 +502,28 @@ exercises:
         type: short
         prompt: 送信元メールアドレスおよびドメインを確認してください
         answer: メールアドレス Amazon.kazu.break@pivq[.]com／ドメイン pivq[.]com
-        auto_grade: false
+        auto_grade: true
         explanation: "From: \"Amazon.co.jp\" <Amazon.kazu.break@pivq[.]com>。表示名は Amazon だが、ドメインは Amazon と無関係"
+        pattern:
+          - '(?=.*amazon\.kazu\.break@pivq\.com).*'
       - id: q2
         type: short
         prompt: 送信日時とタイムゾーンを確認してください
         answer: "Date: Fri, 23 May 2025 23:16:04 +0000 (UTC) → 日本時間 2025/05/24（土）08:16:04"
-        auto_grade: false
+        auto_grade: true
         explanation: UTC+00 の環境から送信されている
+        pattern:
+          - '(?=.*(?:2025\D0?5\D0?23(?!\d)|(?<!\d)0?23(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?23(?:st|nd|rd|th)?,?\s?2025))(?=.*23:16)(?=.*(?:\+0000|utc|gmt)).*'
+          - '(?=.*(?:2025\D0?5\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025))(?=.*(?<!\d)0?8:16).*'
       - id: q3
         type: short
         prompt: 送信元IPアドレスの割り当て組織/地域を確認してください
         answer: 組織 TASCOM TELECOMUNICAÇÕES LTDA／地域 ブラジル（177.136.37.232）
-        auto_grade: false
+        auto_grade: true
         volatile: true
         explanation: "whois 177.136.37.232 → inetnum 177.136.32.0/21、AS52871、owner TASCOM TELECOMUNICAÇÕES LTDA。文字化けする場合は tascom.com.br の whois でも確認できる"
+        pattern:
+          - '(?=.*tascom)(?=.*(?:ブラジル|brazil|(?<![a-z])br(?![a-z]))).*'
       - id: q4
         type: short
         prompt: メール本文内のフィッシングURLを確認してください
@@ -530,14 +547,19 @@ exercises:
         type: short
         prompt: 送信元メールアドレスおよびドメインを確認してください
         answer: メールアドレス 佐川急便株式会社 <notice.mojiwd@service.ftgyvyy[.]cn>／ドメイン service.ftgyvyy[.]cn
-        auto_grade: false
+        auto_grade: true
         explanation: "From: =?utf-8?B?5L2Q5bed5oCl5L6/5qCq5byP5Lya56S+?= <notice.mojiwd@service.ftgyvyy[.]cn>。表示名は Base64 でエンコードされており、デコードすると「佐川急便株式会社」"
+        pattern:
+          - '(?=.*notice\.mojiwd@service\.ftgyvyy\.cn).*'
       - id: q2
         type: short
         prompt: 送信日時とタイムゾーンを確認してください
         answer: "Date: Thu, 22 May 2025 06:31:33 +0800 → 日本時間 2025/05/22（木）07:31:33"
-        auto_grade: false
+        auto_grade: true
         explanation: UTC+08 の環境から送信されている
+        pattern:
+          - '(?=.*(?:2025\D0?5\D0?22(?!\d)|(?<!\d)0?22(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?22(?:st|nd|rd|th)?,?\s?2025))(?=.*06:31)(?=.*\+0?8:?00).*'
+          - '(?=.*(?:2025\D0?5\D0?22(?!\d)|(?<!\d)0?22(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?22(?:st|nd|rd|th)?,?\s?2025))(?=.*(?<!\d)0?7:31).*'
       - id: q3
         type: long
         prompt: 送信元IPアドレスの割り当て組織/地域を確認してください
