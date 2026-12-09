@@ -80,6 +80,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
   action TEXT NOT NULL,
   detail TEXT NOT NULL DEFAULT ''
 );
+-- 要採点（講師が ○／× を付ける設問）の指定を管理画面で変えたもの。行がなければ YAML の review に従う
+CREATE TABLE IF NOT EXISTS review_flags (
+  course TEXT NOT NULL,
+  exercise_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  review INTEGER NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(course, exercise_id, question_id)
+);
 CREATE INDEX IF NOT EXISTS idx_answers_ex ON answers(course, exercise_id);
 CREATE INDEX IF NOT EXISTS idx_part_event ON participants(event_id);
 """

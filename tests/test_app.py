@@ -89,10 +89,23 @@ def test_flow(admin):
     q1 = s["questions"][0]
     assert next(d for d in q1["dist"] if d["key"] == "A")["count"] == 1
     pid = row["id"]
+    # 要採点：q5（記述）を指定すると、○／× を付けるまで「採点待ち」
+    assert admin.post("/api/a/review", json={"course": "osint-basic-v2", "exercise_id": "ho1",
+                                             "question_ids": ["q5"], "value": True}).status_code == 400  # CSRF
+    assert admin.post("/api/a/review", json={"course": "osint-basic-v2", "exercise_id": "ho1",
+                                             "question_ids": ["q5"], "value": True}, headers=H).json()["count"] == 1
+    b = admin.get(f"/api/a/events/{eid}/board?course=osint-basic-v2").json()
+    cell = next(r for r in b["rows"] if r["user_id"] == "user01")["cells"]["ho1"]
+    assert cell["status"] == "pending" and cell["pending"] == 1 and b["pending"] >= 1
+    s = admin.get(f"/api/a/events/{eid}/ex/osint-basic-v2/ho1").json()
+    assert s["pending"] == 1 and s["questions"][4]["review"] and s["questions"][4]["review_changed"]
     admin.post(f"/api/a/events/{eid}/manual", json={"participant_id": pid, "course": "osint-basic-v2",
                                                   "exercise_id": "ho1", "question_id": "q5", "value": 1}, headers=H)
     b = admin.get(f"/api/a/events/{eid}/board?course=osint-basic-v2").json()
     assert next(r for r in b["rows"] if r["user_id"] == "user01")["cells"]["ho1"]["score"] == 4
+    assert next(r for r in b["rows"] if r["user_id"] == "user01")["cells"]["ho1"]["status"] != "pending"
+    admin.post("/api/a/review", json={"course": "osint-basic-v2", "exercise_id": "ho1", "value": None}, headers=H)
+    assert not admin.get(f"/api/a/events/{eid}/ex/osint-basic-v2/ho1").json()["questions"][4]["review_changed"]
 
     # 非表示の演習は受講者から見えない
     admin.post(f"/api/a/events/{eid}/ex/osint-basic-v2/ho2/state", json={"visible": False}, headers=H)

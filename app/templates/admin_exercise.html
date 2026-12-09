@@ -33,6 +33,7 @@
     <div class="kpi"><span class="muted">提出</span><b id="k-sub">-</b></div>
     <div class="kpi"><span class="muted">入力中</span><b id="k-draft">-</b></div>
     <div class="kpi"><span class="muted">受講者</span><b id="k-n">-</b></div>
+    <div class="kpi" id="kpi-pend" hidden><span class="muted">採点待ち</span><b id="k-pend" style="color:#5b21b6">-</b></div>
   </div>
 </section>
 </div>
@@ -43,6 +44,17 @@
   {% if e.note %}<p class="muted">講師メモ：{{ e.note }}</p>{% endif %}
 </section>
 {% endif %}
+
+<section class="card" id="review-card" hidden>
+  <h2 style="margin-top:0">採点（記述式）</h2>
+  <p class="muted small" style="margin:.2rem 0">「要採点」にした設問は、提出された回答に ○／× を付けるまで進捗ボードで「採点待ち」になります。
+    この指定はこの講座のすべての開催回に共通です（初期値は設問データの <code>review</code>）。</p>
+  <div class="ctrl"><span id="review-count" class="muted"></span>
+    <button class="sub sm" id="review-all">記述式をすべて要採点にする</button>
+    <button class="sub sm" id="review-none">すべて外す</button>
+    <button class="sub sm" id="review-reset">設問データの既定に戻す</button>
+    <label class="small" style="margin-left:auto"><input type="checkbox" id="only-pending"> 未採点の回答だけ表示</label></div>
+</section>
 
 <section id="stats"></section>
 {% endblock %}

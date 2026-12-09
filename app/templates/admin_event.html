@@ -26,12 +26,14 @@
     <button class="sub sm" data-bulk="accepting" data-value="1">すべて受付再開</button>
     <button class="sub sm" data-bulk="revealed" data-value="1">すべて解答公開</button>
     <button class="sub sm" data-bulk="revealed" data-value="0">すべて解答非公開</button>
+    <span class="pend-sum" id="board-pending" hidden></span>
     <span class="muted" id="board-updated" style="margin-left:auto"></span>
   </div>
   <div class="legend-row">
     <span class="lg-none">未着手</span><span class="lg-draft">入力中</span><span class="lg-submitted">提出済（採点なし）</span>
     <span class="lg-correct">正解</span><span class="lg-partial">一部正解</span><span class="lg-wrong">不正解</span>
-    <span class="muted nolegend">セルの数字＝正解数/採点対象数（入力中は回答済みの設問数）。列名をクリックすると演習の詳細（集計・公開操作）へ。5秒ごとに更新。</span>
+    <span class="lg-pending">採点待ち（要採点の記述に ○／× 未付与）</span>
+    <span class="muted nolegend">セルの数字＝正解数/採点対象数（入力中は回答済みの設問数、採点待ちは未採点の件数）。列名をクリックすると演習の詳細（集計・公開操作・採点）へ。5秒ごとに自動更新し、新しく提出されたセルは枠が光ります。</span>
   </div>
   <div class="board-wrap"><table class="board" id="board"></table></div>
 </section>

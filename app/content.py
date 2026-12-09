@@ -57,6 +57,12 @@ class Question:
     volatile: bool = False
     placeholder: str = ""
     gradable: bool = False  # 検証の結果、自動採点できるか
+    review: bool = False  # 講師が ○／× を付ける設問（要採点）。管理画面から変更できる
+
+    @property
+    def reviewable(self) -> bool:
+        """講師の採点（要採点）の対象にできるか：自動採点しない記述式。"""
+        return not self.gradable and self.type in ("short", "long", "grid_text")
 
     def public(self) -> dict:
         """受講者に送ってよい情報（正解・解説は含めない）。"""
@@ -132,7 +138,7 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
     if qtype not in QUESTION_TYPES:
         raise ContentError(f"{where}: type は {sorted(QUESTION_TYPES)} のいずれか: {qtype!r}")
     unknown = set(raw) - {"id", "type", "prompt", "options", "rows", "columns", "answer", "accept",
-                          "auto_grade", "explanation", "volatile", "placeholder", "note"}
+                          "auto_grade", "explanation", "volatile", "placeholder", "note", "review"}
     if unknown:
         warns.append(f"{where}: 不明な項目 {sorted(unknown)}（無視します）")
     q = Question(
@@ -176,6 +182,11 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
             q.gradable = True
         else:
             warns.append(f"{where}: auto_grade: true ですが採点しません（{why}）")
+    if raw.get("review"):
+        if q.reviewable:
+            q.review = True
+        else:
+            warns.append(f"{where}: review: true は自動採点しない記述式（short/long/grid_text）だけに付けられます（無視します）")
     return q
 
 
@@ -202,6 +213,10 @@ def _parse_exercise(raw: dict, course_id: str, kinds: set[str], order: int, warn
     if not qs_raw:
         warns.append(f"{where}: 設問がありません")
     qs = [_parse_question(q, where, warns) for q in qs_raw]
+    if raw.get("review"):  # 演習に付けると、その演習の記述式をすべて要採点にする（設問の review: false で除外）
+        for q, qr in zip(qs, qs_raw):
+            if q.reviewable and qr.get("review", True):
+                q.review = True
     if len({q.id for q in qs}) != len(qs):
         raise ContentError(f"{where}: 設問 id が重複しています")
     try:

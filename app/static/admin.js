@@ -11,11 +11,13 @@ function splitTitle(t, kindLabel) {
 
 function initBoard(eventId, course, kind) {
   const $ = s => document.querySelector(s);
-  const S = {course, kind: kind || "", data: null};
+  const S = {course, kind: kind || "", data: null, prev: null, flash: new Map()};
   const KINDS = {};
+  const baseTitle = document.title;
+  const isDone = x => !["none", "draft"].includes(x.status);
 
   document.querySelectorAll("#course-tabs button").forEach(b => b.addEventListener("click", () => {
-    S.course = b.dataset.course; S.kind = "";
+    S.course = b.dataset.course; S.kind = ""; S.prev = null;
     document.querySelectorAll("#course-tabs button").forEach(x => x.classList.toggle("on", x === b));
     load();
   }));
@@ -31,8 +33,21 @@ function initBoard(eventId, course, kind) {
     let d;
     try { d = await api("GET", `/api/a/events/${eventId}/board?course=${encodeURIComponent(S.course)}`); }
     catch (e) { $("#board-updated").textContent = "更新できませんでした：" + e.message; return; }
+    // 前回から新しく提出（再提出を含む）されたセルを数秒光らせる
+    const cur = new Map(), t0 = Date.now();
+    for (const r of d.rows) for (const [id, x] of Object.entries(r.cells)) {
+      const k = `${r.id}/${id}`, v = isDone(x) ? x.submitted_at || "done" : "";
+      cur.set(k, v);
+      if (S.prev && v && S.prev.get(k) !== v) S.flash.set(k, t0);
+    }
+    S.prev = cur;
+    for (const [k, at] of S.flash) if (t0 - at > 6000) S.flash.delete(k);
     S.data = d;
     draw();
+    const pe = $("#board-pending");
+    pe.hidden = !d.pending;
+    pe.textContent = `採点待ち ${d.pending} 件`;
+    document.title = (d.pending ? `(${d.pending}) ` : "") + baseTitle;
     $("#board-updated").textContent = "更新 " + new Date().toLocaleTimeString("ja-JP");
     history.replaceState(null, "", `?course=${encodeURIComponent(S.course)}&kind=${encodeURIComponent(S.kind)}`);
   }
@@ -63,12 +78,12 @@ function initBoard(eventId, course, kind) {
             ...splitTitle(c.title, g.label)),
           el("div", {class: "rate", text: `${c.rate}%`}),
           el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
+          c.pending ? el("div", {class: "pend-col", text: `採点待ち ${c.pending} 人`}) : null,
           flags ? el("div", {class: "small", style: "color:#a35a00", text: flags}) : null));
       });
       if (sub) g2.append(el("th", {class: "subt", text: "小計"}));
     }
     g1.append(el("th", {class: "gs", rowspan: 2, text: "提出数"}));
-    const isDone = x => !["none", "draft"].includes(x.status);
     const rows = [g1, g2];
     for (const r of d.rows) {
       const tr = el("tr", {}, el("th", {class: "u"},
@@ -78,9 +93,17 @@ function initBoard(eventId, course, kind) {
         g.cols.forEach((c, i) => {
           const x = r.cells[c.id];
           const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}問` :
-            x.total ? `${x.score}/${x.total}` : "済";
-          tr.append(el("td", {class: `c s-${x.status}${i === 0 ? " gs" : ""}`, title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.resubmitted ? "\n再提出あり" : ""}`,
-            text: txt + (x.resubmitted ? "*" : "")}));
+            x.status === "pending" ? `未採点 ${x.pending}` : x.total ? `${x.score}/${x.total}` : "済";
+          const k = `${r.id}/${c.id}`, fl = S.flash.get(k);
+          const td = el("td", {class: `c s-${x.status}${i === 0 ? " gs" : ""}${fl ? " flash" : ""}`,
+            title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.pending ? `\n未採点 ${x.pending} 件（クリックで採点画面へ）` : ""}${x.resubmitted ? "\n再提出あり" : ""}`,
+            text: txt + (x.resubmitted ? "*" : "")});
+          if (fl) td.style.animationDelay = `-${Date.now() - fl}ms`;  // 再描画しても光り始めに戻さない
+          if (x.status === "pending") {
+            td.style.cursor = "pointer";
+            td.onclick = () => location.href = `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}#pending`;
+          }
+          tr.append(td);
         });
         if (sub) tr.append(el("td", {class: "subt", text: `${g.cols.filter(c => isDone(r.cells[c.id])).length}/${g.cols.length}`}));
       }
@@ -147,20 +170,44 @@ function initExercise(eventId, course, exId, minutes, screen) {
     await api("POST", `/api/a/events/${eventId}/manual`, {participant_id: pid, course, exercise_id: exId, question_id: qid, value: v});
     load();
   }
+  async function setReview(qids, value) {
+    await api("POST", "/api/a/review", {course, exercise_id: exId, question_ids: qids, value});
+    load();
+  }
+  if (!screen) {
+    $("#review-all").addEventListener("click", () => setReview(null, true));
+    $("#review-none").addEventListener("click", () => setReview(null, false));
+    $("#review-reset").addEventListener("click", () => setReview(null, null));
+    $("#only-pending").addEventListener("change", () => load());
+  }
 
-  const openDetails = new Set();
+  const openDetails = new Set(), autoOpened = new Set();
+  let first = true;
   async function load() {
     let d;
     try { d = await api("GET", base); } catch (e) { return; }
     state = d.state; drawState(); tick();
     $("#k-sub").textContent = d.submitted; $("#k-n").textContent = d.participants;
     if ($("#k-draft")) $("#k-draft").textContent = d.drafts;
+    const onlyPending = !screen && $("#only-pending").checked;
+    if (!screen) {
+      $("#review-card").hidden = !d.reviewable_count;
+      $("#review-count").textContent = `要採点 ${d.review_count} / 記述式 ${d.reviewable_count} 問`;
+      $("#kpi-pend").hidden = !d.review_count;
+      $("#k-pend").textContent = d.pending;
+    }
     document.querySelectorAll("details.texts").forEach(x => x.open ? openDetails.add(x.dataset.q) : openDetails.delete(x.dataset.q));
     const showAns = !screen || state.revealed;  // 投影画面では公開前に正解を映さない
     const out = [];
     d.questions.forEach((q, i) => {
-      const box = el("div", {class: "card"});
-      box.append(el("h3", {style: "margin-top:0"}, `Q${i + 1}　${q.prompt}`));
+      const box = el("div", {class: "card", id: `q-${q.id}`});
+      box.append(el("h3", {style: "margin-top:0"}, `Q${i + 1}　${q.prompt}`,
+        !screen && q.review ? el("span", {class: "badge b-pending", style: "margin-left:.4rem", text: q.pending ? `未採点 ${q.pending}` : "要採点"}) : null));
+      if (!screen && q.reviewable) box.append(el("div", {class: "review-ctl"},
+        el("span", {class: "toggle" + (q.review ? " on" : ""), text: "要採点", title: "提出された回答に ○／× を付けるまで「採点待ち」として数える",
+          onclick: () => setReview([q.id], !q.review)}),
+        q.review_changed ? el("span", {class: "muted"}, `管理画面で変更済み（設問データでは${q.review_default ? "要採点" : "対象外"}）`,
+          el("button", {class: "sm sub", style: "margin-left:.4rem", text: "既定に戻す", onclick: () => setReview([q.id], null)})) : null));
       const rate = q.graded && showAns ? `正答率 ${Math.round(100 * q.correct / q.graded)}%（${q.correct}/${q.graded}）` : "";
       box.append(el("div", {class: "muted", text: `回答 ${q.answered} 人　${rate}`}));
       if (q.dist) box.append(distRows(q.dist.map(o => ({...o, label: o.key === o.label ? o.key : `${o.key}：${o.label}`})), d.participants, showAns));
@@ -178,19 +225,32 @@ function initExercise(eventId, course, exId, minutes, screen) {
         q.answer_text ? el("div", {}, el("b", {text: "答え："}), q.answer_text) : null,
         q.explanation ? el("div", {}, el("b", {text: "解説："}), q.explanation) : null));
       if (!screen && q.texts) {
-        const det = el("details", {class: "texts", "data-q": q.id}, el("summary", {text: `回答を表示（${q.texts.length} 件）`}));
-        det.open = openDetails.has(q.id);
-        for (const t of q.texts) det.append(el("div", {class: "t"},
+        const det = el("details", {class: "texts", "data-q": q.id},
+          el("summary", {text: `回答を表示（${q.texts.length} 件${q.pending ? `・未採点 ${q.pending} 件` : ""}）`}));
+        // 未採点があれば最初の1回だけ自動で開く（あとは講師の開閉に従う）
+        if (q.pending && !autoOpened.has(q.id)) { autoOpened.add(q.id); openDetails.add(q.id); }
+        det.open = openDetails.has(q.id) || onlyPending;
+        for (const t of q.texts) {
+          const pend = q.review && t.submitted && t.manual === null;
+          if (onlyPending && !pend) continue;
+          det.append(el("div", {class: "t" + (pend ? " pend" : "")},
           el("a", {href: `/admin/events/${eventId}/participants/${t.participant_id}`, text: t.user_id}),
           el("div", {text: t.text}),
-          el("span", {class: "ctrl"},
+          el("span", {class: "ctrl"}, pend ? el("b", {class: "pm", text: "未採点"}) : !t.submitted ? el("span", {class: "muted small", text: "未提出"}) : null,
             el("button", {class: "sm " + (t.manual === 1 ? "" : "sub"), text: "○", title: "正解にする", onclick: () => manual(t.participant_id, q.id, t.manual === 1 ? null : 1)}),
             el("button", {class: "sm " + (t.manual === 0 ? "danger" : "sub"), text: "×", title: "不正解にする", onclick: () => manual(t.participant_id, q.id, t.manual === 0 ? null : 0)}))));
+        }
         box.append(det);
       }
       out.push(box);
     });
     $("#stats").replaceChildren(...out);
+    // 進捗ボードの「採点待ち」セルから来たときは、最初の未採点の設問まで移動する
+    if (first && location.hash === "#pending") {
+      const q = d.questions.find(x => x.pending);
+      if (q) document.getElementById(`q-${q.id}`).scrollIntoView({block: "start"});
+    }
+    first = false;
   }
 
   load();

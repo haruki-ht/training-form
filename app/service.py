@@ -10,7 +10,7 @@ from .db import DB, now
 
 STATUS_LABEL = {
     "none": "未着手", "draft": "入力中", "submitted": "提出済",
-    "correct": "正解", "partial": "一部正解", "wrong": "不正解",
+    "correct": "正解", "partial": "一部正解", "wrong": "不正解", "pending": "採点待ち",
 }
 
 
@@ -134,6 +134,37 @@ class Service:
             self.db.x("INSERT INTO answers(participant_id, course, exercise_id, question_id, value, manual_correct,"
                       " updated_at) VALUES (?,?,?,?,?,?,?)", (pid, course, ex_id, qid, "null", value, now()))
 
+    # ---------------------------------------------------------------- 要採点の指定
+    def review_flags(self, course: Course) -> dict[tuple[str, str], bool]:
+        """管理画面で変えた要採点の指定（YAML の既定と違うものだけ）。"""
+        return {(r["exercise_id"], r["question_id"]): bool(r["review"])
+                for r in self.db.q("SELECT * FROM review_flags WHERE course=?", (course.id,))}
+
+    def review_set(self, course: Course) -> dict[str, set[str]]:
+        """演習ID → 要採点の設問IDの集合（YAML の review に管理画面の指定を重ねたもの）。"""
+        flags = self.review_flags(course)
+        return {e.id: {q.id for q in e.questions if q.reviewable and flags.get((e.id, q.id), q.review)}
+                for e in course.exercises}
+
+    def set_review(self, course: Course, ex: Exercise, qids: list[str], value: bool | None) -> int:
+        """要採点の指定を変える。value=None で YAML の既定に戻す。変えた設問の数を返す。"""
+        ts = now()
+        stmts = []
+        for q in ex.questions:
+            if q.id not in qids or not q.reviewable:
+                continue
+            if value is None or bool(value) == q.review:
+                stmts.append(("DELETE FROM review_flags WHERE course=? AND exercise_id=? AND question_id=?",
+                              (course.id, ex.id, q.id)))
+            else:
+                stmts.append(("INSERT INTO review_flags(course, exercise_id, question_id, review, updated_at)"
+                              " VALUES (?,?,?,?,?) ON CONFLICT(course, exercise_id, question_id) DO UPDATE SET"
+                              " review=excluded.review, updated_at=excluded.updated_at",
+                              (course.id, ex.id, q.id, int(bool(value)), ts)))
+        if stmts:
+            self.db.tx(stmts)
+        return len(stmts)
+
     # ---------------------------------------------------------------- 採点・状態
     @staticmethod
     def correctness(q: Question, ans: dict | None) -> bool | None:
@@ -145,16 +176,25 @@ class Service:
         v = (ans or {}).get("value")
         return grade(q, v) if is_answered(v) else False
 
-    def ex_result(self, ex: Exercise, answers: dict[str, dict], sub: dict | None) -> dict:
-        """1人×1演習の状態と得点。"""
+    def ex_result(self, ex: Exercise, answers: dict[str, dict], sub: dict | None,
+                  review: set[str] | None = None) -> dict:
+        """1人×1演習の状態と得点。review（要採点の設問ID）を渡すと、提出済みで講師が ○／× を
+        まだ付けていない回答の数（pending）を数え、1 件以上なら状態を「採点待ち」にする。"""
         marks = {q.id: self.correctness(q, answers.get(q.id)) for q in ex.questions}
         answered = sum(is_answered((answers.get(q.id) or {}).get("value")) for q in ex.questions)
         graded = [m for m in marks.values() if m is not None]
         score, total = sum(1 for m in graded if m), len(graded)
+        submitted = bool(sub and sub["status"] == "submitted")
+        pending = 0
+        if submitted and review:
+            pending = sum(1 for q in ex.questions if q.id in review and is_answered((answers.get(q.id) or {}).get("value"))
+                          and (answers.get(q.id) or {}).get("manual") is None)
         if not sub and answered == 0:
             status = "none"
-        elif not sub or sub["status"] != "submitted":
+        elif not submitted:
             status = "draft"
+        elif pending:
+            status = "pending"
         elif total == 0:
             status = "submitted"
         elif score == total:
@@ -165,7 +205,7 @@ class Service:
             status = "partial"
         return {"status": status, "label": STATUS_LABEL[status], "score": score, "total": total,
                 "answered": answered, "questions": len(ex.questions), "marks": marks,
-                "resubmitted": bool(sub and sub["submit_count"] > 1),
+                "resubmitted": bool(sub and sub["submit_count"] > 1), "pending": pending,
                 "submitted_at": sub["submitted_at"] if sub else None}
 
     def participants(self, eid: int) -> list[dict]:
@@ -187,16 +227,18 @@ class Service:
                                [course.id, *ids]):
                 subs[(r["participant_id"], r["exercise_id"])] = dict(r)
         states = self.states(ev)
+        review = self.review_set(course)
         rows = []
         col_stats = {e.id: Counter() for e in exs}
         for p in parts:
             cells = {}
             for e in exs:
-                res = self.ex_result(e, answers.get((p["id"], e.id), {}), subs.get((p["id"], e.id)))
+                res = self.ex_result(e, answers.get((p["id"], e.id), {}), subs.get((p["id"], e.id)), review[e.id])
                 cells[e.id] = {k: res[k] for k in ("status", "label", "score", "total", "answered", "questions",
-                                                   "resubmitted")}
+                                                   "resubmitted", "pending", "submitted_at")}
                 col_stats[e.id][res["status"]] += 1
-            done = sum(1 for c in cells.values() if c["status"] in ("submitted", "correct", "partial", "wrong"))
+                col_stats[e.id]["pending_answers"] += res["pending"]
+            done = sum(1 for c in cells.values() if c["status"] not in ("none", "draft"))
             rows.append({"id": p["id"], "user_id": p["user_id"], "label": p["label"], "last_seen_at": p["last_seen_at"],
                          "cells": cells, "done": done})
         n = len(parts)
@@ -208,8 +250,11 @@ class Service:
             cols.append({"id": e.id, "title": e.title, "kind": e.kind, "kind_label": course.kind_label(e.kind),
                          "minutes": e.minutes, "mode": e.mode, "state": st, "submitted": submitted,
                          "draft": c["draft"], "correct": c["correct"], "partial": c["partial"], "wrong": c["wrong"],
+                         "pending": c["pending"], "pending_answers": c["pending_answers"],
+                         "review_questions": len(review[e.id]),
                          "rate": round(100 * submitted / n) if n else 0})
-        return {"participants": n, "kinds": course.kinds, "columns": cols, "rows": rows}
+        return {"participants": n, "kinds": course.kinds, "columns": cols, "rows": rows,
+                "pending": sum(c["pending"] for c in cols)}
 
     def ex_stats(self, ev: dict, course: Course, ex: Exercise) -> dict:
         """問題ごとの回答率・正答率・選択肢ごとの件数・よくある誤答・記述の一覧。"""
@@ -225,6 +270,8 @@ class Service:
             "SELECT s.* FROM submissions s JOIN participants p ON p.id=s.participant_id WHERE p.event_id=?"
             " AND s.course=? AND s.exercise_id=?", (ev["id"], course.id, ex.id))}
         submitted = sum(1 for s in subs.values() if s["status"] == "submitted")
+        review = self.review_set(course)[ex.id]
+        flags = self.review_flags(course)
         qs = []
         for q in ex.questions:
             items = by_q[q.id]
@@ -235,6 +282,8 @@ class Service:
                 "id": q.id, "type": q.type, "prompt": q.prompt, "answered": len(answered),
                 "graded": len(graded), "correct": sum(1 for m in graded if m),
                 "answer_text": q.key()["answer_text"], "explanation": q.explanation, "gradable": q.gradable,
+                "reviewable": q.reviewable, "review": q.id in review, "review_default": q.review,
+                "review_changed": (ex.id, q.id) in flags,
             }
             if q.type in ("single", "multi"):
                 cnt: Counter = Counter()
@@ -266,9 +315,14 @@ class Service:
                 d["top"] = [{"text": disp[k], "count": c} for k, c in cnt.most_common(8)]
             if q.type in ("short", "long", "grid_text"):
                 d["texts"] = [{"participant_id": pid, "user_id": parts[pid]["user_id"] if pid in parts else "?",
-                               "text": value_text(q, a["value"]), "manual": a["manual"]}
+                               "text": value_text(q, a["value"]), "manual": a["manual"],
+                               "submitted": (subs.get(pid) or {}).get("status") == "submitted"}
                               for pid, a in sorted(answered, key=lambda x: parts.get(x[0], {}).get("user_id", ""))]
+                if d["review"]:
+                    d["pending"] = sum(1 for t in d["texts"] if t["submitted"] and t["manual"] is None)
             qs.append(d)
-        return {"participants": n, "submitted": submitted, "drafts": sum(1 for s in subs.values()
+        return {"participants": n, "submitted": submitted,
+                "pending": sum(q.get("pending", 0) for q in qs), "review_count": len(review),
+                "reviewable_count": sum(1 for q in ex.questions if q.reviewable), "drafts": sum(1 for s in subs.values()
                                                                          if s["status"] == "draft"),
                 "state": self.state(ev, course.id, ex.id), "questions": qs}

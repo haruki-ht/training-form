@@ -16,6 +16,7 @@ def answers_csv(svc: Service, ev: dict) -> str:
     w = csv.writer(buf)
     w.writerow(["開催回", "ユーザID", "メモ", "講座", "講座の版", "演習ID", "演習", "種類", "設問ID", "設問", "形式",
                 "回答", "自動採点", "手動判定", "正誤", "演習の状態", "提出日時", "提出回数", "回答更新日時"])
+    reviews = {c.id: svc.review_set(c) for c in svc.event_courses(ev)}
     for p in svc.participants(ev["id"]):
         ans = svc.answers_of(p["id"])
         subs = svc.submissions_of(p["id"])
@@ -25,7 +26,7 @@ def answers_csv(svc: Service, ev: dict) -> str:
                 sub = subs.get((c.id, e.id))
                 if not a_ex and not sub:
                     continue
-                res = svc.ex_result(e, a_ex, sub)
+                res = svc.ex_result(e, a_ex, sub, reviews[c.id][e.id])
                 for q in e.questions:
                     a = a_ex.get(q.id)
                     from .content import grade

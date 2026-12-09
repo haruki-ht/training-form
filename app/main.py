@@ -490,13 +490,15 @@ def admin_participant(request: Request, eid: int, pid: int):
     blocks = []
     from .content import value_text
     for c in svc.event_courses(ev):
+        review = svc.review_set(c)
         for e in c.exercises:
             a_ex = ans.get((c.id, e.id), {})
             sub = subs.get((c.id, e.id))
-            res = svc.ex_result(e, a_ex, sub)
+            res = svc.ex_result(e, a_ex, sub, review[e.id])
             blocks.append({"course": c, "ex": e, "res": res, "sub": sub,
                            "rows": [{"q": q, "text": value_text(q, (a_ex.get(q.id) or {}).get("value")),
-                                     "manual": (a_ex.get(q.id) or {}).get("manual"), "mark": res["marks"][q.id]}
+                                     "manual": (a_ex.get(q.id) or {}).get("manual"), "mark": res["marks"][q.id],
+                                     "review": q.id in review[e.id]}
                                     for q in e.questions]})
     return render(request, "admin_participant.html", ev=ev, p=dict(p), blocks=blocks)
 
@@ -615,6 +617,24 @@ async def a_manual(request: Request, eid: int):
     svc.set_manual(p["id"], b["course"], b["exercise_id"], b["question_id"], None if v is None else int(bool(v)))
     db.audit(a, "answer.manual", f"{p['user_id']} {b['course']}/{b['exercise_id']}/{b['question_id']}={v}")
     return {"ok": True}
+
+
+@app.post("/api/a/review")
+async def a_review(request: Request):
+    """要採点（講師が ○／× を付ける設問）の指定を変える。全開催回に共通。value=null で YAML の既定に戻す。"""
+    require_json_header(request)
+    a = need_admin(request)
+    b = await request.json()
+    c = store.get(str(b.get("course", "")))
+    e = c.exercise(str(b.get("exercise_id", ""))) if c else None
+    if not e:
+        raise HTTPException(404)
+    qids = b.get("question_ids")
+    qids = [q.id for q in e.questions] if qids is None else [str(x) for x in qids]
+    v = b.get("value")
+    n = svc.set_review(c, e, qids, None if v is None else bool(v))
+    db.audit(a, "review.set", f"{c.id}/{e.id} {','.join(qids)}={v}")
+    return {"ok": True, "count": n}
 
 
 @app.get("/admin/events/{eid}/export.csv")
