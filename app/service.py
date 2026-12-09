@@ -185,10 +185,16 @@ class Service:
         graded = [m for m in marks.values() if m is not None]
         score, total = sum(1 for m in graded if m), len(graded)
         submitted = bool(sub and sub["status"] == "submitted")
-        pending = 0
-        if submitted and review:
-            pending = sum(1 for q in ex.questions if q.id in review and is_answered((answers.get(q.id) or {}).get("value"))
-                          and (answers.get(q.id) or {}).get("manual") is None)
+        pending = unchecked = 0
+        if submitted and review is not None:
+            for q in ex.questions:
+                a = answers.get(q.id) or {}
+                if not q.reviewable or not is_answered(a.get("value")) or a.get("manual") is not None:
+                    continue
+                if q.id in review:
+                    pending += 1  # 要採点で ○／× 未付与 → 採点待ち
+                else:
+                    unchecked += 1  # 要採点ではないが、講師がまだ ○／× を付けていない記述（印だけ出す）
         if not sub and answered == 0:
             status = "none"
         elif not submitted:
@@ -205,7 +211,7 @@ class Service:
             status = "partial"
         return {"status": status, "label": STATUS_LABEL[status], "score": score, "total": total,
                 "answered": answered, "questions": len(ex.questions), "marks": marks,
-                "resubmitted": bool(sub and sub["submit_count"] > 1), "pending": pending,
+                "resubmitted": bool(sub and sub["submit_count"] > 1), "pending": pending, "unchecked": unchecked,
                 "submitted_at": sub["submitted_at"] if sub else None}
 
     def participants(self, eid: int) -> list[dict]:
@@ -235,7 +241,7 @@ class Service:
             for e in exs:
                 res = self.ex_result(e, answers.get((p["id"], e.id), {}), subs.get((p["id"], e.id)), review[e.id])
                 cells[e.id] = {k: res[k] for k in ("status", "label", "score", "total", "answered", "questions",
-                                                   "resubmitted", "pending", "submitted_at")}
+                                                   "resubmitted", "pending", "unchecked", "submitted_at")}
                 col_stats[e.id][res["status"]] += 1
                 col_stats[e.id]["pending_answers"] += res["pending"]
             done = sum(1 for c in cells.values() if c["status"] not in ("none", "draft"))
@@ -318,8 +324,9 @@ class Service:
                                "text": value_text(q, a["value"]), "manual": a["manual"],
                                "submitted": (subs.get(pid) or {}).get("status") == "submitted"}
                               for pid, a in sorted(answered, key=lambda x: parts.get(x[0], {}).get("user_id", ""))]
-                if d["review"]:
-                    d["pending"] = sum(1 for t in d["texts"] if t["submitted"] and t["manual"] is None)
+                if q.reviewable:
+                    n_open = sum(1 for t in d["texts"] if t["submitted"] and t["manual"] is None)
+                    d["pending" if d["review"] else "unchecked"] = n_open
             qs.append(d)
         return {"participants": n, "submitted": submitted,
                 "pending": sum(q.get("pending", 0) for q in qs), "review_count": len(review),

@@ -77,6 +77,7 @@ def test_flow(admin):
     row = next(r for r in b["rows"] if r["user_id"] == "user01")
     assert row["cells"]["ho1"]["status"] == "partial"
     assert row["cells"]["ho1"]["score"] == 3
+    assert row["cells"]["ho1"]["unchecked"] == 1  # 記述 q5 は要採点ではないが、未確認の印
 
     # 解答公開
     admin.post(f"/api/a/events/{eid}/ex/osint-basic-v2/ho1/state", json={"revealed": True}, headers=H)

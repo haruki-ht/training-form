@@ -17,8 +17,9 @@
   {% if b.sub %}<p class="muted small">提出 {{ fmt_time(b.sub.submitted_at) }}（{{ b.sub.submit_count }} 回）　版 {{ b.sub.content_version }}</p>{% endif %}
   <table class="list">
     {% for r in b.rows %}
-    {% set pend = r.review and r.manual is none and r.text and b.sub and b.sub.status == 'submitted' %}
-    <tr{% if pend %} class="pend"{% endif %}><th style="width:35%">{{ r.q.prompt }}{% if r.review %} <span class="badge b-pending">{{ '未採点' if pend else '要採点' }}</span>{% endif %}</th>
+    {% set open = r.q.reviewable and r.manual is none and r.text and b.sub and b.sub.status == 'submitted' %}
+    {% set pend = open and r.review %}
+    <tr{% if pend %} class="pend"{% endif %}><th style="width:35%">{{ r.q.prompt }}{% if r.review %} <span class="badge b-pending">{{ '未採点' if pend else '要採点' }}</span>{% elif open %} <span class="small" style="color:#5b21b6">✎ 未確認</span>{% endif %}</th>
       <td style="white-space:pre-wrap;word-break:break-all">{{ r.text or '（未回答）' }}</td>
       <td style="width:9rem;white-space:nowrap">
         {% if r.mark is not none %}<b style="color:{{ '#197a4b' if r.mark else '#c0151b' }}">{{ '○' if r.mark else '×' }}</b>{% endif %}

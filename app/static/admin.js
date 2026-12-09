@@ -98,8 +98,12 @@ function initBoard(eventId, course, kind) {
           const td = el("td", {class: `c s-${x.status}${i === 0 ? " gs" : ""}${fl ? " flash" : ""}`,
             title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.pending ? `\n未採点 ${x.pending} 件（クリックで採点画面へ）` : ""}${x.resubmitted ? "\n再提出あり" : ""}`,
             text: txt + (x.resubmitted ? "*" : "")});
+          if (x.unchecked && x.status !== "pending") {
+            td.append(el("span", {class: "unchk", text: " ✎"}));
+            td.title += `\n未確認の記述 ${x.unchecked} 件（要採点ではない設問。クリックで演習の詳細へ）`;
+          }
           if (fl) td.style.animationDelay = `-${Date.now() - fl}ms`;  // 再描画しても光り始めに戻さない
-          if (x.status === "pending") {
+          if (x.status === "pending" || x.unchecked) {
             td.style.cursor = "pointer";
             td.onclick = () => location.href = `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}#pending`;
           }
@@ -197,6 +201,9 @@ function initExercise(eventId, course, exId, minutes, screen) {
       $("#k-pend").textContent = d.pending;
     }
     document.querySelectorAll("details.texts").forEach(x => x.open ? openDetails.add(x.dataset.q) : openDetails.delete(x.dataset.q));
+    // 進捗ボードの「採点待ち」「✎」のセルから来たときは、最初の未採点（なければ未確認）の設問の回答を開いて移動する
+    const target = first && location.hash === "#pending" ? (d.questions.find(x => x.pending) || d.questions.find(x => x.unchecked)) : null;
+    if (target) openDetails.add(target.id);
     const showAns = !screen || state.revealed;  // 投影画面では公開前に正解を映さない
     const out = [];
     d.questions.forEach((q, i) => {
@@ -226,17 +233,17 @@ function initExercise(eventId, course, exId, minutes, screen) {
         q.explanation ? el("div", {}, el("b", {text: "解説："}), q.explanation) : null));
       if (!screen && q.texts) {
         const det = el("details", {class: "texts", "data-q": q.id},
-          el("summary", {text: `回答を表示（${q.texts.length} 件${q.pending ? `・未採点 ${q.pending} 件` : ""}）`}));
+          el("summary", {text: `回答を表示（${q.texts.length} 件${q.pending ? `・未採点 ${q.pending} 件` : ""}${q.unchecked ? `・未確認 ${q.unchecked} 件` : ""}）`}));
         // 未採点があれば最初の1回だけ自動で開く（あとは講師の開閉に従う）
         if (q.pending && !autoOpened.has(q.id)) { autoOpened.add(q.id); openDetails.add(q.id); }
         det.open = openDetails.has(q.id) || onlyPending;
         for (const t of q.texts) {
-          const pend = q.review && t.submitted && t.manual === null;
-          if (onlyPending && !pend) continue;
+          const open = q.reviewable && t.submitted && t.manual === null, pend = open && q.review;
+          if (onlyPending && !open) continue;
           det.append(el("div", {class: "t" + (pend ? " pend" : "")},
           el("a", {href: `/admin/events/${eventId}/participants/${t.participant_id}`, text: t.user_id}),
           el("div", {text: t.text}),
-          el("span", {class: "ctrl"}, pend ? el("b", {class: "pm", text: "未採点"}) : !t.submitted ? el("span", {class: "muted small", text: "未提出"}) : null,
+          el("span", {class: "ctrl"}, pend ? el("b", {class: "pm", text: "未採点"}) : open ? el("span", {class: "pm small", text: "未確認"}) : !t.submitted ? el("span", {class: "muted small", text: "未提出"}) : null,
             el("button", {class: "sm " + (t.manual === 1 ? "" : "sub"), text: "○", title: "正解にする", onclick: () => manual(t.participant_id, q.id, t.manual === 1 ? null : 1)}),
             el("button", {class: "sm " + (t.manual === 0 ? "danger" : "sub"), text: "×", title: "不正解にする", onclick: () => manual(t.participant_id, q.id, t.manual === 0 ? null : 0)}))));
         }
@@ -246,10 +253,7 @@ function initExercise(eventId, course, exId, minutes, screen) {
     });
     $("#stats").replaceChildren(...out);
     // 進捗ボードの「採点待ち」セルから来たときは、最初の未採点の設問まで移動する
-    if (first && location.hash === "#pending") {
-      const q = d.questions.find(x => x.pending);
-      if (q) document.getElementById(`q-${q.id}`).scrollIntoView({block: "start"});
-    }
+    if (target) document.getElementById(`q-${target.id}`).scrollIntoView({block: "start"});
     first = false;
   }
 
