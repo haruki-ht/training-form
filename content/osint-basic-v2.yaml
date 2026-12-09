@@ -366,9 +366,9 @@ exercises:
       $ dig +trace armoris.jp
     note: 演習環境から外部のDNSサーバ（UDP/TCP 53番）へ直接通信できない場合は講師のデモで代替する。スライドのノートの問2（01〜04.dnsv.jp）は古い値
     questions:
-      - {id: q1, type: short, prompt: jp を管理するDNSサーバの名前を1つ, answer: "a.dns.jp 〜 h.dns.jp のいずれか", auto_grade: false}
-      - {id: q2, type: short, prompt: armoris.jp を管理するDNSサーバ（NSレコード）, answer: "dara.ns.cloudflare.com, toby.ns.cloudflare.com（2026-12-09 時点）", auto_grade: false, volatile: true}
-      - {id: q3, type: short, prompt: 最終的に回答したDNSサーバ, answer: "問2 のいずれか（armoris.jp の権威DNSサーバ）", auto_grade: false, volatile: true}
+      - {id: q1, type: short, prompt: jp を管理するDNSサーバの名前を1つ, answer: "a.dns.jp 〜 h.dns.jp のいずれか", pattern: ['[a-h]\.dns\.jp'], auto_grade: true}
+      - {id: q2, type: short, prompt: armoris.jp を管理するDNSサーバ（NSレコード）, answer: "dara.ns.cloudflare.com, toby.ns.cloudflare.com（2026-12-09 時点）", pattern: ['((dara|toby)\.ns\.cloudflare\.com[,、]?){1,2}'], auto_grade: true, volatile: true}
+      - {id: q3, type: short, prompt: 最終的に回答したDNSサーバ, answer: "問2 のいずれか（armoris.jp の権威DNSサーバ）", pattern: ['((dara|toby)\.ns\.cloudflare\.com[,、]?){1,2}'], auto_grade: true, volatile: true}
 
   - id: ch1-5
     kind: challenge
