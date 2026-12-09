@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block header %}<span class="brand">{{ APP_TITLE }} 管理</span>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:3rem auto">
+  <h1>管理者ログイン</h1>
+  {% if no_bootstrap %}<div class="error">管理者が未登録です。環境変数 ADMIN_PASSWORD を設定して起動するか、<code>python -m app.manage add-admin</code> で登録してください。</div>{% endif %}
+  <form method="post" action="/admin/login">
+    <p><label>ユーザ名<br><input type="text" name="username" class="full" autocomplete="username" autofocus required></label></p>
+    <p><label>パスワード<br><input type="password" name="password" class="full" autocomplete="current-password" required></label></p>
+    <button>ログイン</button>
+  </form>
+</div>
+{% endblock %}

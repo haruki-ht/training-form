@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }} 解答一覧{% endblock %}
+{% block content %}
+<p class="noprint muted"><a href="/admin/content">← 設問データ</a></p>
+<h1>{{ c.title }} {{ '講座前に確認が必要な値' if only_volatile else '解答一覧' }}（版 {{ c.version }}）</h1>
+<p class="ctrl noprint">
+  {% if only_volatile %}<a class="btn sub sm" href="/admin/content/{{ c.id }}">全演習を表示</a>
+  {% else %}<a class="btn sub sm" href="/admin/content/{{ c.id }}?volatile=1">講座前に確認が必要なものだけ</a>{% endif %}
+  <a class="btn sub sm" href="/admin/content/{{ c.id }}/key.md{{ '?volatile=1' if only_volatile }}">Markdown で保存</a>
+  <button class="sub sm" onclick="print()">印刷・PDF</button>
+</p>
+{% for k in c.kinds %}
+{% set exs = c.exercises|selectattr('kind', 'equalto', k.id)|list %}
+{% if only_volatile %}{% set exs = exs|selectattr('volatile')|list %}{% endif %}
+{% if exs %}
+<h2>{{ k.label }}</h2>
+{% for e in exs %}
+<div class="key-ex card">
+  <div class="ex-head"><h3 style="margin:0;flex:1">{{ e.title }}</h3>
+    <span class="muted small">{{ e.id }}　章 {{ e.chapter }}　目安 {{ e.minutes }} 分　{{ MODES[e.mode] }}</span>
+    <a class="noprint small" href="/admin/content/{{ c.id }}/preview/{{ e.id }}">プレビュー</a></div>
+  {% if e.context %}<pre class="ctx">{{ e.context }}</pre>{% endif %}
+  {% if e.note %}<p class="muted small">講師メモ：{{ e.note }}</p>{% endif %}
+  {% for h in e.hints %}{% if not only_volatile or h.volatile %}<div class="hint"><b>{{ h.title }}</b>{% if h.volatile %} <span class="badge b-vol">講座前に確認</span>{% endif %}<pre>{{ h.body }}</pre></div>{% endif %}{% endfor %}
+  <table class="list">
+  {% for q in e.questions %}{% if not only_volatile or q.volatile %}
+    <tr><th style="width:35%">Q{{ loop.index }} {{ q.prompt }}
+      {% if q.volatile %}<span class="badge b-vol">講座前に確認</span>{% endif %}
+      {% if q.gradable %}<span class="badge b-submitted">自動採点</span>{% endif %}
+      {% if q.options %}<div class="muted small">{% for o in q.options %}{{ o.key }}{% if o.key != o.label %}：{{ o.label }}{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>{% endif %}</th>
+      <td><div style="white-space:pre-wrap"><b>{{ q.key().answer_text }}</b></div>
+        {% if q.explanation %}<div class="muted small" style="white-space:pre-wrap">{{ q.explanation }}</div>{% endif %}</td></tr>
+  {% endif %}{% endfor %}
+  </table>
+</div>
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% endblock %}

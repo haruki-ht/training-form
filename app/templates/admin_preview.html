@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}プレビュー {{ e.title }}{% endblock %}
+{% block content %}
+<p class="muted">受講者画面のプレビュー（答え・解説は「解答公開後」の表示です。入力は保存されません）。
+  <a href="/admin/content/{{ c.id }}">解答一覧へ</a></p>
+<section class="card" id="ex"></section>
+{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script>
+<script>renderExercise(document.getElementById("ex"), {{ data|tojson }}, null);</script>{% endblock %}

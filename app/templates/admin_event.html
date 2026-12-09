@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.name }} - 管理{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<h1>{{ ev.name }}
+  {% if ev.status == 'open' %}<span class="badge b-correct">受付中</span>{% else %}<span class="badge b-closed">終了（受講者はログインできません）</span>{% endif %}
+</h1>
+<div class="ctrl noprint" style="margin-bottom:.8rem">
+  <a class="btn sub sm" href="#participants">受講者ID（{{ participants|length }}）</a>
+  <a class="btn sub sm" href="#notice">お知らせ</a>
+  <a class="btn sub sm" href="#settings">設定</a>
+  <a class="btn sub sm" href="/admin/events/{{ ev.id }}/export.csv">回答を CSV で出力</a>
+  <a class="btn sub sm" href="#danger">データの消去</a>
+</div>
+
+<section id="board-section" data-event="{{ ev.id }}">
+  <div class="tabs" id="course-tabs">
+    {% for c in courses %}<button data-course="{{ c.id }}" class="{{ 'on' if c.id == sel_course }}">{{ c.title }}</button>{% endfor %}
+  </div>
+  <div class="tabs" id="kind-tabs"></div>
+  <div class="ctrl noprint" style="margin-bottom:.4rem">
+    <span class="muted">この種類の演習をまとめて：</span>
+    <button class="sub sm" data-bulk="visible" data-value="1">すべて表示</button>
+    <button class="sub sm" data-bulk="visible" data-value="0">すべて非表示</button>
+    <button class="sub sm" data-bulk="accepting" data-value="0">すべて締切</button>
+    <button class="sub sm" data-bulk="accepting" data-value="1">すべて受付再開</button>
+    <button class="sub sm" data-bulk="revealed" data-value="1">すべて解答公開</button>
+    <button class="sub sm" data-bulk="revealed" data-value="0">すべて解答非公開</button>
+    <span class="muted" id="board-updated" style="margin-left:auto"></span>
+  </div>
+  <div class="legend-row">
+    <span class="lg-none">未着手</span><span class="lg-draft">入力中</span><span class="lg-submitted">提出済（採点なし）</span>
+    <span class="lg-correct">正解</span><span class="lg-partial">一部正解</span><span class="lg-wrong">不正解</span>
+    <span class="muted">セルの数字＝正解数/採点対象数。列名をクリックすると演習の詳細（集計・公開操作）へ。5秒ごとに更新。</span>
+  </div>
+  <div class="board-wrap"><table class="board" id="board"></table></div>
+</section>
+
+<div class="grid2" style="margin-top:1.5rem">
+<section class="card" id="participants">
+  <h2 style="margin-top:0">受講者ID</h2>
+  <p class="muted">受講者はユーザIDだけでログインします。氏名は登録しない運用です（メモ欄は席番号など）。</p>
+  <form method="post" action="/admin/events/{{ ev.id }}/participants">
+    <p><label>1行に1つ（「ユーザID,メモ」も可）<br><textarea name="lines" rows="4" placeholder="user01&#10;user02,A-3席"></textarea></label></p>
+    <p>または連番で作成：<input type="text" name="prefix" placeholder="osint" size="8"> ＋
+      <input type="number" name="start" value="1" min="0" style="width:5rem"> から
+      <input type="number" name="count" value="0" min="0" max="500" style="width:5rem"> 件（桁数
+      <input type="number" name="digits" value="2" min="1" max="6" style="width:4rem">）</p>
+    <button>登録</button>
+  </form>
+  <table class="list" style="margin-top:1rem">
+    <tr><th>ユーザID</th><th>メモ</th><th>最終アクセス</th><th></th></tr>
+    {% for p in participants %}
+    <tr><td><a href="/admin/events/{{ ev.id }}/participants/{{ p.id }}">{{ p.user_id }}</a></td><td>{{ p.label }}</td>
+      <td class="small">{{ fmt_time(p.last_seen_at) }}</td>
+      <td><form method="post" action="/admin/events/{{ ev.id }}/participants/{{ p.id }}/delete"
+        onsubmit="return confirm('{{ p.user_id }} と、その回答を削除します。よろしいですか？')"><button class="sub sm">削除</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">未登録</td></tr>{% endfor %}
+  </table>
+</section>
+
+<div>
+<section class="card" id="notice">
+  <h2 style="margin-top:0">お知らせ（受講者の画面の上部に表示）</h2>
+  <form method="post" action="/admin/events/{{ ev.id }}/notice">
+    <textarea name="notice" rows="3" placeholder="例：チャレンジ1-3 は 10:40 に締め切ります">{{ ev.notice }}</textarea>
+    <button>更新</button> <span class="muted">空にすると消えます</span>
+  </form>
+</section>
+
+<section class="card" id="settings">
+  <h2 style="margin-top:0">設定</h2>
+  <form method="post" action="/admin/events/{{ ev.id }}/settings">
+    <p><label>名前<br><input type="text" name="name" value="{{ ev.name }}" class="full"></label></p>
+    <p>講座<br>{% for c in all_courses %}<label class="inline"><input type="checkbox" name="courses" value="{{ c.id }}" {{ 'checked' if c.id in ev.courses }}>{{ c.title }}</label>{% endfor %}</p>
+    <p><label class="inline"><input type="radio" name="status" value="open" {{ 'checked' if ev.status == 'open' }}>受付中</label>
+       <label class="inline"><input type="radio" name="status" value="closed" {{ 'checked' if ev.status != 'open' }}>終了（受講者はログイン不可）</label></p>
+    <p>
+      <label class="inline"><input type="checkbox" name="default_visible" value="1" {{ 'checked' if ev.default_visible }}>演習を最初から表示する（個別に非表示にしたものを除く）</label><br>
+      <label class="inline"><input type="checkbox" name="instant_feedback" value="1" {{ 'checked' if ev.instant_feedback }}>提出直後に正誤と解説を表示する</label><br>
+      <label class="inline"><input type="checkbox" name="allow_self_register" value="1" {{ 'checked' if ev.allow_self_register }}>登録していないユーザIDでも参加できる</label>
+    </p>
+    <p><label>回答データの保存期限<br><input type="date" name="retention_until" value="{{ ev.retention_until or '' }}"></label>
+      <span class="muted">期限を過ぎると一覧に表示されます。削除は下の「開催回を削除」で行います。</span></p>
+    <button>保存</button>
+  </form>
+</section>
+
+<section class="card" id="danger">
+  <h2 style="margin-top:0">データの消去</h2>
+  <p class="muted">確認のため、開催回の名前「{{ ev.name }}」を入力してください。消したデータは戻せません（必要なら先に CSV を出力）。</p>
+  <form method="post" action="/admin/events/{{ ev.id }}/reset" onsubmit="return confirm('回答と演習の状態を消去します。よろしいですか？')">
+    <input type="text" name="confirm" placeholder="開催回の名前"> <button class="danger">回答だけ消去（リハーサル後など。ユーザIDは残す）</button>
+  </form>
+  <form method="post" action="/admin/events/{{ ev.id }}/delete" style="margin-top:.6rem" onsubmit="return confirm('開催回をすべて削除します。よろしいですか？')">
+    <input type="text" name="confirm" placeholder="開催回の名前"> <button class="danger">開催回を削除（受講者・回答もすべて）</button>
+  </form>
+</section>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/admin.js?v={{ VERSION }}"></script>
+<script>initBoard({{ ev.id }}, {{ sel_course|tojson }}, {{ sel_kind|tojson }});</script>{% endblock %}

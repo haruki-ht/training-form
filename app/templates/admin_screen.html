@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ e.title }}（投影）{% endblock %}
+{% block header %}<span class="brand">{{ e.title }}</span><div class="right"><span class="timer" id="timer" style="font-size:1.3rem">--:--</span>
+<span>提出 <b id="k-sub">-</b> / <b id="k-n">-</b></span></div>{% endblock %}
+{% block mainclass %}wide screen{% endblock %}
+{% block content %}<section id="stats"></section>{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/admin.js?v={{ VERSION }}"></script>
+<script>initExercise({{ ev.id }}, {{ c.id|tojson }}, {{ e.id|tojson }}, {{ e.minutes }}, true);</script>{% endblock %}

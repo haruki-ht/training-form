@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ p.user_id }} - {{ ev.name }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="/admin/events/{{ ev.id }}">← {{ ev.name }}</a></p>
+<h1>{{ p.user_id }} {% if p.label %}<span class="muted">{{ p.label }}</span>{% endif %}</h1>
+<p class="ctrl"><a class="btn sub sm" href="/admin/events/{{ ev.id }}/participants/{{ p.id }}/download">解答 HTML をダウンロード（受講者と同じもの）</a>
+  <span class="muted">最終アクセス {{ fmt_time(p.last_seen_at) }}</span></p>
+{% for b in blocks if b.res.status != 'none' %}
+<section class="card">
+  <div class="ex-head"><h2 style="margin:0">{{ b.ex.title }}</h2><span class="badge">{{ b.course.title }}</span>
+    <span class="badge b-{{ b.res.status }}">{{ b.res.label }}{% if b.res.total %} {{ b.res.score }}/{{ b.res.total }}{% endif %}</span>
+    {% if b.sub and b.sub.status == 'submitted' %}
+    <form method="post" action="/admin/events/{{ ev.id }}/participants/{{ p.id }}/reopen" onsubmit="return confirm('提出を差し戻して、受講者が修正できるようにします。よろしいですか？')">
+      <input type="hidden" name="course" value="{{ b.course.id }}"><input type="hidden" name="ex_id" value="{{ b.ex.id }}">
+      <button class="sub sm">差し戻す</button></form>{% endif %}
+  </div>
+  {% if b.sub %}<p class="muted small">提出 {{ fmt_time(b.sub.submitted_at) }}（{{ b.sub.submit_count }} 回）　版 {{ b.sub.content_version }}</p>{% endif %}
+  <table class="list">
+    {% for r in b.rows %}
+    <tr><th style="width:35%">{{ r.q.prompt }}</th>
+      <td style="white-space:pre-wrap;word-break:break-all">{{ r.text or '（未回答）' }}</td>
+      <td style="width:9rem;white-space:nowrap">
+        {% if r.mark is not none %}<b style="color:{{ '#197a4b' if r.mark else '#c0151b' }}">{{ '○' if r.mark else '×' }}</b>{% endif %}
+        {% if r.manual is not none %}<span class="muted small">手動</span>{% endif %}
+        <button class="sm sub" onclick="mark({{ p.id }}, '{{ b.course.id }}', '{{ b.ex.id }}', '{{ r.q.id }}', 1)">○</button>
+        <button class="sm sub" onclick="mark({{ p.id }}, '{{ b.course.id }}', '{{ b.ex.id }}', '{{ r.q.id }}', 0)">×</button>
+        {% if r.manual is not none %}<button class="sm sub" title="自動採点に戻す" onclick="mark({{ p.id }}, '{{ b.course.id }}', '{{ b.ex.id }}', '{{ r.q.id }}', null)">戻す</button>{% endif %}
+      </td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% else %}<p class="muted">まだ回答がありません。</p>{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script>
+<script>async function mark(pid, course, ex, q, v) {
+  await api("POST", "/api/a/events/{{ ev.id }}/manual", {participant_id: pid, course, exercise_id: ex, question_id: q, value: v});
+  location.reload();
+}</script>{% endblock %}

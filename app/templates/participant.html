@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.name }} - {{ APP_TITLE }}{% endblock %}
+{% block header %}
+<span class="brand">{{ ev.name }}</span>
+<span class="muted" id="progress"></span>
+<div class="right">ユーザID：<b>{{ p.user_id }}</b>
+  <a class="btn sub sm" id="download" href="/p/download">解答をダウンロード（HTML）</a>
+  <form method="post" action="/logout"><button class="sub sm">ログアウト</button></form>
+</div>
+{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div id="notice" class="notice" hidden></div>
+<div class="tabs" id="course-tabs" hidden></div>
+<div class="p-layout">
+  <aside class="card" style="padding:.5rem">
+    <div class="tabs" id="kind-tabs" style="margin-bottom:.3rem"></div>
+    <ul class="exlist" id="exlist"></ul>
+  </aside>
+  <section class="card" id="ex"><p class="muted">左の一覧から演習を選んでください。入力した内容は自動で保存され、ページを読み直しても消えません。</p>
+    <p class="muted">IP アドレス・URL は誤ってアクセスしないよう「[.]」「hxxp」で表記しています。</p></section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/participant.js?v={{ VERSION }}"></script>{% endblock %}

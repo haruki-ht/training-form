@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{% block title %}{{ APP_TITLE }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css?v={{ VERSION }}">
+</head>
+<body>
+<header class="top">
+  {% block header %}
+  <a class="brand" href="/admin">{{ APP_TITLE }} 管理</a>
+  {% if admin %}
+  <nav>
+    <a href="/admin">開催回</a>
+    <a href="/admin/content">設問データ</a>
+    <a href="/admin/accounts">管理者</a>
+    <a href="/admin/audit">操作記録</a>
+  </nav>
+  <div class="right">{{ admin }}
+    <form method="post" action="/admin/logout"><button class="sub sm">ログアウト</button></form>
+  </div>
+  {% endif %}
+  {% endblock %}
+</header>
+<main class="{% block mainclass %}{% endblock %}">
+{% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

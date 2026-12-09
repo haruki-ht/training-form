@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>開催回</h1>
+{% if errors %}<div class="error">設問データの読み込みエラーがあります。<a href="/admin/content">設問データ</a>を確認してください。</div>{% endif %}
+<table class="list card">
+  <tr><th>名前</th><th>講座</th><th>受講者</th><th>状態</th><th>保存期限</th><th>作成</th></tr>
+  {% for e in events %}
+  <tr>
+    <td><a href="/admin/events/{{ e.id }}">{{ e.name }}</a></td>
+    <td class="small">{% for c in e.courses %}{{ c }}{% if not loop.last %}、{% endif %}{% endfor %}</td>
+    <td>{{ e.n }}</td>
+    <td>{% if e.status == 'open' %}<span class="badge b-correct">受付中</span>{% else %}<span class="badge b-closed">終了</span>{% endif %}</td>
+    <td>{{ e.retention_until or '' }}{% if e.retention_until and e.retention_until < today %} <span class="badge b-wrong">期限切れ・削除してください</span>{% endif %}</td>
+    <td class="small">{{ fmt_time(e.created_at) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">まだありません。下のフォームで作成してください。</td></tr>{% endfor %}
+</table>
+
+<h2>開催回を作る</h2>
+<form class="card" method="post" action="/admin/events">
+  <p><label>名前（例：2026-12-15 OSINT基礎 〇〇社向け）<br><input type="text" name="name" class="full" required></label></p>
+  <p>講座（複数選ぶと、受講者の画面で切り替えられます）<br>
+    {% for c in courses %}<label class="inline"><input type="checkbox" name="courses" value="{{ c.id }}">{{ c.title }} <span class="muted">（{{ c.id }} 版 {{ c.version }}）</span></label><br>{% endfor %}
+  </p>
+  <p>
+    <label class="inline"><input type="checkbox" name="default_visible" value="1" checked>最初から全演習を表示する（外すと、講師が演習ごとに公開）</label><br>
+    <label class="inline"><input type="checkbox" name="instant_feedback" value="1">提出した直後に正誤と解説を表示する（外すと、講師が解答を公開するまで非表示）</label><br>
+    <label class="inline"><input type="checkbox" name="allow_self_register" value="1">登録していないユーザIDでも参加できる</label>
+  </p>
+  <p><label>回答データの保存期限（任意）<br><input type="date" name="retention_until"></label></p>
+  <button>作成</button>
+</form>
+{% endblock %}

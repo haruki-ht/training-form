@@ -1,0 +1,61 @@
+# 新しいトレーニングのひな形（ファイル名が _ で始まるものは読み込まれません）
+# 使い方：このファイルをコピーして content/<講座ID>.yaml にし、管理画面「設問データ」→「読み直す」
+# 書き方の詳細は docs/CONTENT_GUIDE.md
+course: sample-training        # 講座ID（英数字と - _ .。開催回・回答データはこのIDで結び付く。公開後は変えない）
+title: サンプル研修              # 画面に出る名前
+order: 90                      # 講座の並び順（小さいほど前）
+version: 2026-12               # 設問の版（提出時に記録される）
+description: OSINT 以外の研修を追加するときの例です。
+
+# 演習の種類（タブ）。省略すると ミニ演習 / チャレンジ / ハンズオン / 総合演習
+kinds:
+  - {id: quiz, label: 確認テスト}
+  - {id: handson, label: ハンズオン}
+
+exercises:
+  - id: quiz1
+    kind: quiz
+    title: 確認テスト1：パスワードの基本
+    chapter: "1"
+    minutes: 5
+    context: |
+      次の問いに答えてください。
+    questions:
+      - id: q1
+        type: single
+        prompt: 推奨されるパスワードの管理方法はどれですか
+        options: {A: 付箋に書いて貼る, B: パスワードマネージャを使う, C: すべて同じにする}
+        answer: B
+        auto_grade: true
+        explanation: 長く一意なパスワードをパスワードマネージャで管理する
+      - id: q2
+        type: multi
+        prompt: 多要素認証の要素に当たるものをすべて選んでください
+        options: [知識, 所持, 生体, 気分]
+        answer: [知識, 所持, 生体]
+        auto_grade: true
+      - id: q3
+        type: short
+        prompt: 「Multi-Factor Authentication」の略称
+        answer: MFA
+        accept: [多要素認証]
+        auto_grade: true
+
+  - id: ho1
+    kind: handson
+    title: ハンズオン1：自分のアカウントを点検する
+    minutes: 15
+    hints:
+      - title: ヒント
+        body: 設定画面の「セキュリティ」を確認しましょう
+    questions:
+      - id: q1
+        type: grid
+        prompt: 各サービスの多要素認証の状態
+        rows: [メール, チャット, クラウドストレージ]
+        columns: [有効, 無効, 不明]
+        auto_grade: false
+      - id: q2
+        type: long
+        prompt: 気づいた点と、これから行う対策
+        explanation: 例：使っていないサービスの退会、復旧用コードの保管

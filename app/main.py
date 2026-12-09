@@ -1,0 +1,788 @@
+"""トレーニング解答フォーム（FastAPI）。
+
+受講者：ユーザIDだけでログイン → 講座・演習の種類を切り替えて回答（自動保存）→ 演習単位で提出 → 解答をHTMLで保存
+管理者：開催回の作成・受講者IDの登録、進捗ボード、演習の公開／締切／解答公開／ヒント公開、集計、CSV、設問の再読み込み
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import unicodedata
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
+
+from . import export
+from .content import MODES, ContentStore
+from .db import DB, JST, fmt_time, now
+from .service import STATUS_LABEL, Service
+
+BASE = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("DATA_DIR", BASE.parent / "data"))
+CONTENT_DIR = Path(os.environ.get("CONTENT_DIR", BASE.parent / "content"))
+APP_TITLE = os.environ.get("APP_TITLE", "トレーニング解答フォーム")
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
+VERSION = os.environ.get("APP_VERSION", "dev")
+
+
+def _secret_key() -> str:
+    k = os.environ.get("SECRET_KEY")
+    if k:
+        return k
+    f = DATA_DIR / "secret_key"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not f.exists():
+        f.write_text(secrets.token_urlsafe(48))
+        f.chmod(0o600)
+    return f.read_text().strip()
+
+
+# ------------------------------------------------------------------ パスワード
+def hash_password(pw: str) -> str:
+    salt = secrets.token_bytes(16)
+    h = hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1)
+    return f"scrypt${salt.hex()}${h.hex()}"
+
+
+def check_password(pw: str, stored: str) -> bool:
+    try:
+        _, salt, h = stored.split("$")
+        calc = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1)
+        return hmac.compare_digest(calc.hex(), h)
+    except Exception:
+        return False
+
+
+def norm_uid(s: str) -> str:
+    return unicodedata.normalize("NFKC", s or "").strip().lower()
+
+
+UID_RE = re.compile(r"^[a-z0-9][a-z0-9_.@-]{0,63}$")
+
+# ------------------------------------------------------------------ アプリ
+db = DB(DATA_DIR / "app.db")
+store = ContentStore(CONTENT_DIR)
+store.reload()
+svc = Service(db, store)
+
+if not db.one("SELECT 1 FROM admins LIMIT 1"):
+    u, pw = os.environ.get("ADMIN_USER", "admin"), os.environ.get("ADMIN_PASSWORD")
+    if pw:
+        db.x("INSERT INTO admins(username, password_hash, created_at) VALUES (?,?,?)", (u, hash_password(pw), now()))
+        db.audit("system", "admin.bootstrap", u)
+
+app = FastAPI(title=APP_TITLE, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(SessionMiddleware, secret_key=_secret_key(), session_cookie="tf_session", max_age=14 * 86400,
+                   same_site="lax", https_only=COOKIE_SECURE)
+app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+if (CONTENT_DIR / "assets").is_dir():
+    app.mount("/content-assets", StaticFiles(directory=CONTENT_DIR / "assets"), name="assets")
+tpl = Jinja2Templates(directory=BASE / "templates")
+tpl.env.globals.update(APP_TITLE=APP_TITLE, VERSION=VERSION, fmt_time=fmt_time, MODES=MODES,
+                       STATUS_LABEL=STATUS_LABEL)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("Cache-Control", "no-store")
+    return resp
+
+
+def render(request: Request, name: str, **ctx) -> HTMLResponse:
+    ctx.setdefault("admin", request.session.get("admin"))
+    ctx.setdefault("flash", request.session.pop("flash", None))
+    return tpl.TemplateResponse(request, name, ctx)
+
+
+def flash(request: Request, msg: str) -> None:
+    request.session["flash"] = msg
+
+
+def redirect(url: str) -> RedirectResponse:
+    return RedirectResponse(url, status_code=303)
+
+
+def require_json_header(request: Request) -> None:
+    # 他サイトからの送信（CSRF）を防ぐ：独自ヘッダは単純なフォーム送信では付けられない
+    if request.headers.get("x-requested-with") != "fetch":
+        raise HTTPException(400, "bad request")
+
+
+# ================================================================== 受講者
+def current_participant(request: Request) -> tuple[dict, dict] | None:
+    pid = request.session.get("pid")
+    if not pid:
+        return None
+    p = db.one("SELECT * FROM participants WHERE id=?", (pid,))
+    if not p:
+        request.session.pop("pid", None)
+        return None
+    ev = svc.event(p["event_id"])
+    if not ev or ev["status"] != "open":
+        return None
+    return dict(p), ev
+
+
+def need_participant(request: Request) -> tuple[dict, dict]:
+    cur = current_participant(request)
+    if not cur:
+        raise HTTPException(401, "ログインしてください")
+    return cur
+
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    if current_participant(request):
+        return redirect("/p")
+    return render(request, "login.html", events=None, user_id="")
+
+
+@app.post("/login")
+def login(request: Request, user_id: str = Form(""), event_id: int | None = Form(None)):
+    uid = norm_uid(user_id)
+    if not UID_RE.match(uid):
+        return render(request, "login.html", error="ユーザIDを確認してください（半角英数字と _ . - @）。",
+                      events=None, user_id=user_id)
+    open_events = [e for e in svc.events() if e["status"] == "open"]
+    if event_id is not None:
+        open_events = [e for e in open_events if e["id"] == event_id]
+    registered = [(e, db.one("SELECT * FROM participants WHERE event_id=? AND user_id=?", (e["id"], uid)))
+                  for e in open_events]
+    hits = [(e, p) for e, p in registered if p]
+    if not hits:
+        self_reg = [e for e in open_events if e["allow_self_register"]]
+        if len(self_reg) == 1:
+            ev = self_reg[0]
+            db.x("INSERT OR IGNORE INTO participants(event_id, user_id, created_at) VALUES (?,?,?)",
+                 (ev["id"], uid, now()))
+            db.audit(uid, "participant.self_register", ev["name"])
+            hits = [(ev, db.one("SELECT * FROM participants WHERE event_id=? AND user_id=?", (ev["id"], uid)))]
+        elif len(self_reg) > 1:
+            return render(request, "login.html", events=self_reg, user_id=uid,
+                          error="参加する研修を選んでください。")
+        else:
+            return render(request, "login.html", events=None, user_id=user_id,
+                          error="このユーザIDは、受付中の研修に登録されていません。講師に確認してください。")
+    if len(hits) > 1:
+        return render(request, "login.html", events=[e for e, _ in hits], user_id=uid,
+                      error="このユーザIDは複数の研修に登録されています。参加する研修を選んでください。")
+    ev, p = hits[0]
+    request.session["pid"] = p["id"]
+    db.x("UPDATE participants SET last_seen_at=? WHERE id=?", (now(), p["id"]))
+    return redirect("/p")
+
+
+@app.post("/logout")
+def logout(request: Request):
+    request.session.pop("pid", None)
+    return redirect("/")
+
+
+@app.get("/p", response_class=HTMLResponse)
+def participant_page(request: Request):
+    cur = current_participant(request)
+    if not cur:
+        return redirect("/")
+    p, ev = cur
+    return render(request, "participant.html", p=p, ev=ev)
+
+
+def _visible_courses(ev: dict) -> list:
+    return svc.event_courses(ev)
+
+
+@app.get("/api/p/state")
+def p_state(request: Request):
+    p, ev = need_participant(request)
+    db.x("UPDATE participants SET last_seen_at=? WHERE id=?", (now(), p["id"]))
+    states = svc.states(ev)
+    ans = svc.answers_of(p["id"])
+    subs = svc.submissions_of(p["id"])
+    courses = []
+    for c in _visible_courses(ev):
+        exs = []
+        for e in c.exercises:
+            st = states.get((c.id, e.id)) or svc._state_dict(ev, None)
+            if not st["visible"]:
+                continue
+            res = svc.ex_result(e, ans.get((c.id, e.id), {}), subs.get((c.id, e.id)))
+            show = st["revealed"] or (ev["instant_feedback"] and res["status"] not in ("none", "draft"))
+            status = res["status"] if show or res["status"] in ("none", "draft") else "submitted"
+            exs.append({"id": e.id, "kind": e.kind, "title": e.title, "chapter": e.chapter, "minutes": e.minutes,
+                        "mode": e.mode, "accepting": st["accepting"], "revealed": st["revealed"],
+                        "hints": len(st["hints"]), "status": status, "label": STATUS_LABEL[status],
+                        "score": res["score"] if show else None, "total": res["total"] if show else None})
+        courses.append({"id": c.id, "title": c.title, "description": c.description,
+                        "kinds": [k for k in c.kinds if any(x["kind"] == k["id"] for x in exs)], "exercises": exs})
+    return {"event": {"name": ev["name"], "notice": ev["notice"]}, "user_id": p["user_id"], "courses": courses}
+
+
+def _p_exercise(request: Request, course: str, ex_id: str):
+    p, ev = need_participant(request)
+    c = store.get(course)
+    if not c or course not in ev["courses"]:
+        raise HTTPException(404, "講座がありません")
+    e = c.exercise(ex_id)
+    if not e:
+        raise HTTPException(404, "演習がありません")
+    st = svc.state(ev, course, ex_id)
+    if not st["visible"]:
+        raise HTTPException(403, "この演習はまだ公開されていません")
+    return p, ev, c, e, st
+
+
+@app.get("/api/p/ex/{course}/{ex_id}")
+def p_exercise(request: Request, course: str, ex_id: str):
+    p, ev, c, e, st = _p_exercise(request, course, ex_id)
+    ans = svc.answers_of(p["id"], course).get((course, ex_id), {})
+    sub = svc.submissions_of(p["id"]).get((course, ex_id))
+    res = svc.ex_result(e, ans, sub)
+    show = st["revealed"] or bool(ev["instant_feedback"] and sub and sub["status"] == "submitted")
+    data: dict[str, Any] = {
+        "course": c.id, "id": e.id, "kind": e.kind, "kind_label": c.kind_label(e.kind), "title": e.title,
+        "chapter": e.chapter, "minutes": e.minutes, "mode": e.mode, "mode_label": MODES.get(e.mode, e.mode),
+        "context": e.context, "images": e.images,
+        "hints": [h for i, h in enumerate(e.hints) if i in st["hints"]],
+        "questions": [q.public() for q in e.questions],
+        "values": {qid: a["value"] for qid, a in ans.items()},
+        "status": res["status"], "submitted": bool(sub and sub["status"] == "submitted"),
+        "submitted_at": fmt_time(sub["submitted_at"]) if sub else "",
+        "editable": st["accepting"] and not st["revealed"], "accepting": st["accepting"],
+        "revealed": st["revealed"], "feedback": None,
+    }
+    if show:
+        data["feedback"] = {q.id: {"correct": res["marks"][q.id], **q.key()} for q in e.questions}
+        data["score"], data["total"] = res["score"], res["total"]
+    for h in data["hints"]:
+        h.pop("volatile", None)
+    return data
+
+
+@app.put("/api/p/ex/{course}/{ex_id}")
+async def p_save(request: Request, course: str, ex_id: str):
+    require_json_header(request)
+    p, ev, c, e, st = _p_exercise(request, course, ex_id)
+    body = await request.json()
+    values = body.get("values") or {}
+    submit = bool(body.get("submit"))
+    if not st["accepting"] or st["revealed"]:
+        raise HTTPException(409, "この演習の受付は終了しています")
+    if not isinstance(values, dict) or len(json.dumps(values)) > 200_000:
+        raise HTTPException(400, "回答が大きすぎます")
+    sub = svc.submissions_of(p["id"]).get((course, ex_id))
+    if sub and sub["status"] == "submitted" and not submit:
+        raise HTTPException(409, "提出済みです。修正するときは「修正する」を押してください")
+    svc.save(p["id"], c, e, values, submit)
+    if submit:
+        db.audit(p["user_id"], "submit", f"{ev['name']} {course}/{ex_id}")
+    return {"ok": True, "saved_at": fmt_time(now())}
+
+
+@app.post("/api/p/ex/{course}/{ex_id}/reopen")
+def p_reopen(request: Request, course: str, ex_id: str):
+    require_json_header(request)
+    p, ev, c, e, st = _p_exercise(request, course, ex_id)
+    if not st["accepting"] or st["revealed"]:
+        raise HTTPException(409, "この演習の受付は終了しています")
+    svc.reopen(p["id"], course, ex_id)
+    return {"ok": True}
+
+
+@app.get("/p/download")
+def p_download(request: Request):
+    p, ev = need_participant(request)
+    html = export.participant_html(svc, ev, p, datetime.now(JST).strftime("%Y-%m-%d %H:%M"))
+    fn = f"answers_{p['user_id']}_{datetime.now(JST).strftime('%Y%m%d')}.html"
+    return Response(html, media_type="text/html; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fn)}"})
+
+
+# ================================================================== 管理者
+def need_admin(request: Request) -> str:
+    a = request.session.get("admin")
+    if not a or not db.one("SELECT 1 FROM admins WHERE username=?", (a,)):
+        raise HTTPException(401)
+    return a
+
+
+@app.exception_handler(401)
+async def unauth(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/admin"):
+        return redirect("/admin/login")
+    return JSONResponse({"detail": exc.detail or "ログインしてください"}, status_code=401)
+
+
+def get_event(eid: int) -> dict:
+    ev = svc.event(eid)
+    if not ev:
+        raise HTTPException(404, "開催回がありません")
+    return ev
+
+
+@app.get("/admin/login", response_class=HTMLResponse)
+def admin_login_page(request: Request):
+    return render(request, "admin_login.html", no_bootstrap=not db.one("SELECT 1 FROM admins LIMIT 1"))
+
+
+_fail: dict[str, list[float]] = {}
+
+
+@app.post("/admin/login")
+def admin_login(request: Request, username: str = Form(""), password: str = Form("")):
+    import time
+    ip = request.client.host if request.client else "-"
+    recent = [t for t in _fail.get(ip, []) if time.time() - t < 300]
+    if len(recent) >= 10:
+        return render(request, "admin_login.html", error="ログインの失敗が続いたため、5分ほど待ってください。")
+    r = db.one("SELECT * FROM admins WHERE username=?", (username.strip(),))
+    if not r or not check_password(password, r["password_hash"]):
+        _fail[ip] = recent + [time.time()]
+        db.audit(username or "-", "admin.login_failed", ip)
+        return render(request, "admin_login.html", error="ユーザ名またはパスワードが違います。")
+    _fail.pop(ip, None)
+    request.session["admin"] = r["username"]
+    db.audit(r["username"], "admin.login", ip)
+    return redirect("/admin")
+
+
+@app.post("/admin/logout")
+def admin_logout(request: Request):
+    request.session.pop("admin", None)
+    return redirect("/admin/login")
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_home(request: Request):
+    need_admin(request)
+    today = date.today().isoformat()
+    return render(request, "admin_home.html", events=svc.events(), courses=list(store.courses.values()),
+                  errors=store.errors, today=today)
+
+
+def _parse_courses(form_courses: list[str]) -> list[str]:
+    cs = [c for c in store.courses if c in form_courses]  # 並びは設問データの order 順
+    if not cs:
+        raise HTTPException(400, "講座を1つ以上選んでください")
+    return cs
+
+
+@app.post("/admin/events")
+async def admin_create_event(request: Request):
+    a = need_admin(request)
+    form = await request.form()
+    name = str(form.get("name", "")).strip()
+    if not name:
+        flash(request, "開催回の名前を入れてください")
+        return redirect("/admin")
+    courses = _parse_courses(form.getlist("courses"))
+    cur = db.x("INSERT INTO events(name, courses, status, allow_self_register, instant_feedback, default_visible,"
+               " retention_until, created_at) VALUES (?,?,?,?,?,?,?,?)",
+               (name, json.dumps(courses), "open", int(bool(form.get("allow_self_register"))),
+                int(bool(form.get("instant_feedback"))), int(bool(form.get("default_visible"))),
+                form.get("retention_until") or None, now()))
+    db.audit(a, "event.create", name)
+    return redirect(f"/admin/events/{cur.lastrowid}")
+
+
+@app.get("/admin/events/{eid}", response_class=HTMLResponse)
+def admin_event(request: Request, eid: int, course: str | None = None, kind: str | None = None):
+    need_admin(request)
+    ev = get_event(eid)
+    cs = svc.event_courses(ev)
+    return render(request, "admin_event.html", ev=ev, courses=cs, all_courses=list(store.courses.values()),
+                  participants=svc.participants(eid), sel_course=course or (cs[0].id if cs else ""), sel_kind=kind or "")
+
+
+@app.post("/admin/events/{eid}/settings")
+async def admin_event_settings(request: Request, eid: int):
+    a = need_admin(request)
+    ev = get_event(eid)
+    form = await request.form()
+    courses = _parse_courses(form.getlist("courses"))
+    db.x("UPDATE events SET name=?, courses=?, status=?, allow_self_register=?, instant_feedback=?,"
+         " default_visible=?, retention_until=? WHERE id=?",
+         (str(form.get("name") or ev["name"]).strip(), json.dumps(courses),
+          "open" if form.get("status") == "open" else "closed", int(bool(form.get("allow_self_register"))),
+          int(bool(form.get("instant_feedback"))), int(bool(form.get("default_visible"))),
+          form.get("retention_until") or None, eid))
+    db.audit(a, "event.settings", ev["name"])
+    flash(request, "設定を保存しました")
+    return redirect(f"/admin/events/{eid}#settings")
+
+
+@app.post("/admin/events/{eid}/notice")
+def admin_notice(request: Request, eid: int, notice: str = Form("")):
+    a = need_admin(request)
+    get_event(eid)
+    db.x("UPDATE events SET notice=? WHERE id=?", (notice.strip()[:2000], eid))
+    db.audit(a, "event.notice", notice[:200])
+    flash(request, "お知らせを更新しました（受講者の画面に数秒で表示されます）")
+    return redirect(f"/admin/events/{eid}")
+
+
+@app.post("/admin/events/{eid}/participants")
+def admin_add_participants(request: Request, eid: int, lines: str = Form(""), prefix: str = Form(""),
+                           count: int = Form(0), start: int = Form(1), digits: int = Form(2)):
+    a = need_admin(request)
+    get_event(eid)
+    entries: list[tuple[str, str]] = []
+    for line in lines.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        uid, _, label = re.split(r"[,\t]", line, maxsplit=1)[0], None, ""
+        cols = re.split(r"[,\t]", line, maxsplit=1)
+        uid, label = cols[0], (cols[1].strip() if len(cols) > 1 else "")
+        entries.append((norm_uid(uid), label[:100]))
+    if prefix and count > 0:
+        pfx = norm_uid(prefix)
+        entries += [(f"{pfx}{n:0{max(1, min(digits, 6))}d}", "") for n in range(start, start + min(count, 500))]
+    bad = [u for u, _ in entries if not UID_RE.match(u)]
+    if bad:
+        flash(request, f"使えないユーザIDがあります（半角英数字と _ . - @）：{', '.join(bad[:5])}")
+        return redirect(f"/admin/events/{eid}#participants")
+    added = 0
+    for uid, label in entries:
+        cur = db.x("INSERT OR IGNORE INTO participants(event_id, user_id, label, created_at) VALUES (?,?,?,?)",
+                   (eid, uid, label, now()))
+        added += cur.rowcount
+    db.audit(a, "participants.add", f"event={eid} added={added}")
+    flash(request, f"{added} 件のユーザIDを登録しました（重複 {len(entries) - added} 件は無視）")
+    return redirect(f"/admin/events/{eid}#participants")
+
+
+@app.post("/admin/events/{eid}/participants/{pid}/delete")
+def admin_del_participant(request: Request, eid: int, pid: int):
+    a = need_admin(request)
+    p = db.one("SELECT * FROM participants WHERE id=? AND event_id=?", (pid, eid))
+    if p:
+        db.x("DELETE FROM participants WHERE id=?", (pid,))
+        db.audit(a, "participant.delete", f"event={eid} {p['user_id']}")
+        flash(request, f"{p['user_id']} と回答を削除しました")
+    return redirect(f"/admin/events/{eid}#participants")
+
+
+@app.get("/admin/events/{eid}/participants/{pid}", response_class=HTMLResponse)
+def admin_participant(request: Request, eid: int, pid: int):
+    need_admin(request)
+    ev = get_event(eid)
+    p = db.one("SELECT * FROM participants WHERE id=? AND event_id=?", (pid, eid))
+    if not p:
+        raise HTTPException(404)
+    ans = svc.answers_of(pid)
+    subs = svc.submissions_of(pid)
+    blocks = []
+    from .content import value_text
+    for c in svc.event_courses(ev):
+        for e in c.exercises:
+            a_ex = ans.get((c.id, e.id), {})
+            sub = subs.get((c.id, e.id))
+            res = svc.ex_result(e, a_ex, sub)
+            blocks.append({"course": c, "ex": e, "res": res, "sub": sub,
+                           "rows": [{"q": q, "text": value_text(q, (a_ex.get(q.id) or {}).get("value")),
+                                     "manual": (a_ex.get(q.id) or {}).get("manual"), "mark": res["marks"][q.id]}
+                                    for q in e.questions]})
+    return render(request, "admin_participant.html", ev=ev, p=dict(p), blocks=blocks)
+
+
+@app.post("/admin/events/{eid}/participants/{pid}/reopen")
+def admin_reopen(request: Request, eid: int, pid: int, course: str = Form(...), ex_id: str = Form(...)):
+    a = need_admin(request)
+    get_event(eid)
+    svc.reopen(pid, course, ex_id)
+    db.audit(a, "submission.reopen", f"pid={pid} {course}/{ex_id}")
+    flash(request, "提出を差し戻しました（受講者は再提出できます）")
+    return redirect(f"/admin/events/{eid}/participants/{pid}")
+
+
+@app.get("/admin/events/{eid}/ex/{course}/{ex_id}", response_class=HTMLResponse)
+def admin_exercise(request: Request, eid: int, course: str, ex_id: str):
+    need_admin(request)
+    ev = get_event(eid)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    idx = c.exercises.index(e)
+    nav = {"prev": c.exercises[idx - 1] if idx > 0 else None,
+           "next": c.exercises[idx + 1] if idx + 1 < len(c.exercises) else None}
+    return render(request, "admin_exercise.html", ev=ev, c=c, e=e, nav=nav, screen=False)
+
+
+@app.get("/admin/events/{eid}/screen/{course}/{ex_id}", response_class=HTMLResponse)
+def admin_screen(request: Request, eid: int, course: str, ex_id: str):
+    """投影用：回答の分布だけを大きく表示する。"""
+    need_admin(request)
+    ev = get_event(eid)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    return render(request, "admin_screen.html", ev=ev, c=c, e=e)
+
+
+@app.get("/api/a/events/{eid}/board")
+def a_board(request: Request, eid: int, course: str, kind: str | None = None):
+    need_admin(request)
+    ev = get_event(eid)
+    c = store.get(course)
+    if not c:
+        raise HTTPException(404)
+    return svc.board(ev, c, kind or None)
+
+
+@app.get("/api/a/events/{eid}/ex/{course}/{ex_id}")
+def a_ex_stats(request: Request, eid: int, course: str, ex_id: str):
+    need_admin(request)
+    ev = get_event(eid)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    return svc.ex_stats(ev, c, e)
+
+
+@app.post("/api/a/events/{eid}/ex/{course}/{ex_id}/state")
+async def a_set_state(request: Request, eid: int, course: str, ex_id: str):
+    require_json_header(request)
+    a = need_admin(request)
+    ev = get_event(eid)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    body = await request.json()
+    ch: dict[str, Any] = {}
+    for k in ("visible", "accepting", "revealed"):
+        if k in body:
+            ch[k] = bool(body[k])
+    if "hints" in body:
+        ch["hints"] = [int(i) for i in body["hints"] if 0 <= int(i) < len(e.hints)]
+    if body.get("timer") == "start":
+        ch["started_at"] = now()
+        ch.setdefault("visible", True)
+    elif body.get("timer") == "reset":
+        ch["started_at"] = None
+    st = svc.set_state(ev, course, ex_id, **ch)
+    db.audit(a, "exercise.state", f"{ev['name']} {course}/{ex_id} {json.dumps(ch, ensure_ascii=False)}")
+    return st
+
+
+@app.post("/api/a/events/{eid}/bulk")
+async def a_bulk(request: Request, eid: int):
+    """種類（タブ）単位でまとめて公開・締切・解答公開。"""
+    require_json_header(request)
+    a = need_admin(request)
+    ev = get_event(eid)
+    body = await request.json()
+    c = store.get(body.get("course", ""))
+    field = body.get("field")
+    if not c or field not in ("visible", "accepting", "revealed"):
+        raise HTTPException(400)
+    exs = [e for e in c.exercises if not body.get("kind") or e.kind == body["kind"]]
+    for e in exs:
+        svc.set_state(ev, c.id, e.id, **{field: bool(body.get("value"))})
+    db.audit(a, "exercise.bulk", f"{ev['name']} {c.id} kind={body.get('kind')} {field}={body.get('value')}")
+    return {"ok": True, "count": len(exs)}
+
+
+@app.post("/api/a/events/{eid}/manual")
+async def a_manual(request: Request, eid: int):
+    require_json_header(request)
+    a = need_admin(request)
+    get_event(eid)
+    b = await request.json()
+    p = db.one("SELECT * FROM participants WHERE id=? AND event_id=?", (int(b["participant_id"]), eid))
+    if not p:
+        raise HTTPException(404)
+    v = b.get("value")
+    svc.set_manual(p["id"], b["course"], b["exercise_id"], b["question_id"], None if v is None else int(bool(v)))
+    db.audit(a, "answer.manual", f"{p['user_id']} {b['course']}/{b['exercise_id']}/{b['question_id']}={v}")
+    return {"ok": True}
+
+
+@app.get("/admin/events/{eid}/export.csv")
+def admin_export(request: Request, eid: int):
+    a = need_admin(request)
+    ev = get_event(eid)
+    db.audit(a, "event.export_csv", ev["name"])
+    fn = f"answers_{ev['id']}_{datetime.now(JST).strftime('%Y%m%d_%H%M')}.csv"
+    return Response(export.answers_csv(svc, ev), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fn)}"})
+
+
+@app.get("/admin/events/{eid}/participants/{pid}/download")
+def admin_participant_download(request: Request, eid: int, pid: int):
+    need_admin(request)
+    ev = get_event(eid)
+    p = db.one("SELECT * FROM participants WHERE id=? AND event_id=?", (pid, eid))
+    if not p:
+        raise HTTPException(404)
+    html = export.participant_html(svc, ev, dict(p), datetime.now(JST).strftime("%Y-%m-%d %H:%M"))
+    fn = f"answers_{p['user_id']}_{datetime.now(JST).strftime('%Y%m%d')}.html"
+    return Response(html, media_type="text/html; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fn)}"})
+
+
+@app.post("/admin/events/{eid}/delete")
+def admin_delete_event(request: Request, eid: int, confirm: str = Form("")):
+    a = need_admin(request)
+    ev = get_event(eid)
+    if confirm.strip() != ev["name"]:
+        flash(request, "確認のための名前が一致しません。削除していません。")
+        return redirect(f"/admin/events/{eid}#danger")
+    db.x("DELETE FROM events WHERE id=?", (eid,))
+    db.audit(a, "event.delete", ev["name"])
+    flash(request, f"開催回「{ev['name']}」と、その受講者・回答をすべて削除しました")
+    return redirect("/admin")
+
+
+@app.post("/admin/events/{eid}/reset")
+def admin_reset_event(request: Request, eid: int, confirm: str = Form("")):
+    """リハーサル後などに、受講者IDは残して回答と演習の状態だけを消す。"""
+    a = need_admin(request)
+    ev = get_event(eid)
+    if confirm.strip() != ev["name"]:
+        flash(request, "確認のための名前が一致しません。消去していません。")
+        return redirect(f"/admin/events/{eid}#danger")
+    db.tx([("DELETE FROM answers WHERE participant_id IN (SELECT id FROM participants WHERE event_id=?)", (eid,)),
+           ("DELETE FROM submissions WHERE participant_id IN (SELECT id FROM participants WHERE event_id=?)", (eid,)),
+           ("DELETE FROM exercise_states WHERE event_id=?", (eid,))])
+    db.audit(a, "event.reset", ev["name"])
+    flash(request, "回答と演習の状態を消去しました（ユーザIDは残っています）")
+    return redirect(f"/admin/events/{eid}")
+
+
+# ---------------------------------------------------------------- 設問データ
+@app.get("/admin/content", response_class=HTMLResponse)
+def admin_content(request: Request):
+    need_admin(request)
+    return render(request, "admin_content.html", courses=list(store.courses.values()), errors=store.errors,
+                  content_dir=str(CONTENT_DIR))
+
+
+@app.post("/admin/content/reload")
+def admin_content_reload(request: Request):
+    a = need_admin(request)
+    store.reload()
+    db.audit(a, "content.reload", json.dumps({"ok": list(store.courses), "ng": list(store.errors)}))
+    flash(request, "設問データを読み直しました" + (f"（エラー {len(store.errors)} 件）" if store.errors else ""))
+    return redirect("/admin/content")
+
+
+@app.get("/admin/content/{course}", response_class=HTMLResponse)
+def admin_content_course(request: Request, course: str, volatile: int = 0):
+    need_admin(request)
+    c = store.get(course)
+    if not c:
+        raise HTTPException(404)
+    return render(request, "admin_key.html", c=c, only_volatile=bool(volatile))
+
+
+@app.get("/admin/content/{course}/key.md")
+def admin_key_md(request: Request, course: str, volatile: int = 0):
+    need_admin(request)
+    c = store.get(course)
+    if not c:
+        raise HTTPException(404)
+    fn = f"{c.id}_{'volatile' if volatile else 'answer_key'}_{c.version}.md"
+    return Response(export.answer_key_md(c, bool(volatile)), media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fn)}"})
+
+
+@app.get("/admin/content/{course}/preview/{ex_id}", response_class=HTMLResponse)
+def admin_preview(request: Request, course: str, ex_id: str):
+    """受講者画面の見え方を確認する（回答は保存しない）。"""
+    need_admin(request)
+    c = store.get(course)
+    e = c.exercise(ex_id) if c else None
+    if not e:
+        raise HTTPException(404)
+    data = {"course": c.id, "id": e.id, "kind_label": c.kind_label(e.kind), "title": e.title, "chapter": e.chapter,
+            "minutes": e.minutes, "mode": e.mode, "mode_label": MODES.get(e.mode, e.mode), "context": e.context,
+            "images": e.images, "hints": [{"title": h["title"], "body": h["body"]} for h in e.hints],
+            "questions": [q.public() for q in e.questions], "values": {}, "status": "none", "submitted": False,
+            "editable": True, "accepting": True, "revealed": True,
+            "feedback": {q.id: {"correct": None, **q.key()} for q in e.questions}}
+    return render(request, "admin_preview.html", c=c, e=e, data=data)
+
+
+# ---------------------------------------------------------------- 管理者アカウント・記録
+@app.get("/admin/accounts", response_class=HTMLResponse)
+def admin_accounts(request: Request):
+    need_admin(request)
+    return render(request, "admin_accounts.html",
+                  admins=[dict(r) for r in db.q("SELECT id, username, created_at FROM admins ORDER BY id")])
+
+
+@app.post("/admin/accounts")
+def admin_accounts_add(request: Request, username: str = Form(...), password: str = Form(...)):
+    a = need_admin(request)
+    username = username.strip()
+    if not re.match(r"^[A-Za-z0-9_.@-]{1,64}$", username) or len(password) < 10:
+        flash(request, "ユーザ名は半角英数字、パスワードは10文字以上にしてください")
+        return redirect("/admin/accounts")
+    db.x("INSERT OR IGNORE INTO admins(username, password_hash, created_at) VALUES (?,?,?)",
+         (username, hash_password(password), now()))
+    db.audit(a, "admin.add", username)
+    flash(request, f"管理者 {username} を追加しました")
+    return redirect("/admin/accounts")
+
+
+@app.post("/admin/accounts/password")
+def admin_password(request: Request, current: str = Form(...), new: str = Form(...)):
+    a = need_admin(request)
+    r = db.one("SELECT * FROM admins WHERE username=?", (a,))
+    if not check_password(current, r["password_hash"]) or len(new) < 10:
+        flash(request, "現在のパスワードが違うか、新しいパスワードが10文字未満です")
+        return redirect("/admin/accounts")
+    db.x("UPDATE admins SET password_hash=? WHERE id=?", (hash_password(new), r["id"]))
+    db.audit(a, "admin.password", a)
+    flash(request, "パスワードを変更しました")
+    return redirect("/admin/accounts")
+
+
+@app.post("/admin/accounts/{aid}/delete")
+def admin_accounts_delete(request: Request, aid: int):
+    a = need_admin(request)
+    r = db.one("SELECT * FROM admins WHERE id=?", (aid,))
+    if r and r["username"] != a:
+        db.x("DELETE FROM admins WHERE id=?", (aid,))
+        db.audit(a, "admin.delete", r["username"])
+        flash(request, f"管理者 {r['username']} を削除しました")
+    else:
+        flash(request, "自分自身は削除できません")
+    return redirect("/admin/accounts")
+
+
+@app.get("/admin/audit", response_class=HTMLResponse)
+def admin_audit(request: Request):
+    need_admin(request)
+    return render(request, "admin_audit.html",
+                  rows=[dict(r) for r in db.q("SELECT * FROM audit_log ORDER BY id DESC LIMIT 500")])
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return Response(status_code=204)
+
+
+@app.get("/healthz")
+def healthz():
+    db.one("SELECT 1")
+    return PlainTextResponse("ok")

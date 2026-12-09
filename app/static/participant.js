@@ -1,0 +1,150 @@
+// 受講者画面：講座 → 種類（ミニ演習・チャレンジ・ハンズオン…）→ 演習 を切り替えて回答する。
+"use strict";
+(() => {
+  const $ = s => document.querySelector(s);
+  const S = {state: null, course: null, kind: null, ex: null, data: null, values: null, dirty: false, timer: null,
+    saving: false, sig: ""};
+  const LS = k => `tf:${S.state ? S.state.user_id : ""}:${k}`;
+  const pref = JSON.parse(localStorage.getItem("tf:pref") || "{}");
+
+  function savePref() { localStorage.setItem("tf:pref", JSON.stringify({course: S.course, kind: S.kind, ex: S.ex})); }
+
+  async function loadState() {
+    const st = await api("GET", "/api/p/state");
+    S.state = st;
+    $("#notice").hidden = !st.event.notice;
+    $("#notice").textContent = st.event.notice || "";
+    if (!S.course) {
+      S.course = (st.courses.find(c => c.id === pref.course) || st.courses[0] || {}).id;
+      S.kind = pref.kind; S.ex = pref.ex;
+    }
+    renderNav();
+    // 表示中の演習の状態（解答公開・ヒント・締切）が変わったら読み直す
+    const cur = currentCourse() && currentCourse().exercises.find(e => e.id === S.ex);
+    if (cur) {
+      const sig = [cur.revealed, cur.hints, cur.accepting].join("/");
+      if (S.sig && sig !== S.sig && !S.dirty) openExercise(S.ex, true);
+      S.sig = sig;
+    } else if (S.ex) { S.ex = null; $("#ex").replaceChildren(el("p", {class: "muted", text: "左の一覧から演習を選んでください。"})); }
+  }
+
+  const currentCourse = () => S.state.courses.find(c => c.id === S.course);
+
+  function renderNav() {
+    const st = S.state;
+    const ct = $("#course-tabs");
+    ct.replaceChildren();
+    ct.hidden = st.courses.length < 2;
+    for (const c of st.courses) {
+      ct.append(el("button", {class: c.id === S.course ? "on" : "", text: c.title,
+        onclick: () => { S.course = c.id; S.kind = null; S.ex = null; savePref(); renderNav(); $("#ex").replaceChildren(); }}));
+    }
+    const c = currentCourse();
+    if (!c) { $("#exlist").replaceChildren(el("li", {class: "muted", text: "公開されている講座はありません"})); return; }
+    if (!c.kinds.some(k => k.id === S.kind)) S.kind = (c.kinds[0] || {}).id;
+    const kt = $("#kind-tabs");
+    kt.replaceChildren(el("button", {class: S.kind === "_all" ? "on" : "", text: "すべて",
+      onclick: () => { S.kind = "_all"; savePref(); renderNav(); }}));
+    for (const k of c.kinds) {
+      const exs = c.exercises.filter(e => e.kind === k.id);
+      const done = exs.filter(e => !["none", "draft"].includes(e.status)).length;
+      kt.append(el("button", {class: k.id === S.kind ? "on" : "", onclick: () => { S.kind = k.id; savePref(); renderNav(); }},
+        k.label, el("span", {class: "count", text: `${done}/${exs.length}`})));
+    }
+    if (S.kind === "_all") kt.firstChild.className = "on";
+    const list = $("#exlist");
+    list.replaceChildren();
+    const exs = c.exercises.filter(e => S.kind === "_all" || e.kind === S.kind);
+    if (!exs.length) list.append(el("li", {class: "muted", style: "padding:.6rem", text: "公開されている演習はまだありません"}));
+    for (const e of exs) {
+      const label = e.score !== null && e.total ? `${e.label} ${e.score}/${e.total}` : e.label;
+      list.append(el("li", {}, el("button", {class: e.id === S.ex ? "on" : "", onclick: () => openExercise(e.id)},
+        el("span", {class: "t", text: e.title}),
+        !e.accepting ? el("span", {class: "badge b-closed", text: "締切"}) : null,
+        e.hints ? el("span", {class: "badge b-partial", text: "ヒント"}) : null,
+        badge(e.status, label))));
+    }
+    const total = c.exercises.length, done = c.exercises.filter(e => !["none", "draft"].includes(e.status)).length;
+    $("#progress").textContent = `${c.title}：提出 ${done} / ${total} 演習`;
+  }
+
+  async function flush() {
+    if (S.dirty && S.data && !S.data.submitted) await save(false);
+  }
+
+  async function openExercise(id, keepScroll) {
+    if (id !== S.ex) await flush();
+    S.ex = id; savePref(); renderNav();
+    const box = $("#ex");
+    try {
+      const d = await api("GET", `/api/p/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(id)}`);
+      // 通信できずに手元だけに残っていた入力があれば戻す
+      const pending = JSON.parse(localStorage.getItem(LS(`${S.course}/${id}`)) || "null");
+      if (pending && d.editable && !d.submitted) { Object.assign(d.values, pending); S.dirty = true; }
+      S.data = d;
+      draw();
+      if (S.dirty) scheduleSave();
+      if (!keepScroll) window.scrollTo({top: 0});
+    } catch (e) { box.replaceChildren(el("p", {class: "error", text: e.message})); }
+  }
+
+  function draw() {
+    const d = S.data, box = $("#ex");
+    S.values = renderExercise(box, d, v => { S.values = v; S.dirty = true; setSave("未保存の変更があります…"); scheduleSave(); });
+    const act = el("div", {class: "actions"});
+    if (d.submitted) {
+      act.append(el("span", {}, badge(d.feedback ? d.status : "submitted", d.feedback ? null : "提出済"), ` ${d.submitted_at} に提出しました`));
+      if (d.editable) act.append(el("button", {class: "sub", text: "修正する", onclick: reopen}));
+    } else if (d.editable) {
+      act.append(el("button", {text: "提出する", onclick: submit}),
+        el("span", {class: "savestate", id: "savestate", text: "入力内容は自動で保存されます"}));
+    }
+    if (!d.accepting) act.append(el("span", {class: "badge b-closed", text: "受付終了"}));
+    if (d.revealed) act.append(el("span", {class: "muted", text: "解答が公開されました。自分の回答と見比べてください。"}));
+    box.append(act);
+  }
+
+  function setSave(t) { const s = $("#savestate"); if (s) s.textContent = t; }
+  function scheduleSave() { clearTimeout(S.timer); S.timer = setTimeout(() => save(false), 1200); }
+
+  async function save(submit) {
+    clearTimeout(S.timer);
+    const key = LS(`${S.course}/${S.ex}`);
+    const values = S.values || {};
+    localStorage.setItem(key, JSON.stringify(values));
+    try {
+      const r = await api("PUT", `/api/p/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(S.ex)}`, {values, submit});
+      localStorage.removeItem(key);
+      S.dirty = false;
+      setSave(`保存しました（${r.saved_at}）`);
+      return true;
+    } catch (e) {
+      setSave(`保存できませんでした：${e.message}（入力はこのブラウザに残しています。再度お試しください）`);
+      if (submit) alert(`提出できませんでした：${e.message}`);
+      return false;
+    }
+  }
+
+  async function submit() {
+    const unanswered = S.data.questions.filter(q => {
+      const v = (S.values || {})[q.id];
+      return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) ||
+        (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+    }).length;
+    if (unanswered && !confirm(`未回答の設問が ${unanswered} 問あります。このまま提出しますか？`)) return;
+    if (await save(true)) { await loadState(); await openExercise(S.ex, true); }
+  }
+
+  async function reopen() {
+    try { await api("POST", `/api/p/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(S.ex)}/reopen`); }
+    catch (e) { alert(e.message); return; }
+    await loadState(); await openExercise(S.ex, true);
+  }
+
+  window.addEventListener("beforeunload", e => { if (S.dirty) { save(false); e.preventDefault(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  $("#download").addEventListener("click", async e => { e.preventDefault(); await flush(); location.href = "/p/download"; });
+
+  loadState().then(() => { if (S.ex) openExercise(S.ex); }).catch(e => alert(e.message));
+  setInterval(() => loadState().catch(() => {}), 10000);
+})();

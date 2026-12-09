@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ e.title }} - {{ ev.name }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="/admin/events/{{ ev.id }}?course={{ c.id }}&kind={{ e.kind }}">← {{ ev.name }} の進捗ボード</a>
+  {% if nav.prev %}｜<a href="/admin/events/{{ ev.id }}/ex/{{ c.id }}/{{ nav.prev.id }}">前：{{ nav.prev.title }}</a>{% endif %}
+  {% if nav.next %}｜<a href="/admin/events/{{ ev.id }}/ex/{{ c.id }}/{{ nav.next.id }}">次：{{ nav.next.title }}</a>{% endif %}</p>
+<h1>{{ e.title }} <span class="badge">{{ c.kind_label(e.kind) }}</span> {% if e.mode != 'form' %}<span class="badge b-partial">{{ MODES[e.mode] }}</span>{% endif %}</h1>
+
+<div class="grid2">
+<section class="card">
+  <h2 style="margin-top:0">公開・受付</h2>
+  <div class="ctrl" id="ctrl">
+    <span class="toggle" data-k="visible">受講者に表示</span>
+    <span class="toggle" data-k="accepting">回答を受付</span>
+    <span class="toggle" data-k="revealed">解答・解説を公開</span>
+  </div>
+  {% if e.hints %}
+  <h3>ヒント・参考情報</h3>
+  <div class="ctrl" id="hints">
+    {% for h in e.hints %}<span class="toggle" data-hint="{{ loop.index0 }}">{{ h.title }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  <p class="muted small">「解答・解説を公開」にすると受講者は回答を変更できなくなり、正誤・答え・解説が表示されます。</p>
+  <p><a class="btn sub sm" href="/admin/events/{{ ev.id }}/screen/{{ c.id }}/{{ e.id }}" target="_blank" rel="noopener">投影用画面を開く</a>
+     <a class="btn sub sm" href="/admin/content/{{ c.id }}/preview/{{ e.id }}" target="_blank" rel="noopener">受講者画面のプレビュー</a></p>
+</section>
+<section class="card">
+  <h2 style="margin-top:0">経過時間</h2>
+  <div class="timer" id="timer">--:--</div>
+  <div class="muted">目安 {{ e.minutes }} 分</div>
+  <div class="ctrl" style="margin-top:.5rem"><button class="sm" id="timer-start">開始（表示もオン）</button><button class="sub sm" id="timer-reset">リセット</button></div>
+  <div class="kpis" style="margin-top:.8rem">
+    <div class="kpi"><span class="muted">提出</span><b id="k-sub">-</b></div>
+    <div class="kpi"><span class="muted">入力中</span><b id="k-draft">-</b></div>
+    <div class="kpi"><span class="muted">受講者</span><b id="k-n">-</b></div>
+  </div>
+</section>
+</div>
+
+{% if e.context or e.note %}
+<section class="card">
+  {% if e.context %}<pre class="ctx">{{ e.context }}</pre>{% endif %}
+  {% if e.note %}<p class="muted">講師メモ：{{ e.note }}</p>{% endif %}
+</section>
+{% endif %}
+
+<section id="stats"></section>
+{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/admin.js?v={{ VERSION }}"></script>
+<script>initExercise({{ ev.id }}, {{ c.id|tojson }}, {{ e.id|tojson }}, {{ e.minutes }}, false);</script>{% endblock %}

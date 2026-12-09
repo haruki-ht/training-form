@@ -1,0 +1,673 @@
+# OSINT トレーニング 基礎講座（改良版）設問データ
+# 正本：スライド 01_osint_basic_ハンズオン強化版.pptx（2026-12-09 修正版）
+# 土台：claude.ai で作成した設問 YAML（course: osint-basic）をスライドに合わせて修正
+# volatile: true の設問は講座前に答えを確認すること（値は 2026-12-09 に whois／dig で確認）
+course: osint-basic-v2
+title: OSINT基礎（改良版）
+order: 20
+version: 2026-12
+description: |
+  OSINT 基礎講座（ハンズオン強化版）の解答フォーム。
+  ミニ演習・チャレンジ・ハンズオン1〜5・総合演習（状況1〜3と報告書）を収録。
+exercises:
+
+  # =========================== 1章 OSINT概論 ===========================
+  - id: mini-bias-1
+    kind: mini
+    title: ミニ演習：認知バイアスを体験する（1）
+    chapter: "1"
+    slide_anchor: ミニ演習：認知バイアスを体験する（1）
+    minutes: 3
+    mode: form
+    context: |
+      監視チームから「営業部のPCから 203.0.113.45 へのHTTPS通信を検知した」と報告がありました。
+      このIPアドレスは、半年前に公開された脅威レポートで C2 サーバとして報告されています。
+    note: 各自で判断を書かせる（理由も一言）。ここでは追加情報を出さない
+    questions:
+      - id: q1
+        type: single
+        prompt: この端末で何が起きていると考えますか
+        options: {A: マルウェアに感染している, B: 正規の通信である, C: この情報だけでは判断できない}
+        auto_grade: false
+        explanation: 正解はなく、最初の判断を記録するための設問。（2）で見直す
+      - id: q2
+        type: long
+        prompt: まず、どのような対応を取りますか
+        auto_grade: false
+
+  - id: mini-bias-2
+    kind: mini
+    title: ミニ演習：認知バイアスを体験する（2）
+    chapter: "1"
+    slide_anchor: ミニ演習：認知バイアスを体験する（2）
+    minutes: 4
+    mode: form
+    context: |
+      追加の情報が入ったため、最初の判断を見直してください。
+      追加情報：
+      - 203.0.113.45 は国外クラウド事業者のアドレスで、利用者が頻繁に入れ替わる
+      - 脅威レポートの公開後、このIPアドレスの悪用報告はない
+      - 同じ時刻に、他部署の数十台も同じ通信先へ接続している
+      - 通信先の証明書は、社内で利用を許可しているWeb会議サービスのもの
+    questions:
+      - id: q1
+        type: single
+        prompt: 最初の判断を変えますか
+        options: {A: 変える, B: 変えない}
+        auto_grade: false
+        explanation: 回答の分布をグラフで画面に映し、議論のきっかけにする。解答例は「正規サービスへの通信」の可能性が高いと判断を修正する
+      - id: q1_reason
+        type: long
+        prompt: 判断を変える／変えない理由
+        auto_grade: false
+        explanation: クラウドのIPは利用者が入れ替わるため、半年前の報告がそのまま当てはまるとは限らない。複数部署の同時接続、許可済みサービスの証明書は「感染」より「正規利用」で説明しやすい
+      - id: q2
+        type: long
+        prompt: 判断を確定するために、追加で確認すべきことは何ですか
+        auto_grade: false
+        explanation: 例：通信を発生させたプロセス（EDR等）、プロキシログのURL・ホスト名、当該IPの現在の利用状況、他の通信先の有無。陥りやすいバイアス＝アンカリング、確証バイアス。「IPが過去に悪用された」＝「今も悪性」ではない
+
+  - id: mini-bias-3
+    kind: mini
+    title: ミニ演習：認知バイアスを体験する（3）ACH
+    chapter: "1"
+    slide_anchor: ミニ演習：認知バイアスを体験する（3）
+    minutes: 3
+    mode: form
+    context: |
+      競合仮説分析（ACH）で、証拠と仮説を整理してください。
+      ○ 仮説と合う／× 仮説と矛盾する／－ どちらとも言えない
+      「×」が少ない仮説を残す（「○」の多さではなく、矛盾の少なさで判断する）
+    questions:
+      - id: hypA
+        type: grid
+        prompt: 仮説A：マルウェア感染
+        rows: [過去にC2として報告されたIPアドレス, 利用者が入れ替わるクラウドのIPアドレス, レポート公開後、悪用報告がない, 他部署の数十台も同時刻に接続, 通信先が許可済みサービスの証明書]
+        columns: ["○", "×", "－"]
+        answer: {過去にC2として報告されたIPアドレス: "○", 利用者が入れ替わるクラウドのIPアドレス: "－", レポート公開後、悪用報告がない: "×", 他部署の数十台も同時刻に接続: "×", 通信先が許可済みサービスの証明書: "×"}
+        auto_grade: true
+      - id: hypB
+        type: grid
+        prompt: 仮説B：正規サービスの通信
+        rows: [過去にC2として報告されたIPアドレス, 利用者が入れ替わるクラウドのIPアドレス, レポート公開後、悪用報告がない, 他部署の数十台も同時刻に接続, 通信先が許可済みサービスの証明書]
+        columns: ["○", "×", "－"]
+        answer: {過去にC2として報告されたIPアドレス: "－", 利用者が入れ替わるクラウドのIPアドレス: "○", レポート公開後、悪用報告がない: "○", 他部署の数十台も同時刻に接続: "○", 通信先が許可済みサービスの証明書: "○"}
+        auto_grade: true
+        explanation: 「×」（矛盾）が少ない仮説Bの可能性が高い。ただし確定には追加確認（プロセス、ログ）が必要
+
+  - id: ho1
+    kind: handson
+    title: ハンズオン1：調査の目的と計画を立てる
+    chapter: "1"
+    slide_anchor: ハンズオン1：調査の目的と計画を立てる
+    minutes: 20
+    mode: form
+    context: |
+      上司からの依頼を、調査できる形に整理してください。
+      同業他社の〇〇工業（架空）が、次の内容を公表しました。
+      「VPN機器の脆弱性を悪用した不正アクセスにより、ランサムウェア被害が発生。一部のサーバが暗号化され、取引先の情報が漏えいした可能性がある」
+      上司から「明日の経営会議で『うちは大丈夫か』を報告したい。調べておいて」と指示を受けました。
+      ※ 実際に調べる必要はない。「何を・どこで調べるか」を決める演習
+    questions:
+      - id: q1
+        type: single
+        prompt: この報告は、誰が・何を判断するために使いますか（1つ選択）
+        options:
+          A: 経営層が、自社にも同じ被害が起こりうるか、追加の対策が必要かを判断する
+          B: 情報システム部門が、〇〇工業の被害額を見積もる
+          C: 広報部門が、〇〇工業の事件についてコメントを出す
+        answer: A
+        auto_grade: true
+        explanation: 判断する人と内容が決まると、報告の期限（明日の経営会議）と粒度も決まる
+      - id: q2
+        type: multi
+        prompt: 調べる項目として、目的に合うものをすべて選んでください
+        options:
+          ア: 悪用された VPN 機器の製品名と脆弱性
+          イ: 自社で同じ VPN 機器（同じバージョン）を使っているか
+          ウ: 修正プログラムや回避策の有無と、自社での適用状況
+          エ: 漏えいした可能性がある取引先情報に、自社の情報が含まれるか
+          オ: 攻撃者グループのメンバーの国籍
+          カ: 〇〇工業の株価への影響
+          キ: リークサイトに掲載されたデータの中身
+        answer: [ア, イ, ウ, エ]
+        auto_grade: true
+        explanation: オ・カ・キは「自社は大丈夫か」の判断に直接つながらない
+      - id: q3
+        type: grid
+        prompt: Q2 で選んだ主な項目を、どの情報源で調べますか
+        rows: [ア, イ, ウ, エ]
+        columns:
+          "①": 被害企業の公式発表・取引先への連絡
+          "②": 製品ベンダーのアドバイザリ、JPCERT/CC・IPA の注意喚起
+          "③": 自社の資産管理台帳・機器の管理部門
+          "④": SNS の書き込み・まとめサイト
+        answer: {ア: "②", イ: "③", ウ: "②", エ: "①"}
+        auto_grade: true
+        explanation: ④の SNS は一次情報ではないため、裏付けに使う程度にする
+      - id: q4
+        type: multi
+        prompt: 調査の際に、やってはいけないことをすべて選んでください
+        options:
+          a: リークサイトにアクセスして、自社の情報がないか確認する
+          b: 公表文と社内の機器情報を、そのまま外部の生成AIに入力して分析させる
+          c: 業務端末で、出所の分からない「漏えいデータ検索サイト」を開く
+          d: 製品ベンダーのアドバイザリを確認する
+          e: 社内の機器管理部門に、利用している機器とバージョンを確認する
+        answer: [a, b, c]
+        auto_grade: true
+        explanation: リークサイトや不審なサイトへのアクセス、外部サービスへの社内情報の入力は避ける
+      - id: q5
+        type: long
+        prompt: 上司への報告の「一言目」を書いてください
+        auto_grade: false
+        explanation: 例「同じ VPN 機器を〇台使用しており、修正プログラムは適用済みです。現時点で同様の被害の可能性は低いと考えます」。結論（自社への影響）から先に伝える
+
+  # =========================== 2章 情報収集対象 ===========================
+  - id: ho2
+    kind: handson
+    title: ハンズオン2：一次情報をたどる
+    chapter: "2"
+    slide_anchor: ハンズオン2：一次情報をたどる
+    minutes: 25
+    mode: form
+    context: |
+      報道されたインシデントについて一次情報（公式発表）をたどり、情報の確かさを整理してください。
+      調査対象：2024年6月に発生した、株式会社KADOKAWAグループへのサイバー攻撃
+      ※ 攻撃者のリークサイトにはアクセスしないでください
+    hints:
+      - title: 参考情報（5分ほどで見つからない受講者が多い場合に公開）
+        body: |
+          [公式発表] KADOKAWA グループポータル「お知らせ」… 第一報は 2024年6月9日（「KADOKAWAグループの複数ウェブサイトにおける障害の発生について」）
+          2024年6月14日 リリース：https://tp.kadokawa.co.jp/.assets/240614_release_Vu5wLtP9.pdf
+          2024年8月5日「ランサムウェア攻撃による情報漏洩に関するお知らせ」：https://www.kadokawa.co.jp/topics/12088/
+          [報道] ScanNetSecurity（2024年6月13日）：https://scan.netsecurity.ne.jp/article/2024/06/13/51143.html
+          GIGAZINE（2024年6月27日）：https://gigazine.net/news/20240627-kadokawa-ransomware-attack-by-black-suit/
+          [漏えい情報の拡散への対応] 2024年7月10日「漏洩情報の拡散行為に対する措置ならびに刑事告訴等について」：https://www.kadokawa.co.jp/topics/12010/
+          ※ 攻撃者のリークサイトや、漏えいデータを掲載するサイトにはアクセスしないでください
+        volatile: true
+    questions:
+      - id: q1
+        type: short
+        prompt: 公式発表（一次情報）を探し、最初の公表日と発表者を確認してください
+        answer: 2024年6月9日、株式会社KADOKAWA
+        auto_grade: false
+        explanation: 2024年6月9日に KADOKAWA が「複数ウェブサイトにおける障害の発生について」を公表（6月8日未明からサーバにアクセスできない、サイバー攻撃の可能性が高い）。6月14日に「ランサムウェアを含む大規模なサイバー攻撃」と続報
+      - id: q2
+        type: long
+        prompt: 報道記事を2つ探し、公式発表にない情報とその情報源を挙げてください
+        auto_grade: false
+        explanation: 例：攻撃者の要求や身代金の支払いの有無、漏えいデータの量など。「関係者によると」「〜とみられる」と書かれ、公式発表では確認できない情報がある
+      - id: q3
+        type: long
+        prompt: 犯行声明は誰がどのように伝えているか確認し、確かさを評価してください
+        auto_grade: false
+        explanation: 犯行声明は攻撃者（BlackSuit）がリークサイトで出したとされ、2024年6月27日ごろから報道された。私たちが見るのは報道による「又聞き」で、脅迫の意図もあるため、そのまま事実とは限らない
+      - id: q4
+        type: long
+        prompt: 「確認できた事実」と「未確認の情報」を分けて3行で報告してください
+        auto_grade: false
+        explanation: 例：確認できた事実＝6月8日から障害、ランサムウェアを含む攻撃（公式発表）、8月5日に約25万人分の個人情報の漏えいを公表／未確認＝攻撃者が主張するデータの量や内容
+
+  # =========================== 3.1 ネットワークリソース ===========================
+  - id: mini-ip-type
+    kind: mini
+    title: ミニ演習：IPアドレスの種別
+    chapter: "3.1"
+    slide_anchor: ミニ演習：IPアドレスの種別
+    minutes: 4
+    mode: form
+    context: ヒント：RFC 1918（プライベート）と RFC 6890（特殊用途）の範囲を確認しましょう
+    questions:
+      - id: q1
+        type: grid
+        prompt: 次のIPアドレスの種別を答えてください
+        rows: ["① 10.20.30.40", "② 172.16.5.1", "③ 172.32.0.1", "④ 192.168.100.1", "⑤ 127.0.0.1", "⑥ 169.254.10.20", "⑦ 224.0.0.251", "⑧ 8.8.8.8", "⑨ 192.169.1.1", "⑩ 203.0.113.10（発展）"]
+        columns: [プライベート, グローバル, 特殊用途]
+        answer: {"① 10.20.30.40": プライベート, "② 172.16.5.1": プライベート, "③ 172.32.0.1": グローバル, "④ 192.168.100.1": プライベート, "⑤ 127.0.0.1": 特殊用途, "⑥ 169.254.10.20": 特殊用途, "⑦ 224.0.0.251": 特殊用途, "⑧ 8.8.8.8": グローバル, "⑨ 192.169.1.1": グローバル, "⑩ 203.0.113.10（発展）": 特殊用途}
+        auto_grade: true
+        explanation: ③ 172.16.0.0/12 は 172.31.255.255 まで／⑨ 192.168.0.0/16 の範囲外／⑤ループバック ⑥リンクローカル ⑦マルチキャスト ⑩文書用（RFC 5737）
+
+  - id: ch1-1
+    kind: challenge
+    title: チャレンジ1-1：whois コマンド
+    chapter: "3.1"
+    slide_anchor: チャレンジ1-1：whois コマンド
+    minutes: 7
+    mode: form
+    context: whoisコマンドを用いて確認してください。調査対象 150.246.3.215
+    questions:
+      - id: q1
+        type: short
+        prompt: IPアドレスのネットワークレンジ
+        answer: 150.246.0.0/19
+        accept: ["150.246.0.0 - 150.246.31.255", "150.246.0.0-150.246.31.255"]
+        auto_grade: true
+        volatile: true
+        explanation: whois 150.246.3.215 の inetnum（JPNIC）。上位の 150.246.0.0/16（Sony Network Communications）ではなく、詳しい方の割り当てを答える
+      - id: q2
+        type: short
+        prompt: 割り当て先組織名
+        answer: SO-NET
+        accept: [So-net, So-net Service, So-net Corporation, ソネット]
+        auto_grade: true
+        volatile: true
+        explanation: netname SO-NET（descr So-net Service）
+      - id: q3
+        type: short
+        prompt: 割り当て先地域
+        answer: JP
+        accept: [日本, Japan]
+        auto_grade: true
+        volatile: true
+
+  - id: ch1-2
+    kind: challenge
+    title: チャレンジ1-2：whois コマンド
+    chapter: "3.1"
+    slide_anchor: チャレンジ1-2：whois コマンド
+    minutes: 7
+    mode: form
+    context: whoisコマンドを用いて確認してください。調査対象 35.197.46.135
+    questions:
+      - id: q1
+        type: short
+        prompt: IPアドレスのネットワークレンジ
+        answer: 35.192.0.0 - 35.207.255.255
+        accept: [35.192.0.0/12, "35.192.0.0-35.207.255.255"]
+        auto_grade: true
+        volatile: true
+        explanation: ARIN の NetRange（CIDR 35.192.0.0/12）
+      - id: q2
+        type: short
+        prompt: 割り当て先組織名
+        answer: Google LLC (GOOGL-2)
+        accept: [Google LLC, Google, GOOGL-2, Google LLC（GOOGL-2）]
+        auto_grade: true
+        volatile: true
+      - id: q3
+        type: short
+        prompt: 割り当て先地域
+        answer: US
+        accept: [米国, アメリカ, United States, USA]
+        auto_grade: true
+        volatile: true
+
+  - id: mini-url
+    kind: mini
+    title: ミニ演習：URLの読み解き
+    chapter: "3.1"
+    slide_anchor: ミニ演習：URLの読み解き
+    minutes: 4
+    mode: form
+    context: 実際に接続するホスト名を答えてください（演習用のURL。ブラウザに入力しない）
+    questions:
+      - {id: q1, type: short, prompt: "① https://www.armoris.jp/news/", answer: www.armoris.jp, auto_grade: true}
+      - {id: q2, type: short, prompt: "② https://www.armoris.jp.example.com/login", answer: www.armoris.jp.example.com, auto_grade: true, explanation: example.com のサブドメイン。armoris.jp とは無関係}
+      - {id: q3, type: short, prompt: "③ https://www.armoris.jp@example.net/", answer: example.net, auto_grade: true, explanation: 「@」より前はユーザ情報として扱われ、接続先ではない}
+      - {id: q4, type: short, prompt: "④ https://example.org/www.armoris.jp/", answer: example.org, auto_grade: true, explanation: 「www.armoris.jp」はパスの一部}
+      - {id: q5, type: short, prompt: "⑤ hxxps://www[.]armoris[.]jp/", answer: www.armoris.jp, auto_grade: true, explanation: マスク表記を戻したもの}
+
+  - id: mini-real-domain
+    kind: mini
+    title: ミニ演習：本物のドメインはどれ？
+    chapter: "3.1"
+    slide_anchor: ミニ演習：本物のドメインはどれ？
+    minutes: 3
+    mode: form
+    context: ヒント：1文字ずつ、ゆっくり見比べてみましょう。見た目が同じでも、同じ文字とは限りません
+    note: 種明かしのスライド（Punycode）あり。選択肢 D は先頭がキリル文字の「а」（U+0430）で、見た目はラテン文字の a と同じ。4と5で迷う（または区別できない）ことを体験させるのが狙い
+    questions:
+      - id: q1
+        type: single
+        prompt: 本物の「armoris.jp」はどれでしょうか
+        options: {A: arm0ris.jp, B: armorls.jp, C: arrnoris.jp, D: "аrmoris.jp", E: armoris.jp}
+        answer: E
+        auto_grade: true
+        explanation: A は o を数字の 0、B は i を l（エル）、C は m を rn に置き換え。D は先頭の「а」がキリル文字（U+0430）で、見た目は同じでも別の文字（Punycode では xn--rmoris-2nf.jp）。調査では見た目ではなく文字列（xn-- の形）で確認する
+
+  - id: ch1-3
+    kind: challenge
+    title: チャレンジ1-3：whois コマンド
+    chapter: "3.1"
+    slide_anchor: チャレンジ1-3：whois コマンド
+    minutes: 7
+    mode: form
+    context: whoisコマンドを用いて確認してください。調査対象 armoris.co.jp
+    note: スライドのノートの解答（01〜04.dnsv.jp、技術連絡担当者 2019/12/19）は Cloudflare 移行前の古い値。2026-12-09 の whois の値を記載
+    questions:
+      - {id: q1, type: short, prompt: 登録日／有効期限, answer: "登録日 2019/12/19／有効期限 2026/12/31（2026-12-09 時点。更新後は変わる）", auto_grade: false, volatile: true}
+      - {id: q2, type: short, prompt: ドメインを管理するDNSサーバ, answer: "emerson.ns.cloudflare.com, poppy.ns.cloudflare.com", auto_grade: false, volatile: true}
+      - {id: q3, type: short, prompt: 技術連絡担当者の最終更新日, answer: "2024/05/31 16:30:58 (JST)", auto_grade: false, volatile: true, explanation: "whois HT60019JP -h whois.jprs.jp で技術連絡担当者のハンドルを引く"}
+
+  - id: ch1-4
+    kind: challenge
+    title: チャレンジ1-4：nslookup コマンド
+    chapter: "3.1"
+    slide_anchor: チャレンジ1-4：nslookup コマンド
+    minutes: 7
+    mode: form
+    context: nslookupコマンドを用いて確認してください。調査対象 remote.armoris.co.jp
+    note: スライドのノートの SOA（01.dnsv.jp、serial 1677545168）は Cloudflare 移行前の古い値
+    questions:
+      - {id: q1, type: short, prompt: Aレコード（IPアドレス）, answer: 153.127.48.250, auto_grade: true, volatile: true}
+      - {id: q2, type: short, prompt: PTRレコード（逆引き結果）, answer: ik1-422-43246.vs.sakura.ne.jp, auto_grade: true, volatile: true}
+      - {id: q3, type: short, prompt: SOAレコード（primary name server）, answer: emerson.ns.cloudflare.com, auto_grade: true, volatile: true, explanation: "responsible mail addr = dns.cloudflare.com、serial 2421973307（2026-12-09 時点）"}
+
+  - id: mini-dns-trace
+    kind: mini
+    title: ミニ演習：DNSの委任をたどる
+    chapter: "3.1"
+    slide_anchor: ミニ演習：DNSの委任をたどる
+    minutes: 3
+    mode: demo
+    context: |
+      dig +trace で、DNSの委任の流れを確認してください。
+      $ dig +trace armoris.jp
+    note: 演習環境から外部のDNSサーバ（UDP/TCP 53番）へ直接通信できない場合は講師のデモで代替する。スライドのノートの問2（01〜04.dnsv.jp）は古い値
+    questions:
+      - {id: q1, type: short, prompt: jp を管理するDNSサーバの名前を1つ, answer: "a.dns.jp 〜 h.dns.jp のいずれか", auto_grade: false}
+      - {id: q2, type: short, prompt: armoris.jp を管理するDNSサーバ（NSレコード）, answer: "dara.ns.cloudflare.com, toby.ns.cloudflare.com（2026-12-09 時点）", auto_grade: false, volatile: true}
+      - {id: q3, type: short, prompt: 最終的に回答したDNSサーバ, answer: "問2 のいずれか（armoris.jp の権威DNSサーバ）", auto_grade: false, volatile: true}
+
+  - id: ch1-5
+    kind: challenge
+    title: チャレンジ1-5：dig コマンド
+    chapter: "3.1"
+    slide_anchor: チャレンジ1-5：dig コマンド
+    minutes: 10
+    mode: form
+    context: |
+      dig でレコードを取得し、利用サービスを推測してください。
+      調査対象：armoris.jp（Webサイト：www.armoris.jp）
+      ヒント：値に含まれるドメイン名（google.com、outlook.com、cloudflare.com など）に注目しましょう
+    note: 解説スライド「レコードから分かる利用サービス」を次に表示する。解答は 2026-12-09 に dig で確認した値。講座前に再確認する
+    questions:
+      - {id: q1, type: short, prompt: "NSレコード：DNSを運用している事業者", answer: "Cloudflare（dara.ns.cloudflare.com, toby.ns.cloudflare.com）", auto_grade: false, volatile: true}
+      - {id: q2, type: short, prompt: "MXレコード：利用しているメールサービス", answer: "Proofpoint（mxa-00729401.gslb.pphosted.com, mxb-00729401.gslb.pphosted.com）", auto_grade: false, volatile: true, explanation: pphosted.com は Proofpoint のメールセキュリティサービス。受信メールを Proofpoint で中継・検査している}
+      - {id: q3, type: long, prompt: "TXTレコード：メールの送信を許可しているサービス、所有確認から分かる利用サービス", answer: "v=spf1 include:_spf.google.com ~all → Google（Google Workspace）からのメール送信を許可／google-site-verification=…（2件）→ Google のサービス（Search Console など）で所有確認", auto_grade: false, volatile: true}
+      - {id: q4, type: long, prompt: "www の A／CNAME と逆引き（PTR）：Webサイトのホスティング先・CDN", answer: "CNAME なし、A は 104.21.22.52 と 172.67.202.243（Cloudflare）、逆引きなし → Cloudflare の CDN 経由で公開", auto_grade: false, volatile: true}
+
+  - id: ch1-6
+    kind: challenge
+    title: チャレンジ1-6：DDNSの調査
+    chapter: "3.1"
+    slide_anchor: チャレンジ1-6 DDNSの調査
+    minutes: 7
+    mode: form
+    context: digコマンドを用いて確認してください。調査対象 freeddns[.]org
+    questions:
+      - {id: q1, type: short, prompt: FQDNのAレコード, answer: 162.216.242.208, auto_grade: true, volatile: true}
+      - {id: q2, type: short, prompt: 1. のTTL値, answer: "86400", auto_grade: false, volatile: true, explanation: キャッシュの残り時間が表示されることがあるため権威サーバに問い合わせた値で確認}
+      - {id: q3, type: short, prompt: ドメインのNSレコード, answer: "ns0〜ns6.dynu.com", auto_grade: false, volatile: true}
+
+  - id: ho3
+    kind: handson
+    title: ハンズオン3：攻撃に使われたサーバを調べる
+    chapter: "3.1"
+    slide_anchor: ハンズオン3：攻撃に使われたサーバを調べる
+    minutes: 25
+    mode: form
+    context: |
+      レポートの IoC を、ネットワークリソースから調べます。
+      JPCERT/CC「連続不正アクセス事案の攻撃手法に関する調査」（2026年10月）
+      https://blogs.jpcert.or.jp/ja/2026/10/web_api_attacks.html
+      調査対象（IoC）：210.149.87[.]120 ／ 118.26.36[.]16 ／ 69.10.51[.]162
+      ※ IP アドレスにはアクセスしない（WHOIS・DNS での調査に限る）。コマンドに入力するときは [.] を . に戻す
+      WHOIS データベースの例：JPNIC（日本）／ APNIC（アジア太平洋）／ ARIN（北米）／ RIPE NCC（欧州）
+      割り当て組織の種類の例：ISP ／ クラウド・ホスティング事業者 ／ 一般企業 など
+    note: |
+      旧ハンズオン3（自社ドメイン）・旧ハンズオン4（LODEINFO）を置き換え。自社ドメインの調査は受講後のチェックリストへ。
+      2026-12-09 の whois／dig -x：210.149.87.120＝T-CLOUD-2（Thomas of America、上位は IIJ）JP／JPNIC／逆引きなし、118.26.36.16＝UCLOUD INFORMATION TECHNOLOGY (HK) LIMITED／HK／APNIC／逆引きなし、69.10.51.162＝Interserver, Inc／US／ARIN／逆引き vps3920529.trouble-free.net（スライドの整理表(例)は「設定なし」）
+    questions:
+      - id: q1
+        type: long
+        prompt: レポートから、これらの IP アドレスがどのような目的で使われていたサーバかを確認してください
+        auto_grade: false
+        explanation: 攻撃者が使っていたサーバで、Android アプリの解析や API への攻撃のためのツール、別のサーバでは侵入に使われたツールが確認された（AI を使った脆弱性のスキャンにも言及）
+      - id: q2
+        type: grid_text
+        prompt: 各 IP アドレスの割り当て組織と国・地域、情報を確認した WHOIS データベースを調べてください
+        rows: ["210.149.87[.]120", "118.26.36[.]16", "69.10.51[.]162"]
+        columns: [割り当て組織, 国・地域, WHOISデータベース]
+        answer: "210.149.87[.]120：クラウド・ホスティング事業者／JP／JPNIC、118.26.36[.]16：クラウド・ホスティング事業者／HK／APNIC、69.10.51[.]162：クラウド・ホスティング事業者／US／ARIN"
+        auto_grade: false
+        volatile: true
+        explanation: 割り当て地域によって、詳しい情報がある WHOIS データベースが異なる（例：日本は JPNIC、北米は ARIN）
+      - id: q3
+        type: grid_text
+        prompt: 各 IP アドレスの逆引き（PTR）を確認してください
+        rows: ["210.149.87[.]120", "118.26.36[.]16", "69.10.51[.]162"]
+        columns: [逆引き（PTR）]
+        answer: "スライドの例はすべて「設定なし」（2026-12-09 時点では 69.10.51[.]162 のみ vps3920529.trouble-free[.]net）"
+        auto_grade: false
+        volatile: true
+        explanation: 逆引きがない、または事業者の汎用的な名前になっている場合が多い
+      - id: q4
+        type: long
+        prompt: Q2・Q3 の結果から、これらの IP アドレスを自組織で扱う際に注意すべき点を挙げてください
+        auto_grade: false
+        explanation: クラウドやホスティングの IP アドレスは利用者が入れ替わるため、レポートの時点と現在で同じ利用者とは限らない／同じ事業者の IP アドレスには正規の利用者もいるため、事業者単位ではなく IP アドレス単位で扱う／通信元か通信先かが書かれていないため、ログの通信元・通信先の両方を確認する
+
+  # =========================== 3.2 電子メール ===========================
+  - id: mini-base64
+    kind: mini
+    title: ミニ演習：エンコードされた件名を復号する
+    chapter: "3.2"
+    slide_anchor: ミニ演習：エンコードされた件名を復号する
+    minutes: 2
+    mode: demo
+    context: |
+      base64 コマンドで、メールの件名（「=?UTF-8?B?」と「?=」の間の文字列）を復号してください。
+      実行例：$ echo -n 'TUlNReODhuOCueODiA==' | base64 -d → MIMEテスト
+    questions:
+      - {id: q1, type: short, prompt: "44OG44K544OI44Oh44O844Or44Gu6YCB5L+h", answer: テストメールの送信, auto_grade: true}
+      - {id: q2, type: short, prompt: "44CQ44CH44CH44CH6YqA6KGM44CR44GK5Y+W5byV55uu55qE562J44Gu56K66KqN44Gu44GK6aGY44GE", answer: 【〇〇〇銀行】お取引目的等の確認のお願い, auto_grade: true}
+
+  - id: ch2
+    kind: challenge
+    title: チャレンジ2：電子メールヘッダの調査
+    chapter: "3.2"
+    slide_anchor: チャレンジ2：電子メールヘッダの調査
+    minutes: 7
+    mode: form
+    context: /home/user/training/challenge/sample-mail-header-1.txt
+    questions:
+      - {id: q1, type: short, prompt: 送信元／送信先メールアドレス, answer: "from-addr@armoris.jp／to-addr@yahoo.co.jp", auto_grade: false}
+      - {id: q2, type: short, prompt: 送信日時とタイムゾーン, answer: "Mon, 26 May 2025 17:07:08 +0900", auto_grade: false}
+      - {id: q3, type: short, prompt: 送信に使用されたメーラ, answer: Mozilla Thunderbird, accept: [Thunderbird], auto_grade: true}
+      - {id: q4, type: short, prompt: 送信元IPアドレスと逆引き結果, answer: "121.2.168.222／p7902a8de.tokynt01.ap.so-net.ne.jp", auto_grade: false, volatile: true}
+
+  - id: ho4-1
+    kind: handson
+    title: ハンズオン4-1：フィッシングメールの調査
+    chapter: "3.2"
+    slide_anchor: ハンズオン4-1：フィッシングメールの調査
+    minutes: 15
+    mode: form
+    context: |
+      Amazon を名乗るメールの、なりすましの根拠を探してください。
+      /home/user/training/handson/mail/ph-sample-1.eml
+    questions:
+      - {id: q1, type: long, prompt: From の表示名とメールアドレス（ドメイン）を確認し、ギャップを指摘してください, answer: "表示名「Amazon.co.jp」、アドレス Amazon.kazu.break@pivq[.]com（Amazon と無関係のドメイン）", auto_grade: false}
+      - {id: q2, type: short, prompt: 送信日時とタイムゾーンを確認し、日本時間に直してください, answer: "Fri, 23 May 2025 23:16:04 +0000 → 2025/05/24（土）08:16:04 JST", auto_grade: false}
+      - {id: q3, type: short, prompt: 送信元 IP アドレス（Received）の割り当て組織・国を確認してください, answer: "177.136.37.232：TASCOM TELECOMUNICAÇÕES LTDA（ブラジル）", auto_grade: false, volatile: true}
+      - {id: q4, type: short, prompt: 本文内の URL のドメインを確認してください（アクセスはしない）, answer: "gybqx[.]cn", auto_grade: false}
+      - {id: q5, type: long, prompt: 本物の Amazon からのメールではないと判断できる根拠を2つ挙げてください, auto_grade: false, explanation: 表示名とドメインの不一致／送信元が Amazon と無関係の海外 ISP／URL のドメインが無関係}
+
+  - id: ho4-2
+    kind: handson
+    title: ハンズオン4-2：フィッシングメールの調査
+    chapter: "3.2"
+    slide_anchor: ハンズオン4-2：フィッシングメールの調査
+    minutes: 0
+    mode: form
+    context: |
+      佐川急便を名乗るメールを調べ、4-1 と比べてください。
+      /home/user/training/handson/mail/ph-sample-2.eml
+    note: 4-1 が早く終わった人向けの発展課題。時間内に終わらなかった場合は持ち帰り課題とし、解答例を配布する
+    questions:
+      - {id: q1, type: long, prompt: From の表示名（エンコードされている）をデコードし、表示名とメールアドレスを確認してください, answer: "表示名「佐川急便株式会社」（=?utf-8?B?5L2Q5bed5oCl5L6/5qCq5byP5Lya56S+?=）、notice.mojiwd@service.ftgyvyy[.]cn", auto_grade: false}
+      - {id: q2, type: short, prompt: 送信日時とタイムゾーンを確認し、日本時間に直してください, answer: "Thu, 22 May 2025 06:31:33 +0800 → 2025/05/22（木）07:31:33 JST", auto_grade: false}
+      - {id: q3, type: long, prompt: Received ヘッダにある送信元 IP アドレスの割り当て組織・国を確認してください, answer: "107.172.76.105：RackNerd LLC（米国、ARIN）／43.165.191.24：whois で特定できない場合あり", auto_grade: false, volatile: true}
+      - {id: q4, type: short, prompt: 使用しているメーラ（X-Mailer）を確認してください, answer: "Foxmail 6, 13, 102, 15 [cn]", accept: ["Foxmail 6,13,102,15 [cn]", Foxmail], auto_grade: true}
+      - {id: q5, type: long, prompt: 4-1 と共通する「なりすましメールの特徴」を挙げてください, auto_grade: false}
+
+  # =========================== 3.3 ハッシュ値 ===========================
+  - id: ch3
+    kind: challenge
+    title: チャレンジ3：ハッシュ値の取得
+    chapter: "3.3"
+    slide_anchor: チャレンジ3：ハッシュ値の取得
+    minutes: 7
+    mode: form
+    context: Linux 上で /home/user/training 以下に sample.txt を作成し、SHA256 を取得→内容を変更して保存→再取得（値が変化することを確認する）
+    questions:
+      - {id: q1, type: short, prompt: "SHA256（sample text1 を入力した場合）", answer: cf3aee08e3728c63e10ea0918d2b644502909cdd4a35eabe5efb39e36f172f4b, auto_grade: false, explanation: 改行の有無で値が変わるため、入力方法をそろえないと一致しない}
+      - {id: q2, type: short, prompt: "SHA256（sample text2 を次の行に追記した場合）", answer: 74f4b3c036bfbf82ad40422469c7cf751875533ce7976d799d77f245c689a97b, auto_grade: false}
+
+  - id: ho5-1
+    kind: handson
+    title: ハンズオン5-1：入手したファイルを確かめる
+    chapter: "3.3"
+    slide_anchor: ハンズオン5-1：入手したファイルを確かめる
+    minutes: 8
+    mode: form
+    context: |
+      配布元とミラーサイトから1つずつ入手したファイルが配布元と同じか確かめてください。
+      パス：/home/user/training/hash/handson
+      ファイル名：setup_a.zip（ミラーサイト）、setup_b.zip（正規サイト）
+      配布元URL：/home/user/training/handson/hash/download.html
+    note: |
+      ファイルは講師が用意（同じ内容の2ファイルの片方だけ1文字変更）。実マルウェアは使わない。
+      q1 の正解は準備時の answer_ho5-1.txt に合わせて講座前に設定する（設定後に auto_grade: true にしてよい）。
+      スライドのパスが「hash/handson」と「handson/hash」で食い違っているため、講座前に確認する
+    questions:
+      - id: q1
+        type: single
+        prompt: 2つのファイルの SHA-256 を取得し、配布元の値と一致するファイルを答えてください
+        options: {A: setup_a.zip, B: setup_b.zip}
+        auto_grade: false
+        volatile: true
+        explanation: 配布元のページの SHA-256 と一致したファイル（準備時の answer_ho5-1.txt を参照）。もう一方は値が一致しない
+      - id: q2
+        type: long
+        prompt: 一致しなかったファイルについて、ハッシュ値から「言えること」「言えないこと」を答えてください
+        auto_grade: false
+        explanation: 言えること＝中身が少しでも違う別のファイル（改ざん・破損・別バージョンの可能性）／言えないこと＝悪性かどうか。一致しないファイルは使わず配布元から入手し直す
+
+  - id: ho5-2
+    kind: handson
+    title: ハンズオン5-2：ハッシュ値から報告をたどる
+    chapter: "3.3"
+    slide_anchor: ハンズオン5-2：ハッシュ値から報告をたどる
+    minutes: 7
+    mode: form
+    context: |
+      共有されたハッシュ値から報告を探します。
+      ハッシュ値（sha256）：597ed061ac707ed539f7a30d5edca5149bfe50f4dcb736e34fec29e4f139f702
+    questions:
+      - {id: q1, type: long, prompt: ハッシュ値を検索エンジンで検索し、掲載している報告（報告元・公開日・ファイルの種類）を確認してください, answer: "JPCERT/CC「cjdnsを悪用したバックドア『CJDoor』」（2026年12月4日）。Linux 機器を狙うバックドア（ファイル名 netd）", auto_grade: false, volatile: true}
+      - {id: q2, type: long, prompt: 自組織の端末で同じハッシュ値のファイルが見つかった場合、何が言えますか, auto_grade: false, explanation: 報告と同じファイル（CJDoor）が存在する＝感染の可能性が高い。端末の隔離など、インシデントとして対応する}
+      - {id: q3, type: long, prompt: 見つからなかった場合、何が言えますか, auto_grade: false, explanation: 同じファイルはないが、ハッシュ値の違う亜種の可能性があるため「安全」とは言えない。報告にあるほかの IoC（通信先など）も確認する}
+
+  # =========================== 4章 総合演習 ===========================
+  - id: final-1
+    kind: final
+    title: 総合演習 状況1：不審メールの報告
+    chapter: "4"
+    slide_anchor: 総合演習 状況1：不審メールの報告
+    minutes: 8
+    mode: form
+    context: |
+      採用担当者から、不審なメールを受け取ったと報告がありました。提供された情報を基に対応方針を検討してください。
+      調査対象：/home/user/training/handson/final/applicant.eml
+      ※ 調査対象の URL にはアクセスしない（WHOIS／DNS・検索エンジンで調査する）
+    note: 演習用の架空メール（samples/applicant.eml）。スライド「状況1」のノートの解答のポイントは旧版の設問のもので、解答例スライド（状況1・2）と合っていない
+    questions:
+      - {id: q1, type: long, prompt: From・Return-Path、件名を確認してください（エンコードされている部分はデコードする）, answer: "From：「山田 太郎（中途採用応募）」<recruit.yamada2026@freemail.example>（Return-Path も同じ）／件名：「【応募】営業職への応募書類の送付」", auto_grade: false}
+      - id: q2
+        type: long
+        prompt: 送信ドメイン認証の結果を確認し、その結果から「言えること」と「言えないこと」を答えてください
+        auto_grade: false
+        explanation: SPF・DKIM・DMARC はすべて pass。freemail.example から送られたことは確認できるが、誰でも作れるフリーメールのため、送信者が本物の応募者かは分からない。Received でたどれるのもフリーメールの送信サーバ（198.51.100.25）まで
+      - {id: q3, type: short, prompt: 送信日時とタイムゾーンを確認してください, answer: "Mon, 7 Dec 2026 09:12:40 +0800 → 日本時間 10:12:40", auto_grade: false, explanation: Date はメールソフトなら端末、Web メールならサービス側の設定で付くため、送信環境が日本時間でない可能性はあるが断定できない。単独では根拠にしない}
+      - {id: q4, type: short, prompt: 本文のリンク先のドメインと、それがどのようなサービスかを答えてください（アクセスはしない）, answer: "drive.google.com（Google ドライブ）", auto_grade: false, explanation: 正規のクラウドストレージを悪用したファイルの受け渡し}
+
+  - id: final-2
+    kind: final
+    title: 総合演習 状況2：不審ファイルの確認
+    chapter: "4"
+    slide_anchor: 総合演習 状況2：不審ファイルの確認
+    minutes: 5
+    mode: form
+    context: |
+      メールのリンクからファイルを開いた端末を調べたところ、不審なファイルが見つかったため、調査してください。
+      ハッシュ値（sha-1）：fd6c16a31f96e0fd65db5360a8b5c179a32e3b8e
+    note: 実施前に講師が検索で辿れることを確認する。辿れない場合はヒントとして「JPCERT/CC Eyes」を提示する
+    questions:
+      - {id: q1, type: long, prompt: ハッシュ値を検索し、掲載している報告（報告元・公開日・攻撃者グループ）を確認してください, answer: "JPCERT/CC Eyes「Attack Exploiting Legitimate Service by APT-C-60」（2024年12月）。攻撃者グループは APT-C-60", auto_grade: false, volatile: true}
+      - {id: q2, type: long, prompt: 報告の内容と、状況1 のメールの共通点を挙げてください, auto_grade: false, explanation: 採用担当者宛てに応募者を装ったメール／Google ドライブのリンクからファイル（VHDX）をダウンロードさせる手口}
+
+  - id: final-3
+    kind: final
+    title: 総合演習 状況3：通信先の確認とブロック判断
+    chapter: "4"
+    slide_anchor: 総合演習 状況3：通信先の確認とブロック判断
+    minutes: 12
+    mode: form
+    context: |
+      別の担当者もファイルを開いており、プロキシログに次の通信先が記録されています。
+      hxxp://103.187.26[.]176/a78550e6101938c7f5e8bfb170db4db2/listen.asp
+      hxxps://bitbucket[.]org/hawnbzsd/hawnbzsd/downloads
+      hxxps://c.statcounter[.]com/12959680/0/f1596509/1/
+      api.ipfy[.]org
+    note: IoC は JPCERT/CC Eyes「Attack Exploiting Legitimate Service by APT-C-60」の Appendix から引用
+    questions:
+      - {id: q1, type: grid_text, prompt: 各通信先のIPアドレスと、割り当て組織・国を確認してください, rows: ["103.187.26[.]176", "bitbucket[.]org", "c.statcounter[.]com", "api.ipfy[.]org"], columns: [IPアドレス, 割り当て組織, 国], answer: 講座前に確認, auto_grade: false, volatile: true}
+      - id: q2
+        type: grid
+        prompt: 各通信先が「正規のサービス」か「攻撃者のインフラ」かを判断してください
+        rows: ["103.187.26[.]176", "bitbucket[.]org", "c.statcounter[.]com", "api.ipfy[.]org"]
+        columns: [正規のサービス（悪用）, 攻撃者のインフラ, 判断できない]
+        answer: {"103.187.26[.]176": 攻撃者のインフラ, "bitbucket[.]org": 正規のサービス（悪用）, "c.statcounter[.]com": 正規のサービス（悪用）, "api.ipfy[.]org": 判断できない}
+        auto_grade: true
+        explanation: 103.187.26[.]176 は攻撃者が用意した通信先（報告に掲載）。bitbucket・statcounter は正規サービスを攻撃者が悪用。api.ipfy[.]org は報告に記載されたつづりで、正規サービス api.ipify.org と異なる点に注意し、名前解決の結果と登録情報を確認して判断する
+      - id: q3
+        type: grid
+        prompt: ブロックの可否と範囲（IPアドレス／ドメイン／URL）を決めてください
+        rows: ["103.187.26[.]176", "bitbucket[.]org", "c.statcounter[.]com"]
+        columns: [IPアドレス単位, ドメイン単位, URL（パス）単位, ブロックしない]
+        answer: {"103.187.26[.]176": IPアドレス単位, "bitbucket[.]org": URL（パス）単位, "c.statcounter[.]com": URL（パス）単位}
+        auto_grade: true
+        explanation: 正規サービスはドメイン全体をブロックすると業務に影響するため URL（パス）単位にする。「レポートに載っている＝すべてブロック」ではない
+      - id: q3_reason
+        type: long
+        prompt: Q3 のブロックの判断の根拠
+        auto_grade: false
+        explanation: 103.187.26[.]176 は攻撃者が用意した通信先のため IP アドレス単位でブロック（whois で割り当て組織・国を確認し、報告に記録する）。bitbucket・statcounter は正規サービスの悪用のため URL（パス）単位。ネットワークリソースだけでは悪性かどうかは判断できず、状況2 の公開レポートと組み合わせて判断する
+
+  - id: final-report
+    kind: final
+    title: 総合演習：報告書の作成
+    chapter: "4"
+    slide_anchor: 総合演習：報告書の作成
+    minutes: 10
+    mode: form
+    context: |
+      調査結果を、情報システム部門の責任者に報告する想定でまとめてください。
+      事実と推測を分けて書く。読み手が次に何をすればよいかが分かるように書く
+    note: 解説では、2〜3名の報告書を画面に表示して比較する（TLPの付け方、事実と推測の書き分け、ブロック範囲の根拠）
+    questions:
+      - {id: subject, type: short, prompt: 件名, auto_grade: false, explanation: 例：採用窓口宛ての標的型メールによる不審ファイル実行の件（第1報）}
+      - id: tlp
+        type: single
+        prompt: TLP（共有できる範囲）
+        options: {A: "TLP:CLEAR", B: "TLP:GREEN", C: "TLP:AMBER", D: "TLP:AMBER+STRICT", E: "TLP:RED"}
+        answer: D
+        auto_grade: false
+        explanation: 社内の未公開のインシデント情報のため AMBER+STRICT（社内の対応関係者のみ）が例。IoC だけを ISAC 等に共有する場合は切り出して GREEN
+      - {id: summary, type: long, prompt: 概要（3行以内）, auto_grade: false, explanation: 例：12月7日、採用窓口に応募者を装ったメールが届き、2名がリンク先のファイルを開いた。見つかったファイルは、JPCERT/CC が公開した APT-C-60 の攻撃で使われたものと一致し、攻撃者の通信先への通信も記録されていた}
+      - {id: facts, type: long, prompt: 確認できた事実と、その情報源, auto_grade: false, explanation: "例：メールは freemail.example から送信（認証は pass）、リンク先は Google ドライブ／ハッシュ値が JPCERT/CC の報告と一致／プロキシログに 103.187.26[.]176 などへの通信（情報源：メールヘッダ、ハッシュ値の検索結果、プロキシログ、whois）"}
+      - {id: unconfirmed, type: long, prompt: 未確認の情報・推測, auto_grade: false, explanation: 例：情報の持ち出しの有無、同じメールの他の受信者、攻撃者の特定（報告との一致による推定）}
+      - {id: actions, type: long, prompt: 推奨する対応（ブロックする対象と範囲、その他の対応）, auto_grade: false, explanation: "例：2台の端末の隔離と調査／103.187.26[.]176 を IP アドレスでブロック、bitbucket・statcounter は URL 単位でブロック／同じメールの受信者の確認と社内への注意喚起"}

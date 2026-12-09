@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>操作記録（新しい順に 500 件）</h1>
+<table class="list card">
+  <tr><th>日時</th><th>操作者</th><th>操作</th><th>内容</th></tr>
+  {% for r in rows %}<tr><td class="small" style="white-space:nowrap">{{ fmt_time(r.ts) }}</td><td>{{ r.actor }}</td><td>{{ r.action }}</td><td class="small" style="word-break:break-all">{{ r.detail }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>管理者</h1>
+<table class="list card">
+  <tr><th>ユーザ名</th><th>作成</th><th></th></tr>
+  {% for a in admins %}<tr><td>{{ a.username }}</td><td>{{ fmt_time(a.created_at) }}</td>
+    <td>{% if a.username != admin %}<form method="post" action="/admin/accounts/{{ a.id }}/delete" onsubmit="return confirm('{{ a.username }} を削除しますか？')"><button class="sub sm">削除</button></form>{% endif %}</td></tr>{% endfor %}
+</table>
+<div class="grid2">
+<form class="card" method="post" action="/admin/accounts">
+  <h2 style="margin-top:0">管理者を追加</h2>
+  <p><label>ユーザ名<br><input type="text" name="username" required></label></p>
+  <p><label>パスワード（10文字以上）<br><input type="password" name="password" autocomplete="new-password" required minlength="10"></label></p>
+  <button>追加</button>
+</form>
+<form class="card" method="post" action="/admin/accounts/password">
+  <h2 style="margin-top:0">自分のパスワードを変更</h2>
+  <p><label>現在のパスワード<br><input type="password" name="current" autocomplete="current-password" required></label></p>
+  <p><label>新しいパスワード（10文字以上）<br><input type="password" name="new" autocomplete="new-password" required minlength="10"></label></p>
+  <button>変更</button>
+</form>
+</div>
+{% endblock %}
