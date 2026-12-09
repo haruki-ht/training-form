@@ -207,7 +207,7 @@ class Service:
                          "minutes": e.minutes, "mode": e.mode, "state": st, "submitted": submitted,
                          "draft": c["draft"], "correct": c["correct"], "partial": c["partial"], "wrong": c["wrong"],
                          "rate": round(100 * submitted / n) if n else 0})
-        return {"participants": n, "columns": cols, "rows": rows}
+        return {"participants": n, "kinds": course.kinds, "columns": cols, "rows": rows}
 
     def ex_stats(self, ev: dict, course: Course, ex: Exercise) -> dict:
         """問題ごとの回答率・正答率・選択肢ごとの件数・よくある誤答・記述の一覧。"""

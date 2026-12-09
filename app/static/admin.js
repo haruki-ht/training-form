@@ -32,7 +32,7 @@ function initBoard(eventId, course, kind) {
   function draw() {
     const d = S.data;
     const kinds = [];
-    for (const c of d.columns) if (!kinds.find(k => k.id === c.kind)) kinds.push({id: c.kind, label: c.kind_label});
+    for (const k of d.kinds) if (d.columns.some(c => c.kind === k.id)) kinds.push(k);
     kinds.forEach(k => KINDS[k.id] = k.label);
     const kt = $("#kind-tabs");
     kt.replaceChildren(el("button", {class: S.kind ? "" : "on", text: "すべて", onclick: () => { S.kind = ""; draw(); }}),
@@ -58,8 +58,8 @@ function initBoard(eventId, course, kind) {
         r.label ? el("span", {class: "muted", text: " " + r.label}) : null));
       for (const c of cols) {
         const x = r.cells[c.id];
-        const txt = x.total ? `${x.score}/${x.total}` : x.status === "draft" ? `${x.answered}/${x.questions}` :
-          x.status === "none" ? "" : "済";
+        const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}問` :
+          x.total ? `${x.score}/${x.total}` : "済";
         tr.append(el("td", {class: `c s-${x.status}`, title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.resubmitted ? "\n再提出あり" : ""}`,
           text: txt + (x.resubmitted ? "*" : "")}));
       }
