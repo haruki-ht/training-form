@@ -336,7 +336,7 @@ exercises:
     context: whoisコマンドを用いて確認してください。調査対象 armoris.co.jp
     note: スライドのノートの解答（01〜04.dnsv.jp、技術連絡担当者 2019/12/19）は Cloudflare 移行前の古い値。2026-12-09 の whois の値を記載
     questions:
-      - {id: q1, type: short, prompt: 登録日／有効期限, answer: "登録日 2019/12/19／有効期限 2026/12/31（2026-12-09 時点。更新後は変わる）", auto_grade: false, volatile: true}
+      - {id: q1, type: short, prompt: 登録日／有効期限, answer: "登録日 2019/12/19／有効期限 2026/12/31（2026-12-09 時点。更新後は変わる）", auto_grade: false, volatile: true, accept: ['登録日: 2019/12/19', '有効期限: 2026/12/31'], multiline: true}
       - {id: q2, type: short, prompt: ドメインを管理するDNSサーバ, answer: "emerson.ns.cloudflare.com, poppy.ns.cloudflare.com", items: true, auto_grade: true, volatile: true}
       - {id: q3, type: short, prompt: 技術連絡担当者の最終更新日, answer: "2024/05/31 16:30:58 (JST)", auto_grade: false, volatile: true, explanation: "whois HT60019JP -h whois.jprs.jp で技術連絡担当者のハンドルを引く"}
 
