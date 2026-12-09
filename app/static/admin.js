@@ -2,8 +2,10 @@
 "use strict";
 
 // 「チャレンジ1-1：whois コマンド」→ 1段目「チャレンジ1-1」、2段目「whois コマンド」
-function splitTitle(t) {
+// 前半が種類名そのもの（「ミニ演習：〇〇」）なら、上の段と重なるので後半だけを表示する
+function splitTitle(t, kindLabel) {
   const m = t.match(/^(.+?)[：:]\s*(.*)$/);
+  if (m && m[1] === kindLabel) return [el("b", {class: "clamp", text: m[2]})];
   return m ? [el("b", {text: m[1]}), el("span", {text: m[2]})] : [el("b", {text: t}), el("span", {})];
 }
 
@@ -43,38 +45,50 @@ function initBoard(eventId, course, kind) {
     const kt = $("#kind-tabs");
     kt.replaceChildren(el("button", {class: S.kind ? "" : "on", text: "すべて", onclick: () => { S.kind = ""; draw(); }}),
       ...kinds.map(k => el("button", {class: S.kind === k.id ? "on" : "", text: k.label, onclick: () => { S.kind = k.id; draw(); }})));
-    const cols = d.columns.filter(c => !S.kind || c.kind === S.kind);
+    // 種類ごとにまとめる（上の段＝種類、下の段＝演習）。種類が2つ以上なら種類ごとの小計列を付ける
+    const groups = kinds.filter(k => !S.kind || k.id === S.kind)
+      .map(k => ({...k, cols: d.columns.filter(c => c.kind === k.id)})).filter(g => g.cols.length);
+    const cols = groups.flatMap(g => g.cols);
+    const sub = groups.length > 1;
     const t = $("#board");
-    const head = el("tr", {}, el("th", {class: "u"}, `受講者 ${d.participants} 人`));
-    for (const c of cols) {
-      const st = c.state;
-      const flags = [!st.visible ? "非表示" : "", !st.accepting ? "締切" : "", st.revealed ? "解答公開" : ""].filter(Boolean).join("・");
-      head.append(el("th", {title: c.title},
-        el("a", {class: "colhead", href: `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`},
-          ...splitTitle(c.title)),
-        el("div", {class: "rate", text: `${c.rate}%`}),
-        el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
-        flags ? el("div", {class: "small", style: "color:#a35a00", text: flags}) : null));
+    const g1 = el("tr", {class: "grp"}, el("th", {class: "u", rowspan: 2}, `受講者 ${d.participants} 人`));
+    const g2 = el("tr", {class: "cols"});
+    for (const g of groups) {
+      g1.append(el("th", {class: "gs grp-h", colspan: g.cols.length + (sub ? 1 : 0)}, g.label, el("span", {class: "muted small", text: `（${g.cols.length}）`})));
+      g.cols.forEach((c, i) => {
+        const st = c.state;
+        const flags = [!st.visible ? "非表示" : "", !st.accepting ? "締切" : "", st.revealed ? "解答公開" : ""].filter(Boolean).join("・");
+        g2.append(el("th", {title: c.title, class: i === 0 ? "gs" : ""},
+          el("a", {class: "colhead", href: `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`},
+            ...splitTitle(c.title, g.label)),
+          el("div", {class: "rate", text: `${c.rate}%`}),
+          el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
+          flags ? el("div", {class: "small", style: "color:#a35a00", text: flags}) : null));
+      });
+      if (sub) g2.append(el("th", {class: "subt", text: "小計"}));
     }
-    head.append(el("th", {text: "提出数"}));
-    const rows = [head];
+    g1.append(el("th", {class: "gs", rowspan: 2, text: "提出数"}));
+    const isDone = x => !["none", "draft"].includes(x.status);
+    const rows = [g1, g2];
     for (const r of d.rows) {
       const tr = el("tr", {}, el("th", {class: "u"},
         el("a", {href: `/admin/events/${eventId}/participants/${r.id}`, text: r.user_id}),
         r.label ? el("span", {class: "muted", text: " " + r.label}) : null));
-      for (const c of cols) {
-        const x = r.cells[c.id];
-        const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}問` :
-          x.total ? `${x.score}/${x.total}` : "済";
-        tr.append(el("td", {class: `c s-${x.status}`, title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.resubmitted ? "\n再提出あり" : ""}`,
-          text: txt + (x.resubmitted ? "*" : "")}));
+      for (const g of groups) {
+        g.cols.forEach((c, i) => {
+          const x = r.cells[c.id];
+          const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}問` :
+            x.total ? `${x.score}/${x.total}` : "済";
+          tr.append(el("td", {class: `c s-${x.status}${i === 0 ? " gs" : ""}`, title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.resubmitted ? "\n再提出あり" : ""}`,
+            text: txt + (x.resubmitted ? "*" : "")}));
+        });
+        if (sub) tr.append(el("td", {class: "subt", text: `${g.cols.filter(c => isDone(r.cells[c.id])).length}/${g.cols.length}`}));
       }
-      const done = cols.filter(c => !["none", "draft"].includes(r.cells[c.id].status)).length;
-      tr.append(el("td", {text: `${done}/${cols.length}`}));
+      tr.append(el("td", {class: "gs", text: `${cols.filter(c => isDone(r.cells[c.id])).length}/${cols.length}`}));
       rows.push(tr);
     }
-    if (!d.rows.length) rows.push(el("tr", {}, el("td", {colspan: cols.length + 2, class: "muted", text: "受講者IDが登録されていません（下の「受講者ID」から登録）"})));
-    t.replaceChildren(...rows);
+    if (!d.rows.length) rows.push(el("tr", {}, el("td", {colspan: cols.length + groups.length * (sub ? 1 : 0) + 2, class: "muted", text: "受講者IDが登録されていません（下の「受講者ID」から登録）"})));
+    t.replaceChildren(el("thead", {}, rows[0], rows[1]), el("tbody", {}, ...rows.slice(2)));
   }
 
   load();

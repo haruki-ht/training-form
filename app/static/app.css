@@ -78,9 +78,14 @@ text-align:center;white-space:nowrap;background:#fff}
 table.board thead th{position:sticky;top:0;z-index:2;background:#f2f3f6;vertical-align:bottom}
 table.board th.u{position:sticky;left:0;z-index:1;text-align:left;background:#fafafa}
 table.board thead th.u{z-index:3}
+table.board tr.grp th{height:2rem;font-size:.9rem;background:#e8f1fe;color:var(--blue);text-align:left;padding-left:.6rem}
+table.board tr.cols th{top:2rem}
+table.board .gs{border-left:3px solid #7a8fd6}
+table.board .subt{background:#f6f7f9;font-weight:700;color:var(--sub);font-size:.8rem}
 table.board thead th:not(.u){width:7.5rem;min-width:7.5rem;max-width:7.5rem;white-space:normal}
 table.board .colhead{display:block;text-decoration:none;line-height:1.3}
 table.board .colhead b{display:block;font-size:.85rem}
+table.board .colhead b.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 table.board .colhead span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 font-weight:normal;font-size:.75rem;color:var(--sub);min-height:2em}
 table.board td.c{min-width:3rem;cursor:default}
