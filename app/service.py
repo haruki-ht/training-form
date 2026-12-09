@@ -259,7 +259,7 @@ class Service:
                          "pending": c["pending"], "pending_answers": c["pending_answers"],
                          "review_questions": len(review[e.id]),
                          "rate": round(100 * submitted / n) if n else 0})
-        return {"participants": n, "kinds": course.kinds, "columns": cols, "rows": rows,
+        return {"course_title": course.title, "participants": n, "kinds": course.kinds, "columns": cols, "rows": rows,
                 "pending": sum(c["pending"] for c in cols)}
 
     def ex_stats(self, ev: dict, course: Course, ex: Exercise) -> dict:

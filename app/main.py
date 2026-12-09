@@ -433,7 +433,7 @@ def admin_notice(request: Request, eid: int, notice: str = Form("")):
     db.x("UPDATE events SET notice=? WHERE id=?", (notice.strip()[:2000], eid))
     db.audit(a, "event.notice", notice[:200])
     flash(request, "お知らせを更新しました（受講者の画面に数秒で表示されます）")
-    return redirect(f"/admin/events/{eid}")
+    return redirect(f"/admin/events/{eid}#settings")
 
 
 @app.post("/admin/events/{eid}/participants")

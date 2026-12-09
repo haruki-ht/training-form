@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}編集：{{ e.title }} - {{ c.title }}{% endblock %}
 {% block content %}
-<p class="muted"><a href="{{ back }}">← 戻る</a>
-  {% if nav.prev %}｜<a href="/admin/content/{{ c.id }}/edit/{{ nav.prev.id }}">前：{{ nav.prev.title }}</a>{% endif %}
-  {% if nav.next %}｜<a href="/admin/content/{{ c.id }}/edit/{{ nav.next.id }}">次：{{ nav.next.title }}</a>{% endif %}</p>
-<h1>設問データの編集 <span class="badge">{{ c.kind_label(e.kind) }}</span></h1>
-<p class="muted small">{{ c.title }}（{{ c.source }}）／ 演習ID {{ e.id }}。保存すると YAML ファイルを書き換え、すぐに採点・表示に反映します（提出済みの回答の正誤も変わります）。
+<div class="crumb"><a href="{{ back }}">← 戻る</a>
+  <span class="pn">{% if nav.prev %}<a href="/admin/content/{{ c.id }}/edit/{{ nav.prev.id }}" title="{{ nav.prev.title }}">‹ 前：{{ nav.prev.title }}</a>{% endif %}
+  {% if nav.next %}<a href="/admin/content/{{ c.id }}/edit/{{ nav.next.id }}" title="{{ nav.next.title }}">次：{{ nav.next.title }} ›</a>{% endif %}</span></div>
+<div class="title-row">
+  <div class="tt"><h1>編集：{{ e.title }}</h1>
+    <p class="lede">{{ c.title }}・{{ c.kind_label(e.kind) }}・{{ c.source }}・演習ID {{ e.id }}</p></div>
+</div>
+<p class="muted" style="margin:-8px 0 16px;max-width:72rem">保存すると YAML ファイルを書き換え、すぐに採点・表示に反映します（提出済みの回答の正誤も変わります）。
   前の内容はサーバの data/backup/content/ に残ります。演習・設問の追加や削除、ID・形式の変更は YAML を直接直してください。
-  <b>画面で直した YAML は「設問データ」画面からダウンロードして GitHub に反映してください。</b></p>
+  <b style="color:var(--ink)">画面で直した YAML は「設問データ」画面からダウンロードして GitHub に反映してください。</b></p>
 {% if not writable %}<div class="error">サーバの content/ に書き込めないため保存できません（docs/OPERATIONS.md「画面での設問データの編集」を参照）。</div>{% endif %}
 
 <nav class="edit-jump">
@@ -19,7 +22,7 @@
 </nav>
 <form id="edit" class="edit" data-course="{{ c.id }}" data-ex="{{ e.id }}" data-hash="{{ base_hash }}" onsubmit="return false">
 <section class="card" id="ex-sec">
-  <h2 style="margin-top:0">演習</h2>
+  <h2>演習</h2>
   <label>タイトル<input type="text" name="title" value="{{ e.title }}"></label>
   <label class="short">目安時間（分）<input type="text" name="minutes" type="number" min="0" value="{{ e.minutes }}"></label>
   <label>問題文・調査対象（受講者に表示。答えを書かない）<textarea name="context" rows="{{ [3, e.context.count('\n') + 2]|max }}">{{ e.context }}</textarea></label>
@@ -39,8 +42,8 @@
 
 {% for q in e.questions %}
 <section class="card q-edit" id="q-{{ q.id }}" data-q="{{ q.id }}" data-type="{{ q.type }}">
-  <h2 style="margin-top:0">Q{{ loop.index }} <span class="muted small">{{ q.id }}・{{ {'single':'単一選択','multi':'複数選択','grid':'表（選択）','grid_text':'表（記述）','short':'短文','long':'記述'}[q.type] }}</span>
-    {% if q.gradable %}<span class="badge b-submitted">自動採点</span>{% endif %}</h2>
+  <div class="panel-h" style="justify-content:flex-start"><h2>Q{{ loop.index }}</h2><span class="muted">{{ q.id }}・{{ {'single':'単一選択','multi':'複数選択','grid':'表（選択）','grid_text':'表（記述）','short':'短文','long':'記述'}[q.type] }}</span>
+    {% if q.gradable %}<span class="badge b-correct">自動採点</span>{% endif %}</div>
   <label>設問文<textarea name="prompt" rows="{{ [2, q.prompt.count('\n') + 2]|max }}">{{ q.prompt }}</textarea></label>
   {% set ans = q.answer %}
   {% if q.type in ('single', 'multi') %}
@@ -69,7 +72,7 @@
     </div>
     <label>別解（1行に1つ）<textarea name="accept" rows="{{ [2, q.accept|length + 1]|max }}">{{ q.accept|join('\n') }}</textarea></label>
     <label>正規表現（1行に1つ。回答全体と一致すれば正解）<textarea name="pattern" class="mono" rows="{{ [2, q.pattern|length + 1]|max }}" placeholder="例：[a-h]\.dns\.jp">{{ q.pattern|join('\n') }}</textarea></label>
-    <p class="muted small" style="margin:.2rem 0">比較のとき、全角半角・大文字小文字・空白・末尾の「.」・[.] などのマスク表記の違いは無視します。
+    <p class="muted small" style="margin:0 0 10px">比較のとき、全角半角・大文字小文字・空白・末尾の「.」・[.] などのマスク表記の違いは無視します。
       正規表現は、回答を小文字にして空白を除いた形（例「a.dns.jp,b.dns.jp」）と、空白を1つにそろえた形の両方で試し、どちらかの全体と一致すれば正解です（部分一致にするなら前後に <code>.*</code>）。
       複数行の回答は、行をカンマでつないだ1行（例「a,b」）として比べます。正規表現だけで採点するときは、正解の欄は表示用の文（例「a.dns.jp 〜 h.dns.jp のいずれか」）のままでかまいません。「自動採点する」にチェックを入れてください。</p>
     <div class="grade-test"><textarea name="try" class="try" rows="1" placeholder="受講者の回答を入れて判定を試す（Shift+Enter で改行）"></textarea><button type="button" class="sub sm" data-try>判定を試す</button><span class="try-res"></span></div>

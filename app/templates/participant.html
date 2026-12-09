@@ -1,24 +1,31 @@
 {% extends "base.html" %}
 {% block title %}{{ ev.name }} - {{ APP_TITLE }}{% endblock %}
-{% block header %}
-<span class="brand">{{ ev.name }}</span>
-<span class="muted" id="progress"></span>
-<div class="right">ユーザID：<b>{{ p.user_id }}</b>
-  <a class="btn sub sm" id="download" href="/p/download">解答をダウンロード（HTML）</a>
+{% block header %}{% from "_mark.html" import mark %}
+<span class="brand">{{ mark() }}<span class="pname">{{ APP_TITLE }}</span></span>
+<div class="right"><span class="who"><i>{{ p.user_id[:1]|upper }}</i><span><span class="uid-label">ユーザID </span>{{ p.user_id }}</span></span>
   <form method="post" action="/logout"><button class="sub sm">ログアウト</button></form>
 </div>
 {% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div id="notice" class="notice" hidden></div>
-<div class="tabs" id="course-tabs" hidden></div>
-<div class="tabs kind-tabs" id="kind-tabs"></div>
+<div class="title-row">
+  <div class="tt">
+    <h1>{{ ev.name }}</h1>
+    <div class="progress" aria-live="polite"><span class="track"><i id="progress-bar" style="width:0"></i></span>
+      <span class="val" id="progress"></span></div>
+  </div>
+  <div class="acts"><a class="btn sub" id="download" href="/p/download">自分の解答をダウンロード</a></div>
+</div>
+<div id="notice" class="notice" role="status" hidden></div>
+<div class="toolbar">
+  <div class="seg" id="course-tabs" aria-label="講座" hidden></div>
+  <div class="seg" id="kind-tabs" aria-label="演習の種類"></div>
+</div>
 <div class="p-layout">
-  <aside class="card" style="padding:.5rem">
+  <aside aria-label="演習の一覧">
     <ul class="exlist" id="exlist"></ul>
   </aside>
-  <section class="card" id="ex"><p class="muted">左の一覧から演習を選んでください。入力した内容は自動で保存され、ページを読み直しても消えません。</p>
-    <p class="muted">IP アドレス・URL は誤ってアクセスしないよう「[.]」「hxxp」で表記しています。</p></section>
+  <section class="card" id="ex" aria-live="polite"><p class="muted">読み込んでいます…</p></section>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/participant.js?v={{ VERSION }}"></script>{% endblock %}

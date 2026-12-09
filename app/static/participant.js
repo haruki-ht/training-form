@@ -28,8 +28,39 @@
     } else if (S.ex) { S.ex = null; placeholder(); }
   }
 
+  // 演習を選ぶ前の画面：続きの演習と、種類ごとの進み具合
   function placeholder() {
-    $("#ex").replaceChildren(el("p", {class: "muted", text: "左の一覧から演習を選んでください。入力した内容は自動で保存されます。"}));
+    const c = currentCourse();
+    const box = el("div", {class: "welcome"});
+    if (!c || !c.exercises.length) {
+      box.append(el("h2", {text: "公開されている演習はまだありません"}),
+        el("p", {class: "muted", text: "講師が演習を公開すると、ここに表示されます（自動で更新されます）。"}));
+      $("#ex").replaceChildren(box); return;
+    }
+    const open = c.exercises.filter(e => e.accepting);
+    const next = open.find(e => e.status === "draft") || open.find(e => e.status === "none");
+    const doneAll = c.exercises.filter(e => !["none", "draft"].includes(e.status)).length;
+    box.append(el("h2", {text: next ? (next.status === "draft" ? "入力中の演習があります" : "次の演習") : "公開中の演習はすべて提出しました"}),
+      el("p", {class: "muted", text: next ? "演習の一覧から選ぶこともできます。入力した内容は自動で保存されます。"
+        : `提出 ${doneAll} / ${c.exercises.length}。講師が次の演習を公開するまでお待ちください。`}));
+    if (next) box.append(el("div", {class: "next"},
+      el("div", {}, el("div", {class: "nm", text: next.title}),
+        el("div", {class: "meta", text: [c.kinds.find(k => k.id === next.kind)?.label, next.status === "draft" ? "入力中" : "未着手"].filter(Boolean).join("・")})),
+      el("button", {text: next.status === "draft" ? "続きを書く" : "解答を始める", onclick: () => openExercise(next.id)})));
+    const kp = el("div", {class: "kprog"});
+    for (const k of c.kinds) {
+      const exs = c.exercises.filter(e => e.kind === k.id);
+      if (!exs.length) continue;
+      const done = exs.filter(e => !["none", "draft"].includes(e.status)).length;
+      kp.append(el("div", {class: "k", text: k.label}),
+        el("div", {class: "tr"}, el("i", {style: `width:${Math.round(100 * done / exs.length)}%`})),
+        el("div", {class: "v"}, el("b", {text: String(done)}), ` / ${exs.length}`));
+    }
+    box.append(el("h3", {text: "種類ごとの提出"}), kp,
+      el("div", {class: "rules"},
+        el("p", {text: "IP アドレス・URL は誤ってアクセスしないよう「[.]」「hxxp」で表記しています。"}),
+        el("p", {text: "提出したあとも、受付中なら「修正する」で直せます。講師が解答を公開すると、正誤と解説が表示されます。"})));
+    $("#ex").replaceChildren(box);
   }
 
   const currentCourse = () => S.state.courses.find(c => c.id === S.course);
@@ -45,7 +76,7 @@
     }
     const c = currentCourse();
     if (!c) { $("#exlist").replaceChildren(el("li", {class: "muted", text: "公開されている講座はありません"})); return; }
-    if (!c.kinds.some(k => k.id === S.kind)) S.kind = (c.kinds[0] || {}).id;
+    if (S.kind !== "_all" && !c.kinds.some(k => k.id === S.kind)) S.kind = (c.kinds[0] || {}).id;  // 「すべて」は種類ではないので戻さない
     const kt = $("#kind-tabs");
     kt.replaceChildren(el("button", {class: S.kind === "_all" ? "on" : "", text: "すべて",
       onclick: () => { S.kind = "_all"; savePref(); renderNav(); }}));
@@ -69,7 +100,9 @@
         badge(e.status, label))));
     }
     const total = c.exercises.length, done = c.exercises.filter(e => !["none", "draft"].includes(e.status)).length;
-    $("#progress").textContent = `${c.title}：提出 ${done} / ${total} 演習`;
+    $("#progress").replaceChildren(el("b", {text: String(done)}), ` / ${total} 演習を提出`, st.courses.length > 1 ? `（${c.title}）` : "");
+    $("#progress-bar").style.width = `${total ? Math.round(100 * done / total) : 0}%`;
+    if (!S.ex) placeholder();
   }
 
   async function flush() {
@@ -88,7 +121,8 @@
       S.data = d;
       draw();
       if (S.dirty) scheduleSave();
-      if (!keepScroll) window.scrollTo({top: 0});
+      // スマホでは一覧の下にある回答欄の先頭へ、広い画面ではページの先頭へ
+      if (!keepScroll) matchMedia("(max-width: 860px)").matches ? box.scrollIntoView({block: "start"}) : window.scrollTo({top: 0});
     } catch (e) { box.replaceChildren(el("p", {class: "error", text: e.message})); }
   }
 

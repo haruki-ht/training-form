@@ -203,7 +203,7 @@ def test_content_edit(tmp_path):
 
 def test_content_edit_api(admin):
     r = admin.get("/admin/content/osint-basic-v2/edit/ho1")
-    assert r.status_code == 200 and "設問データの編集" in r.text
+    assert r.status_code == 200 and "編集：" in r.text and "変更点を確認" in r.text
     h = re.search(r'data-hash="(\w+)"', r.text).group(1)
     r = admin.post("/api/a/content/osint-basic-v2/ho1", headers=H,
                    json={"base_hash": h, "dry_run": True, "data": {"questions": {"q1": {"explanation": "テスト"}}}})

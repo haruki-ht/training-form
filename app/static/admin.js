@@ -22,6 +22,7 @@ function initBoard(eventId, course, kind) {
     load();
   }));
   document.querySelectorAll("[data-bulk]").forEach(b => b.addEventListener("click", async () => {
+    b.closest("details")?.removeAttribute("open");
     const label = `${b.textContent}（${S.kind ? KINDS[S.kind] : "すべての種類"}）`;
     if (!confirm(`${label} を実行します。よろしいですか？`)) return;
     await api("POST", `/api/a/events/${eventId}/bulk`, {course: S.course, kind: S.kind, field: b.dataset.bulk, value: b.dataset.value === "1"});
@@ -32,7 +33,7 @@ function initBoard(eventId, course, kind) {
     if (!S.course) return;
     let d;
     try { d = await api("GET", `/api/a/events/${eventId}/board?course=${encodeURIComponent(S.course)}`); }
-    catch (e) { $("#board-updated").textContent = "更新できませんでした：" + e.message; return; }
+    catch (e) { $("#board-updated").textContent = "更新できませんでした：" + e.message; $("#board-updated").classList.add("err"); return; }
     // 前回から新しく提出（再提出を含む）されたセルを数秒光らせる
     const cur = new Map(), t0 = Date.now();
     for (const r of d.rows) for (const [id, x] of Object.entries(r.cells)) {
@@ -44,12 +45,23 @@ function initBoard(eventId, course, kind) {
     for (const [k, at] of S.flash) if (t0 - at > 6000) S.flash.delete(k);
     S.data = d;
     draw();
-    const pe = $("#board-pending");
+    // 採点待ちがあれば、最初の採点待ちの演習へ一度で移動できるようにする
+    const pe = $("#board-pending"), pc = d.columns.find(c => c.pending);
     pe.hidden = !d.pending;
-    pe.textContent = `採点待ち ${d.pending} 件`;
+    pe.textContent = `採点待ち ${d.pending} 件を採点`;
+    if (pc) pe.href = `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(pc.id)}#pending`;
+    const lede = $("#board-lede");
+    if (lede) {
+      const cells = d.rows.length * d.columns.length;
+      const done = d.rows.reduce((n, r) => n + d.columns.filter(c => isDone(r.cells[c.id])).length, 0);
+      lede.replaceChildren(`${d.course_title || ""}${d.course_title ? "・" : ""}受講者 ${d.participants} 人・提出 `,
+        el("b", {text: `${done}`}), ` / ${cells}`,
+        d.pending ? el("span", {}, "・採点待ち ", el("b", {text: `${d.pending} 件`})) : "・採点待ちなし");
+    }
+    $("#board-updated").classList.remove("err");
     document.title = (d.pending ? `(${d.pending}) ` : "") + baseTitle;
-    $("#board-updated").textContent = "更新 " + new Date().toLocaleTimeString("ja-JP");
-    history.replaceState(null, "", `?course=${encodeURIComponent(S.course)}&kind=${encodeURIComponent(S.kind)}`);
+    $("#board-updated").textContent = new Date().toLocaleTimeString("ja-JP") + " に更新";
+    history.replaceState(null, "", `?course=${encodeURIComponent(S.course)}&kind=${encodeURIComponent(S.kind)}${location.hash}`);
   }
 
   function draw() {
@@ -59,7 +71,8 @@ function initBoard(eventId, course, kind) {
     kinds.forEach(k => KINDS[k.id] = k.label);
     const kt = $("#kind-tabs");
     kt.replaceChildren(el("button", {class: S.kind ? "" : "on", text: "すべて", onclick: () => { S.kind = ""; draw(); }}),
-      ...kinds.map(k => el("button", {class: S.kind === k.id ? "on" : "", text: k.label, onclick: () => { S.kind = k.id; draw(); }})));
+      ...kinds.map(k => el("button", {class: S.kind === k.id ? "on" : "", onclick: () => { S.kind = k.id; draw(); }},
+        k.label, el("span", {class: "count", text: String(d.columns.filter(c => c.kind === k.id).length)}))));
     // 種類ごとにまとめる（上の段＝種類、下の段＝演習）。種類が2つ以上なら種類ごとの小計列を付ける
     const groups = kinds.filter(k => !S.kind || k.id === S.kind)
       .map(k => ({...k, cols: d.columns.filter(c => c.kind === k.id)})).filter(g => g.cols.length);
@@ -69,21 +82,21 @@ function initBoard(eventId, course, kind) {
     const g1 = el("tr", {class: "grp"}, el("th", {class: "u", rowspan: 2}, `受講者 ${d.participants} 人`));
     const g2 = el("tr", {class: "cols"});
     for (const g of groups) {
-      g1.append(el("th", {class: "gs grp-h", colspan: g.cols.length + (sub ? 1 : 0)}, g.label, el("span", {class: "muted small", text: `（${g.cols.length}）`})));
+      g1.append(el("th", {class: "gs grp-h", colspan: g.cols.length + (sub ? 1 : 0)}, g.label, el("span", {class: "muted", text: `${g.cols.length} 演習`})));
       g.cols.forEach((c, i) => {
         const st = c.state;
         const flags = [!st.visible ? "非表示" : "", !st.accepting ? "締切" : "", st.revealed ? "解答公開" : ""].filter(Boolean).join("・");
         g2.append(el("th", {title: c.title, class: i === 0 ? "gs" : ""},
           el("a", {class: "colhead", href: `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`},
             ...splitTitle(c.title, g.label)),
-          el("div", {class: "rate", text: `${c.rate}%`}),
+          el("div", {class: "rate", title: "提出した受講者の割合"}, `${c.rate}%`),
           el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
           c.pending ? el("div", {class: "pend-col", text: `採点待ち ${c.pending} 人`}) : null,
-          flags ? el("div", {class: "small", style: "color:#a35a00", text: flags}) : null));
+          flags ? el("div", {class: "flags", text: flags}) : null));
       });
       if (sub) g2.append(el("th", {class: "subt", text: "小計"}));
     }
-    g1.append(el("th", {class: "gs", rowspan: 2, text: "提出数"}));
+    g1.append(el("th", {class: "gs tot", rowspan: 2, text: "提出数"}));
     const rows = [g1, g2];
     for (const r of d.rows) {
       const tr = el("tr", {}, el("th", {class: "u"},
@@ -99,22 +112,22 @@ function initBoard(eventId, course, kind) {
             title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.pending ? `\n未採点 ${x.pending} 件（クリックで採点画面へ）` : ""}${x.resubmitted ? "\n再提出あり" : ""}`,
             text: txt + (x.resubmitted ? "*" : "")});
           if (x.unchecked && x.status !== "pending") {
-            td.append(el("span", {class: "unchk", text: " ✎"}));
+            td.append(el("span", {class: "unchk", role: "img", "aria-label": "未確認の記述あり"}));
             td.title += `\n未確認の記述 ${x.unchecked} 件（要採点ではない設問。クリックで演習の詳細へ）`;
           }
           if (fl) td.style.animationDelay = `-${Date.now() - fl}ms`;  // 再描画しても光り始めに戻さない
           if (x.status === "pending" || x.unchecked) {
-            td.style.cursor = "pointer";
+            td.classList.add("go");
             td.onclick = () => location.href = `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}#pending`;
           }
           tr.append(td);
         });
         if (sub) tr.append(el("td", {class: "subt", text: `${g.cols.filter(c => isDone(r.cells[c.id])).length}/${g.cols.length}`}));
       }
-      tr.append(el("td", {class: "gs", text: `${cols.filter(c => isDone(r.cells[c.id])).length}/${cols.length}`}));
+      tr.append(el("td", {class: "gs tot", text: `${cols.filter(c => isDone(r.cells[c.id])).length}/${cols.length}`}));
       rows.push(tr);
     }
-    if (!d.rows.length) rows.push(el("tr", {}, el("td", {colspan: cols.length + groups.length * (sub ? 1 : 0) + 2, class: "muted", text: "受講者IDが登録されていません（下の「受講者ID」から登録）"})));
+    if (!d.rows.length) rows.push(el("tr", {}, el("td", {colspan: cols.length + groups.length * (sub ? 1 : 0) + 2, class: "empty", text: "受講者IDが登録されていません。「受講者ID」タブから登録してください。"})));
     t.replaceChildren(el("thead", {}, rows[0], rows[1]), el("tbody", {}, ...rows.slice(2)));
   }
 
@@ -137,6 +150,7 @@ function initExercise(eventId, course, exId, minutes, screen) {
     if (!state || screen) return;
     document.querySelectorAll("#ctrl .toggle").forEach(t => t.classList.toggle("on", !!state[t.dataset.k]));
     document.querySelectorAll("#hints .toggle").forEach(t => t.classList.toggle("on", state.hints.includes(+t.dataset.hint)));
+    document.querySelectorAll(".toggle[role=switch]").forEach(t => t.setAttribute("aria-checked", t.classList.contains("on")));
   }
 
   if (!screen) {
@@ -150,13 +164,18 @@ function initExercise(eventId, course, exId, minutes, screen) {
       cur.has(i) ? cur.delete(i) : cur.add(i);
       setState({hints: [...cur]});
     }));
+    // スイッチはキーボード（Enter・スペース）でも切り替える
+    document.querySelectorAll(".toggle[role=switch]").forEach(t => t.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); t.click(); }
+    }));
     $("#timer-start").addEventListener("click", () => setState({timer: "start"}));
     $("#timer-reset").addEventListener("click", () => setState({timer: "reset"}));
   }
 
   function tick() {
     const t = $("#timer");
-    if (!state || !state.started_at) { t.textContent = "--:--"; t.classList.remove("over"); return; }
+    if (!state || !state.started_at) { t.textContent = "未開始"; t.classList.remove("over"); t.classList.add("idle"); return; }
+    t.classList.remove("idle");
     const s = Math.max(0, Math.floor((Date.now() - new Date(state.started_at).getTime()) / 1000));
     t.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
     t.classList.toggle("over", minutes > 0 && s > minutes * 60);
@@ -196,37 +215,37 @@ function initExercise(eventId, course, exId, minutes, screen) {
     const onlyPending = !screen && $("#only-pending").checked;
     if (!screen) {
       $("#review-card").hidden = !d.reviewable_count;
-      $("#review-count").textContent = `要採点 ${d.review_count} / 記述式 ${d.reviewable_count} 問`;
-      $("#kpi-pend").hidden = !d.review_count;
-      $("#k-pend").textContent = d.pending;
+      $("#review-count").textContent = `要採点 ${d.review_count} 問／記述式 ${d.reviewable_count} 問`;
+      $("#k-pend").textContent = d.review_count ? d.pending : "—";
+      $("#kpi-pend-cap").textContent = d.review_count ? "要採点の記述に ○／× が未付与" : "要採点の設問はありません";
     }
     document.querySelectorAll("details.texts").forEach(x => x.open ? openDetails.add(x.dataset.q) : openDetails.delete(x.dataset.q));
-    // 進捗ボードの「採点待ち」「✎」のセルから来たときは、最初の未採点（なければ未確認）の設問の回答を開いて移動する
+    // 進捗ボードの「採点待ち」・青い点のセルから来たときは、最初の未採点（なければ未確認）の設問の回答を開いて移動する
     const target = first && location.hash === "#pending" ? (d.questions.find(x => x.pending) || d.questions.find(x => x.unchecked)) : null;
     if (target) openDetails.add(target.id);
     const showAns = !screen || state.revealed;  // 投影画面では公開前に正解を映さない
     const out = [];
     d.questions.forEach((q, i) => {
-      const box = el("div", {class: "card", id: `q-${q.id}`});
-      box.append(el("h3", {style: "margin-top:0"}, `Q${i + 1}　${q.prompt}`,
-        !screen && q.review ? el("span", {class: "badge b-pending", style: "margin-left:.4rem", text: q.pending ? `未採点 ${q.pending}` : "要採点"}) : null));
+      const box = el("div", {class: "card qcard", id: `q-${q.id}`});
+      box.append(el("h3", {}, el("span", {class: "qn", text: `Q${i + 1}`}), el("span", {class: "pt", text: q.prompt}),
+        !screen && q.review ? el("span", {class: "badge " + (q.pending ? "b-pending" : "b-auto"), text: q.pending ? `未採点 ${q.pending}` : "要採点"}) : null));
       if (!screen && q.reviewable) box.append(el("div", {class: "review-ctl"},
         el("span", {class: "toggle" + (q.review ? " on" : ""), text: "要採点", title: "提出された回答に ○／× を付けるまで「採点待ち」として数える",
           onclick: () => setReview([q.id], !q.review)}),
         q.review_changed ? el("span", {class: "muted"}, `管理画面で変更済み（設問データでは${q.review_default ? "要採点" : "対象外"}）`,
           el("button", {class: "sm sub", style: "margin-left:.4rem", text: "既定に戻す", onclick: () => setReview([q.id], null)})) : null));
-      const rate = q.graded && showAns ? `正答率 ${Math.round(100 * q.correct / q.graded)}%（${q.correct}/${q.graded}）` : "";
-      box.append(el("div", {class: "muted", text: `回答 ${q.answered} 人　${rate}`}));
+      box.append(el("div", {class: "qmeta"}, el("span", {}, "回答 ", el("b", {text: `${q.answered}`}), ` / ${d.participants} 人`),
+        q.graded && showAns ? el("span", {}, "正答率 ", el("b", {text: `${Math.round(100 * q.correct / q.graded)}%`}), `（${q.correct} / ${q.graded}）`) : null));
       if (q.dist) box.append(distRows(q.dist.map(o => ({...o, label: o.key === o.label ? o.key : `${o.key}：${o.label}`})), d.participants, showAns));
       if (q.grid) {
         const t = el("table", {class: "grid"}, el("tr", {}, el("th", {}), q.columns.map(c => el("th", {text: c.key}))));
         for (const r of q.grid) t.append(el("tr", {}, el("th", {class: "r", text: r.row}),
-          r.cells.map(c => el("td", {style: showAns && c.is_answer ? "background:#bfe8cf;font-weight:bold" : "", text: c.count || ""}))));
+          r.cells.map(c => el("td", {style: showAns && c.is_answer ? "background:var(--accent-soft);color:var(--accent-ink);font-weight:700" : "", text: c.count || ""}))));
         box.append(t);
       }
-      if (!screen && q.wrong_top && q.wrong_top.length) box.append(el("div", {class: "small"}, el("b", {text: "よくある誤答："}),
+      if (!screen && q.wrong_top && q.wrong_top.length) box.append(el("div", {class: "wrongs"}, el("b", {text: "よくある誤答："}),
         q.wrong_top.map(w => `${w.text}（${w.count}）`).join("、")));
-      else if (q.top && q.top.length && !q.gradable && !screen) box.append(el("div", {class: "small"}, el("b", {text: "多い回答："}),
+      else if (q.top && q.top.length && !q.gradable && !screen) box.append(el("div", {class: "wrongs"}, el("b", {text: "多い回答："}),
         q.top.map(w => `${w.text}（${w.count}）`).join("、")));
       if (showAns && (q.answer_text || q.explanation)) box.append(el("div", {class: "fb"},
         q.answer_text ? el("div", {}, el("b", {text: "答え："}), q.answer_text) : null,
@@ -330,4 +349,15 @@ function initEdit() {
   }));
   $("#diff-btn").addEventListener("click", () => send(true));
   $("#save-btn").addEventListener("click", () => send(false));
+}
+
+// 開催回の画面：上のタブ（#board など）で表示する区画を切り替える。フォーム送信後の #participants なども同じ扱い
+function initPanels(map, def) {
+  const show = () => {
+    const id = map[location.hash.slice(1)] || def;
+    for (const p of new Set(Object.values(map))) document.getElementById(p).hidden = p !== id;
+    document.querySelectorAll("#panel-tabs a").forEach(a => a.classList.toggle("on", a.dataset.panel === id));
+  };
+  window.addEventListener("hashchange", () => { show(); window.scrollTo({top: 0}); });
+  show();
 }

@@ -1,13 +1,27 @@
 {% extends "base.html" %}
-{% block header %}<span class="brand">{{ APP_TITLE }} 管理</span>{% endblock %}
+{% block header %}{% from "_mark.html" import mark %}<span class="brand">{{ mark() }}<span class="pname">{{ APP_TITLE }}</span><span class="scope">管理</span></span>{% endblock %}
 {% block content %}
-<div class="card" style="max-width:420px;margin:3rem auto">
-  <h1>管理者ログイン</h1>
-  {% if no_bootstrap %}<div class="error">管理者が未登録です。環境変数 ADMIN_PASSWORD を設定して起動するか、<code>python -m app.manage add-admin</code> で登録してください。</div>{% endif %}
-  <form method="post" action="/admin/login">
-    <p><label>ユーザ名<br><input type="text" name="username" class="full" autocomplete="username" autofocus required></label></p>
-    <p><label>パスワード<br><input type="password" name="password" class="full" autocomplete="current-password" required></label></p>
-    <button>ログイン</button>
-  </form>
+<div class="auth">
+<div class="auth-card">
+  <div class="f">
+    <h1>講師・管理者ログイン</h1>
+    <p class="lede">進捗ボード、採点、設問データの編集はここから。</p>
+    {% if no_bootstrap %}<div class="error">管理者が未登録です。環境変数 ADMIN_PASSWORD を設定して起動するか、<code>python -m app.manage add-admin</code> で登録してください。</div>{% endif %}
+    <form method="post" action="/admin/login">
+      <label class="field">ユーザ名<input type="text" name="username" autocomplete="username" autofocus required></label>
+      <label class="field">パスワード<input type="password" name="password" autocomplete="current-password" required></label>
+      <button>ログイン</button>
+    </form>
+    <p class="auth-foot"><a href="/">受講者のログインへ</a></p>
+  </div>
+  <div class="aside">
+    <h2>研修当日の使い方</h2>
+    <ol>
+      <li><div><b>開催回を開く</b><span>受講者×演習の進捗ボードが 5 秒ごとに更新されます。</span></div></li>
+      <li><div><b>採点待ちを片付ける</b><span>青いセルが、講師の ○／× を待っている記述です。</span></div></li>
+      <li><div><b>解答を公開する</b><span>演習の詳細で、受付の締切・ヒント・解答の公開を切り替えます。</span></div></li>
+    </ol>
+  </div>
+</div>
 </div>
 {% endblock %}

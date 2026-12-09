@@ -1,33 +1,42 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>開催回</h1>
+<div class="title-row">
+  <div class="tt"><h1>開催回</h1>
+    <p class="lede">{% set open_n = events|selectattr('status', 'equalto', 'open')|list|length %}受付中 <b>{{ open_n }}</b>・全 {{ events|length }} 回。開催回を開くと、受講者×演習の進捗ボードが表示されます。</p></div>
+  <div class="acts"><a class="btn" href="#new">開催回を作る</a></div>
+</div>
 {% if errors %}<div class="error">設問データの読み込みエラーがあります。<a href="/admin/content">設問データ</a>を確認してください。</div>{% endif %}
-<table class="list card">
-  <tr><th>名前</th><th>講座</th><th>受講者</th><th>状態</th><th>保存期限</th><th>作成</th></tr>
+<table class="list card resp" style="margin-bottom:24px">
+  <tr><th>開催回</th><th>講座</th><th class="r">受講者</th><th>状態</th><th>保存期限</th><th class="r">作成</th></tr>
   {% for e in events %}
   <tr>
-    <td><a href="/admin/events/{{ e.id }}">{{ e.name }}</a></td>
+    <td><a href="/admin/events/{{ e.id }}" style="font-weight:600">{{ e.name }}</a></td>
     <td class="small">{% for c in e.courses %}{{ titles.get(c, c) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
-    <td>{{ e.n }}</td>
-    <td>{% if e.status == 'open' %}<span class="badge b-correct">受付中</span>{% else %}<span class="badge b-closed">終了</span>{% endif %}</td>
-    <td>{{ e.retention_until or '' }}{% if e.retention_until and e.retention_until < today %} <span class="badge b-wrong">期限切れ・削除してください</span>{% endif %}</td>
-    <td class="small">{{ fmt_time(e.created_at) }}</td>
+    <td class="r">{{ e.n }}</td>
+    <td>{% if e.status == 'open' %}<span class="badge b-correct">受付中</span>{% else %}<span class="badge b-none">終了</span>{% endif %}</td>
+    <td class="small">{{ e.retention_until or '—' }}{% if e.retention_until and e.retention_until < today %} <span class="badge b-wrong">期限切れ・削除してください</span>{% endif %}</td>
+    <td class="r small nowrap">{{ fmt_time(e.created_at) }}</td>
   </tr>
   {% else %}<tr><td colspan="6" class="muted">まだありません。下のフォームで作成してください。</td></tr>{% endfor %}
 </table>
 
-<h2>開催回を作る</h2>
-<form class="card" method="post" action="/admin/events">
-  <p><label>名前（例：2026-12-15 OSINT基礎 〇〇社向け）<br><input type="text" name="name" class="full" required></label></p>
-  <p>講座（複数選ぶと、受講者の画面で切り替えられます）<br>
-    {% for c in courses %}<label class="inline"><input type="checkbox" name="courses" value="{{ c.id }}">{{ c.title }} <span class="muted">（{{ c.id }} 版 {{ c.version }}）</span></label><br>{% endfor %}
-  </p>
-  <p>
-    <label class="inline"><input type="checkbox" name="default_visible" value="1" checked>最初から全演習を表示する（外すと、講師が演習ごとに公開）</label><br>
-    <label class="inline"><input type="checkbox" name="instant_feedback" value="1">提出した直後に正誤と解説を表示する（外すと、講師が解答を公開するまで非表示）</label><br>
-    <label class="inline"><input type="checkbox" name="allow_self_register" value="1">登録していないユーザIDでも参加できる</label>
-  </p>
-  <p><label>回答データの保存期限（任意）<br><input type="date" name="retention_until"></label></p>
-  <button>作成</button>
+<form class="card new-ev" method="post" action="/admin/events" id="new">
+  <h2>開催回を作る</h2>
+  <div>
+  <label class="field">名前<input type="text" name="name" required placeholder="例：2026-12-15 OSINT基礎 〇〇社向け"></label>
+  <div class="field">講座<span class="hint-t">複数選ぶと、受講者の画面で切り替えられます。</span>
+    <div class="checks" style="margin-top:8px">{% for c in courses %}<label><input type="checkbox" name="courses" value="{{ c.id }}"><span>{{ c.title }} <span class="muted">版 {{ c.version }}</span></span></label>{% endfor %}</div>
+  </div>
+  </div>
+  <div>
+  <div class="field">受講者の画面</div>
+  <div class="checks">
+    <label><input type="checkbox" name="default_visible" value="1" checked><span>最初から全演習を表示する<span class="hint-t">外すと、講師が演習ごとに公開します。</span></span></label>
+    <label><input type="checkbox" name="instant_feedback" value="1"><span>提出した直後に正誤と解説を表示する<span class="hint-t">外すと、講師が解答を公開するまで表示しません。</span></span></label>
+    <label><input type="checkbox" name="allow_self_register" value="1">登録していないユーザIDでも参加できる</label>
+  </div>
+  <label class="field">回答データの保存期限（任意）<input type="date" name="retention_until" style="width:auto"></label>
+  </div>
+  <div class="foot"><button>作成</button></div>
 </form>
 {% endblock %}

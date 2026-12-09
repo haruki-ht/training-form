@@ -1,52 +1,55 @@
 {% extends "base.html" %}
 {% block title %}{{ c.title }} 解答一覧{% endblock %}
 {% block content %}
-<p class="noprint muted"><a href="/admin/content">← 設問データ</a></p>
-<h1>{{ c.title }} {{ '講座前に確認が必要な値' if only_volatile else '解答一覧' }}（版 {{ c.version }}）</h1>
-<p class="ctrl noprint">
-  {% if only_volatile %}<a class="btn sub sm" href="/admin/content/{{ c.id }}">全演習を表示</a>
-  {% else %}<a class="btn sub sm" href="/admin/content/{{ c.id }}?volatile=1">講座前に確認が必要なものだけ</a>{% endif %}
-  <a class="btn sub sm" href="/admin/content/{{ c.id }}/key.md{{ '?volatile=1' if only_volatile }}">Markdown で保存</a>
-  <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML をダウンロード</a>
-  <button class="sub sm" onclick="print()">印刷・PDF</button>
-</p>
+<div class="crumb noprint" id="top"><a href="/admin/content">← 設問データ</a></div>
+<div class="title-row">
+  <div class="tt"><h1>{{ c.title }}：{{ '講座前に確認が必要な値' if only_volatile else '解答一覧' }}</h1>
+    <p class="lede">版 {{ c.version }}・{{ c.exercises|length }} 演習。各演習の「編集」から正解・別解・正規表現・解説を画面で直せます。</p></div>
+  <div class="acts noprint">
+    {% if only_volatile %}<a class="btn sub sm" href="/admin/content/{{ c.id }}">全演習を表示</a>
+    {% else %}<a class="btn sub sm" href="/admin/content/{{ c.id }}?volatile=1">講座前に確認が必要なものだけ</a>{% endif %}
+    <a class="btn sub sm" href="/admin/content/{{ c.id }}/key.md{{ '?volatile=1' if only_volatile }}">Markdown</a>
+    <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML</a>
+    <button class="sub sm" onclick="print()">印刷・PDF</button>
+  </div>
+</div>
 {% set vq = '&volatile=1' if only_volatile else '' %}
 <nav class="tabs linktabs noprint">
   <a class="{{ 'on' if not sel_kind }}" href="?kind={{ vq }}">すべて</a>
   {% for k in c.kinds %}{% set n = c.exercises|selectattr('kind', 'equalto', k.id)|list|length %}{% if n %}
-  <a class="{{ 'on' if sel_kind == k.id }}" href="?kind={{ k.id }}{{ vq }}">{{ k.label }}（{{ n }}）</a>{% endif %}{% endfor %}
+  <a class="{{ 'on' if sel_kind == k.id }}" href="?kind={{ k.id }}{{ vq }}">{{ k.label }}<span class="count">{{ n }}</span></a>{% endif %}{% endfor %}
 </nav>
 <section class="card toc noprint">
-  <b>目次</b> <span class="muted small">（タイトルで移動、「編集」で編集画面へ）</span>
+  <div class="panel-h"><h2>目次</h2><span class="muted">タイトルで移動、「編集」で編集画面へ</span></div>
   {% for k in c.kinds if not sel_kind or k.id == sel_kind %}
   {% set exs = c.exercises|selectattr('kind', 'equalto', k.id)|list %}
   {% if only_volatile %}{% set exs = exs|selectattr('volatile')|list %}{% endif %}
-  {% if exs %}<div class="toc-k"><span class="toc-l">{{ k.label }}</span>
-    {% for e in exs %}<span class="toc-e"><a href="#ex-{{ e.id }}">{{ e.title }}</a> <a class="small" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a></span>{% endfor %}</div>{% endif %}
+  {% if exs %}<div class="toc-k"><span class="toc-l">{{ k.label }}</span><span class="toc-es">
+    {% for e in exs %}<span class="toc-e"><a href="#ex-{{ e.id }}">{{ e.title }}</a><a class="ed" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a></span>{% endfor %}</span></div>{% endif %}
   {% endfor %}
 </section>
 {% for k in c.kinds if not sel_kind or k.id == sel_kind %}
 {% set exs = c.exercises|selectattr('kind', 'equalto', k.id)|list %}
 {% if only_volatile %}{% set exs = exs|selectattr('volatile')|list %}{% endif %}
 {% if exs %}
-<h2>{{ k.label }}</h2>
+<div class="kind-h"><h2>{{ k.label }}</h2><span class="muted">{{ exs|length }} 演習</span></div>
 {% for e in exs %}
 <div class="key-ex card" id="ex-{{ e.id }}">
-  <div class="ex-head"><h3 style="margin:0;flex:1">{{ e.title }}</h3>
-    <span class="muted small">{{ e.id }}　章 {{ e.chapter }}　目安 {{ e.minutes }} 分　{{ MODES[e.mode] }}</span>
-    <a class="noprint small" href="/admin/content/{{ c.id }}/preview/{{ e.id }}">プレビュー</a>
-    <a class="noprint btn sub sm" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a>
-    <a class="noprint small" href="#top">↑ 上へ</a></div>
+  <div class="ex-head"><h3>{{ e.title }}</h3>
+    <span class="ex-meta"><span>{{ e.id }}・章 {{ e.chapter }}・目安 {{ e.minutes }} 分・{{ MODES[e.mode] }}</span>
+    <a class="noprint" href="/admin/content/{{ c.id }}/preview/{{ e.id }}">プレビュー</a>
+    <a class="noprint" href="#top">上へ</a>
+    <a class="noprint btn sub sm" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a></span></div>
   {% if e.context %}<pre class="ctx">{{ e.context }}</pre>{% endif %}
   {% if e.note %}<p class="muted small">講師メモ：{{ e.note }}</p>{% endif %}
   {% for h in e.hints %}{% if not only_volatile or h.volatile %}<div class="hint"><b>{{ h.title }}</b>{% if h.volatile %} <span class="badge b-vol">講座前に確認</span>{% endif %}<pre>{{ h.body }}</pre></div>{% endif %}{% endfor %}
-  <table class="list">
+  <table class="list qa">
   {% for q in e.questions %}{% if not only_volatile or q.volatile %}
-    <tr><th style="width:35%">Q{{ loop.index }} {{ q.prompt }}
+    <tr><th><span class="badge b-auto" style="margin-right:6px">Q{{ loop.index }}</span>{{ q.prompt }}
       {% if q.volatile %}<span class="badge b-vol">講座前に確認</span>{% endif %}
-      {% if q.gradable %}<span class="badge b-submitted">自動採点</span>{% endif %}
+      {% if q.gradable %}<span class="badge b-correct">自動採点</span>{% endif %}
       {% if q.options %}<div class="muted small">{% for o in q.options %}{{ o.key }}{% if o.key != o.label %}：{{ o.label }}{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>{% endif %}</th>
-      <td><div style="white-space:pre-wrap"><b>{{ q.key().answer_text }}</b></div>
+      <td><div class="ans">{{ q.key().answer_text or '—' }}</div>
         {% if q.pattern %}<div class="small">正規表現：{% for x in q.pattern %}<code class="rx">{{ x }}</code>{% if not loop.last %}　{% endif %}{% endfor %}</div>{% endif %}
         {% if q.explanation %}<div class="muted small" style="white-space:pre-wrap">{{ q.explanation }}</div>{% endif %}</td></tr>
   {% endif %}{% endfor %}

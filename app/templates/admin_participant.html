@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block title %}{{ p.user_id }} - {{ ev.name }}{% endblock %}
 {% block content %}
-<p class="muted"><a href="/admin/events/{{ ev.id }}">← {{ ev.name }}</a></p>
-<h1>{{ p.user_id }} {% if p.label %}<span class="muted">{{ p.label }}</span>{% endif %}</h1>
-<p class="ctrl"><a class="btn sub sm" href="/admin/events/{{ ev.id }}/participants/{{ p.id }}/download">解答 HTML をダウンロード（受講者と同じもの）</a>
-  <span class="muted">最終アクセス {{ fmt_time(p.last_seen_at) }}</span></p>
+<div class="crumb"><a href="/admin/events/{{ ev.id }}#participants">← {{ ev.name }}</a></div>
+<div class="title-row">
+  <div class="tt"><h1>{{ p.user_id }}{% if p.label %} <span class="muted" style="font-size:16px;font-weight:500">{{ p.label }}</span>{% endif %}</h1>
+    <p class="lede">最終アクセス {{ fmt_time(p.last_seen_at) if p.last_seen_at else '—' }}・回答のある演習 {{ blocks|rejectattr('res.status', 'equalto', 'none')|list|length }}</p></div>
+  <div class="acts"><a class="btn sub" href="/admin/events/{{ ev.id }}/participants/{{ p.id }}/download">解答 HTML をダウンロード</a></div>
+</div>
 {% for b in blocks if b.res.status != 'none' %}
 <section class="card">
-  <div class="ex-head"><h2 style="margin:0">{{ b.ex.title }}</h2><span class="badge">{{ b.course.title }}</span>
+  <div class="ex-head" style="margin-bottom:4px"><h2 style="margin:0;font-size:16px;flex:1 1 auto">{{ b.ex.title }}</h2><span class="badge">{{ b.course.title }}</span>
     <span class="badge b-{{ b.res.status }}">{{ b.res.label }}{% if b.res.pending %} {{ b.res.pending }} 件{% elif b.res.total %} {{ b.res.score }}/{{ b.res.total }}{% endif %}</span>
     {% if b.sub and b.sub.status == 'submitted' %}
     <form method="post" action="/admin/events/{{ ev.id }}/participants/{{ p.id }}/reopen" onsubmit="return confirm('提出を差し戻して、受講者が修正できるようにします。よろしいですか？')">
@@ -15,23 +17,23 @@
       <button class="sub sm">差し戻す</button></form>{% endif %}
   </div>
   {% if b.sub %}<p class="muted small">提出 {{ fmt_time(b.sub.submitted_at) }}（{{ b.sub.submit_count }} 回）　版 {{ b.sub.content_version }}</p>{% endif %}
-  <table class="list">
+  <table class="list qa">
     {% for r in b.rows %}
     {% set open = r.q.reviewable and r.manual is none and r.text and b.sub and b.sub.status == 'submitted' %}
     {% set pend = open and r.review %}
-    <tr{% if pend %} class="pend"{% endif %}><th style="width:35%">{{ r.q.prompt }}{% if r.review %} <span class="badge b-pending">{{ '未採点' if pend else '要採点' }}</span>{% elif open %} <span class="small" style="color:#5b21b6">✎ 未確認</span>{% endif %}</th>
-      <td style="white-space:pre-wrap;word-break:break-all">{{ r.text or '（未回答）' }}</td>
-      <td style="width:9rem;white-space:nowrap">
-        {% if r.mark is not none %}<b style="color:{{ '#197a4b' if r.mark else '#c0151b' }}">{{ '○' if r.mark else '×' }}</b>{% endif %}
+    <tr{% if pend %} class="pend"{% endif %}><th>{{ r.q.prompt }}{% if r.review %} <span class="badge {{ 'b-pending' if pend else 'b-auto' }}">{{ '未採点' if pend else '要採点' }}</span>{% elif open %} <span class="badge b-auto"><span class="dot" style="margin-right:5px"></span>未確認</span>{% endif %}</th>
+      <td style="white-space:pre-wrap;word-break:break-all">{{ r.text or '—' }}</td>
+      <td style="width:12rem"><div class="marks">
+        {% if r.mark is not none %}<b class="mk {{ 'ok' if r.mark else 'ng' }}">{{ '○' if r.mark else '×' }}</b>{% endif %}
         {% if r.manual is not none %}<span class="muted small">手動</span>{% endif %}
         <button class="sm sub" onclick="mark({{ p.id }}, '{{ b.course.id }}', '{{ b.ex.id }}', '{{ r.q.id }}', 1)">○</button>
         <button class="sm sub" onclick="mark({{ p.id }}, '{{ b.course.id }}', '{{ b.ex.id }}', '{{ r.q.id }}', 0)">×</button>
         {% if r.manual is not none %}<button class="sm sub" title="自動採点に戻す" onclick="mark({{ p.id }}, '{{ b.course.id }}', '{{ b.ex.id }}', '{{ r.q.id }}', null)">戻す</button>{% endif %}
-      </td></tr>
+      </div></td></tr>
     {% endfor %}
   </table>
 </section>
-{% else %}<p class="muted">まだ回答がありません。</p>{% endfor %}
+{% else %}<div class="card muted">まだ回答がありません。</div>{% endfor %}
 {% endblock %}
 {% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script>
 <script>async function mark(pid, course, ex, q, v) {

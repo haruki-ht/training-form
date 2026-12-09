@@ -1,19 +1,32 @@
 {% extends "base.html" %}
-{% block header %}<span class="brand">{{ APP_TITLE }}</span>{% endblock %}
+{% block header %}{% from "_mark.html" import mark %}<span class="brand">{{ mark() }}{{ APP_TITLE }}</span>{% endblock %}
 {% block content %}
-<div class="card" style="max-width:460px;margin:3rem auto">
-  <h1>ログイン</h1>
-  <form method="post" action="/login">
-    <p><label>ユーザID<br><input type="text" name="user_id" value="{{ user_id }}" class="full" autofocus
-      autocomplete="username" autocapitalize="off" spellcheck="false" required></label></p>
-    {% if events %}
-    <p>参加する研修<br>
-      {% for e in events %}<label class="opt"><input type="radio" name="event_id" value="{{ e.id }}" required>{{ e.name }}</label>{% endfor %}
-    </p>
-    {% endif %}
-    <button>ログイン</button>
-  </form>
-  <p class="muted">講師から伝えられたユーザIDを入力してください。氏名は入力しません。</p>
+<div class="auth">
+<div class="auth-card">
+  <div class="f">
+    <h1>研修にログイン</h1>
+    <p class="lede">講師から伝えられたユーザIDを入力してください。氏名は入力しません。</p>
+    <form method="post" action="/login">
+      <label class="field">ユーザID<input type="text" name="user_id" value="{{ user_id }}" autofocus placeholder="例：osint01"
+        autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      {% if events %}
+      <div class="field">参加する研修
+        <div class="events">{% for e in events %}<label class="opt"><input type="radio" name="event_id" value="{{ e.id }}" required>{{ e.name }}</label>{% endfor %}</div>
+      </div>
+      {% endif %}
+      <button>ログイン</button>
+    </form>
+    <p class="auth-foot"><a href="/admin/login">講師・管理者の方はこちら</a></p>
+  </div>
+  <div class="aside">
+    <h2>解答の流れ</h2>
+    <ol>
+      <li><div><b>演習を選ぶ</b><span>左の一覧に、講師が公開した演習が並びます。</span></div></li>
+      <li><div><b>解答を書く</b><span>入力は自動で保存されます。ページを読み直しても消えません。</span></div></li>
+      <li><div><b>提出する</b><span>提出後も、受付中なら「修正する」で直せます。</span></div></li>
+    </ol>
+    <p class="mini">IP アドレス・URL は誤ってアクセスしないよう「[.]」「hxxp」で表記しています。</p>
+  </div>
 </div>
-<p class="muted" style="text-align:center"><a href="/admin/login">講師・管理者の方</a></p>
+</div>
 {% endblock %}

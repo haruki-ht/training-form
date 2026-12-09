@@ -1,29 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>設問データ</h1>
-<p class="muted">設問は <code>{{ content_dir }}</code> の YAML（1ファイル＝1講座）が唯一の元データです。
-  ファイルを変更したら「読み直す」を押してください（再起動は不要）。書き方は docs/CONTENT_GUIDE.md。
-  正解・解説などは「解答一覧」の各演習の「編集」から画面で直せます（YAML に書き込みます）。
-  <b>画面で直したら「YAML」でダウンロードし、GitHub の content/ に反映してください</b>（反映するまで、配置し直してもサーバの内容が残ります）。</p>
-<form method="post" action="/admin/content/reload"><button>読み直す</button></form>
-{% for name, err in errors.items() %}<div class="error" style="margin-top:1rem"><b>{{ name }}</b>：{{ err }}<br><span class="small">（このファイルは前回読み込めた内容のまま動いています）</span></div>{% endfor %}
-<table class="list card" style="margin-top:1rem">
-  <tr><th>講座</th><th>演習</th><th>設問</th><th>講座前に確認</th><th></th></tr>
+<div class="title-row">
+  <div class="tt"><h1>設問データ</h1>
+    <p class="lede">元データは <code>{{ content_dir }}</code> の YAML（1 ファイル＝1 講座）。ファイルを変えたら「読み直す」を押してください（再起動は不要）。</p></div>
+  <div class="acts"><form method="post" action="/admin/content/reload" style="margin:0"><button class="sub">読み直す</button></form></div>
+</div>
+<p class="src-note">画面で正解・解説を直したら「YAML」でダウンロードし、GitHub の content/ に反映してください。反映するまで、配置し直してもサーバの内容が残ります。書き方は docs/CONTENT_GUIDE.md。</p>
+{% for name, err in errors.items() %}<div class="error"><b>{{ name }}</b>：{{ err }}<br><span class="small">このファイルは前回読み込めた内容のまま動いています。</span></div>{% endfor %}
+<div class="card" style="padding:0">
   {% for c in courses %}
   {% set ns = namespace(q=0, g=0, v=0) %}
   {% for e in c.exercises %}{% set ns.q = ns.q + e.questions|length %}{% set ns.v = ns.v + (1 if e.volatile else 0) %}{% for q in e.questions %}{% set ns.g = ns.g + (1 if q.gradable else 0) %}{% endfor %}{% endfor %}
-  <tr>
-    <td style="min-width:20rem"><b>{{ c.title }}</b>
-      <div class="muted small">{{ c.description }}</div>
-      <div class="muted small">ID：{{ c.id }}　版：{{ c.version }}　ファイル：{{ c.source }}</div>
-      {% if edits.get(c.source) %}<div class="small" style="color:#5b21b6">画面で編集：{{ fmt_time(edits[c.source].ts) }}（{{ edits[c.source].actor }}）</div>{% endif %}
-      {% for w in c.warnings %}<div class="small" style="color:var(--warn)">警告：{{ w }}</div>{% endfor %}</td>
-    <td class="small nowrap">{% for k in c.kinds %}{{ k.label }} {{ c.exercises|selectattr('kind', 'equalto', k.id)|list|length }}<br>{% endfor %}<b>計 {{ c.exercises|length }}</b></td>
-    <td class="small nowrap">{{ ns.q }} 問<br><span class="muted">うち自動採点 {{ ns.g }}</span></td>
-    <td class="small nowrap">{% if ns.v %}<a href="/admin/content/{{ c.id }}?volatile=1">{{ ns.v }} 演習</a>{% else %}なし{% endif %}</td>
-    <td class="nowrap"><a class="btn sub sm" href="/admin/content/{{ c.id }}">解答一覧・編集</a>
-      <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML</a></td>
-  </tr>
+  <div class="course-row">
+    <div>
+      <h2><a href="/admin/content/{{ c.id }}" style="color:var(--ink)">{{ c.title }}</a></h2>
+      <div class="muted">{{ c.description }}</div>
+      <div class="muted small" style="margin-top:4px">{% for k in c.kinds %}{{ k.label }} {{ c.exercises|selectattr('kind', 'equalto', k.id)|list|length }}{% if not loop.last %}・{% endif %}{% endfor %}　｜　ID {{ c.id }}・版 {{ c.version }}・{{ c.source }}</div>
+      {% if edits.get(c.source) %}<div class="ed"><span class="dot"></span> 画面で編集：{{ fmt_time(edits[c.source].ts) }}（{{ edits[c.source].actor }}）</div>{% endif %}
+      {% for w in c.warnings %}<div class="w">警告：{{ w }}</div>{% endfor %}
+    </div>
+    <div class="fig"><b>{{ c.exercises|length }}</b>演習</div>
+    <div class="fig"><b>{{ ns.g }} <small style="font-size:13px;color:var(--sub);font-weight:500">/ {{ ns.q }}</small></b>問を自動採点
+      <div class="tr"><i style="width:{{ (100 * ns.g / ns.q)|round|int if ns.q else 0 }}%"></i></div></div>
+    <div class="fig"><b>{% if ns.v %}<a href="/admin/content/{{ c.id }}?volatile=1">{{ ns.v }}</a>{% else %}0{% endif %}</b>講座前に確認</div>
+    <div class="acts" style="grid-column:1/-1"><a class="btn sub sm" href="/admin/content/{{ c.id }}">解答一覧・編集</a>
+      <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML をダウンロード</a></div>
+  </div>
   {% endfor %}
-</table>
+</div>
 {% endblock %}
