@@ -41,15 +41,16 @@ padding:.45rem .9rem;margin-bottom:-2px}
 .tabs button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
 .tabs .count{font-size:.75rem;color:var(--sub);margin-left:.2rem}
 /* 受講者 */
-.p-layout{display:grid;grid-template-columns:300px 1fr;gap:1rem;align-items:start}
+.p-layout{display:grid;grid-template-columns:400px 1fr;gap:1rem;align-items:start}
 .p-layout aside{position:sticky;top:3.6rem;max-height:calc(100vh - 4.5rem);overflow:auto}
 .kind-tabs{border-bottom-width:1px}.kind-tabs button{padding:.35rem .9rem}
+@media(max-width:1100px){.p-layout{grid-template-columns:320px 1fr}}
 @media(max-width:860px){.p-layout{grid-template-columns:1fr}.p-layout aside{position:static;max-height:none}}
 .exlist{list-style:none;margin:0;padding:0}.exlist li{border-bottom:1px solid var(--line)}
 .exlist button{all:unset;display:flex;gap:.5rem;justify-content:space-between;align-items:center;width:100%;
 padding:.55rem .6rem;cursor:pointer;box-sizing:border-box;font-size:.92rem}
 .exlist button:hover{background:var(--bg)}.exlist button.on{background:var(--blue-l);font-weight:700}
-.exlist .t{flex:1}
+.exlist .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctx{white-space:pre-wrap;background:#f2f3f6;border-radius:6px;padding:.7rem .9rem;font-size:.93rem;
 word-break:break-all;font-family:inherit}
 .hint{border-left:4px solid var(--warn);background:var(--warn-l);padding:.5rem .8rem;margin:.6rem 0;border-radius:0 6px 6px 0}

@@ -63,7 +63,7 @@
     for (const e of exs) {
       const label = e.score !== null && e.total ? `${e.label} ${e.score}/${e.total}` : e.label;
       list.append(el("li", {}, el("button", {class: e.id === S.ex ? "on" : "", onclick: () => openExercise(e.id)},
-        el("span", {class: "t", text: e.title}),
+        el("span", {class: "t", text: e.title, title: e.title}),
         !e.accepting ? el("span", {class: "badge b-closed", text: "締切"}) : null,
         e.hints ? el("span", {class: "badge b-partial", text: "ヒント"}) : null,
         badge(e.status, label))));
