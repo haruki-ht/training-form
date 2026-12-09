@@ -244,8 +244,10 @@ function initExercise(eventId, course, exId, minutes, screen) {
           el("a", {href: `/admin/events/${eventId}/participants/${t.participant_id}`, text: t.user_id}),
           el("div", {text: t.text}),
           el("span", {class: "ctrl"}, pend ? el("b", {class: "pm", text: "未採点"}) : open ? el("span", {class: "pm small", text: "未確認"}) : !t.submitted ? el("span", {class: "muted small", text: "未提出"}) : null,
-            el("button", {class: "sm " + (t.manual === 1 ? "" : "sub"), text: "○", title: "正解にする", onclick: () => manual(t.participant_id, q.id, t.manual === 1 ? null : 1)}),
-            el("button", {class: "sm " + (t.manual === 0 ? "danger" : "sub"), text: "×", title: "不正解にする", onclick: () => manual(t.participant_id, q.id, t.manual === 0 ? null : 0)}))));
+            // もう一度押しても取り消さない（取り消しは「取消」で明示的に）
+            el("button", {class: "sm " + (t.manual === 1 ? "" : "sub"), text: "○", title: "正解にする", onclick: () => t.manual !== 1 && manual(t.participant_id, q.id, 1)}),
+            el("button", {class: "sm " + (t.manual === 0 ? "danger" : "sub"), text: "×", title: "不正解にする", onclick: () => t.manual !== 0 && manual(t.participant_id, q.id, 0)}),
+            t.manual !== null ? el("button", {class: "sm sub", text: "取消", title: "○／× を取り消す（自動採点・未確認に戻す）", onclick: () => manual(t.participant_id, q.id, null)}) : null)));
         }
         box.append(det);
       }
