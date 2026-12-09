@@ -93,7 +93,7 @@ function initBoard(eventId, course, kind) {
         g.cols.forEach((c, i) => {
           const x = r.cells[c.id];
           const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}問` :
-            x.status === "pending" ? `未採点 ${x.pending}` : x.total ? `${x.score}/${x.total}` : "済";
+            x.status === "pending" ? `未採点 ${x.pending}` : x.total ? `${x.score}/${x.total}` : "提出";
           const k = `${r.id}/${c.id}`, fl = S.flash.get(k);
           const td = el("td", {class: `c s-${x.status}${i === 0 ? " gs" : ""}${fl ? " flash" : ""}`,
             title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.pending ? `\n未採点 ${x.pending} 件（クリックで採点画面へ）` : ""}${x.resubmitted ? "\n再提出あり" : ""}`,
