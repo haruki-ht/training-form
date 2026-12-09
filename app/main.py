@@ -549,6 +549,13 @@ def a_board(request: Request, eid: int, course: str, kind: str | None = None):
     return svc.board(ev, c, kind or None)
 
 
+@app.get("/api/a/events/{eid}/activity")
+def a_activity(request: Request, eid: int):
+    """進捗ボードの下の欄：採点キュー・手が止まっている受講者・最近の動き。"""
+    need_admin(request)
+    return svc.activity(get_event(eid))
+
+
 @app.get("/api/a/events/{eid}/ex/{course}/{ex_id}")
 def a_ex_stats(request: Request, eid: int, course: str, ex_id: str):
     need_admin(request)

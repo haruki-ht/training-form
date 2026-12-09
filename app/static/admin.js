@@ -131,8 +131,45 @@ function initBoard(eventId, course, kind) {
     t.replaceChildren(el("thead", {}, rows[0], rows[1]), el("tbody", {}, ...rows.slice(2)));
   }
 
-  load();
-  setInterval(load, 5000);
+  // ボードの下の3つの欄（採点キュー・手が止まっている受講者・最近の動き）。全講座が対象
+  const ago = m => m === null || m === undefined ? "—" : m < 1 ? "たった今" : m < 60 ? `${m} 分前` : `${Math.floor(m / 60)} 時間 ${m % 60} 分前`;
+  const hm = t => t ? new Date(t).toLocaleTimeString("ja-JP", {hour: "2-digit", minute: "2-digit"}) : "—";
+  const who = x => [el("b", {text: x.user_id}), x.label ? el("span", {class: "muted", text: ` ${x.label}`}) : null];
+  const pHref = x => `/admin/events/${eventId}/participants/${x.participant_id}`;
+  function fill(ol, items, row, empty, total) {
+    ol.replaceChildren(...(items.length ? items.map(x => el("li", {}, row(x))) : [el("li", {class: "empty", text: empty})]));
+    if (total > items.length) ol.append(el("li", {class: "more", text: `ほか ${total - items.length} 件`}));
+  }
+  async function loadActivity() {
+    let d;
+    try { d = await api("GET", `/api/a/events/${eventId}/activity`); } catch (e) { return; }
+    const multi = new Set([...d.queue, ...d.feed].map(x => x.course)).size > 1;
+    const exName = x => multi ? `${x.title}（${x.course_title}）` : x.title;
+    $("#q-total").replaceChildren(el("b", {text: String(d.queue_total)}), " 件");
+    fill($("#act-queue"), d.queue, x => el("a", {href: `/admin/events/${eventId}/ex/${encodeURIComponent(x.course)}/${encodeURIComponent(x.exercise_id)}?p=${x.participant_id}#q-${encodeURIComponent(x.question_id)}`,
+      title: `${x.user_id}：${x.title} Q${x.qno}\n${x.prompt}`},
+      el("span", {class: "l1"}, ...who(x), ` ・ ${exName(x)} Q${x.qno}`),
+      el("span", {class: "t", text: ago(x.minutes)}),
+      el("span", {class: "l2", text: x.prompt})), "採点待ちはありません。", d.queue_total);
+    $("#s-total").replaceChildren(el("b", {text: String(d.stuck_total)}), " 人");
+    $("#s-sub").textContent = `入力中のまま ${d.idle_min} 分以上保存がない人、${d.away_min} 分以上画面を開いていない人。`;
+    const R = {idle: ["idle", "入力が止まっている"], away: ["", "画面を閉じている"], never: ["", "未ログイン"]};
+    fill($("#act-stuck"), d.stuck, x => el("a", {href: pHref(x)},
+      el("span", {class: "l1"}, el("span", {class: "tag " + R[x.reason][0], text: R[x.reason][1]}), ...who(x)),
+      el("span", {class: "t" + (x.reason === "idle" ? " warn" : ""), text: x.reason === "never" ? "—" : x.reason === "idle" ? `${x.minutes} 分` : ago(x.minutes)}),
+      el("span", {class: "l2", text: x.reason === "never" ? "まだログインしていません" :
+        x.reason === "idle" ? `${exName(x.draft)} を入力中・最後の保存 ${hm(x.draft.updated_at)}` :
+        `最後のアクセス ${ago(x.minutes)}${x.draft ? `・${exName(x.draft)} を入力中` : ""}`})),
+      "いま、手が止まっている受講者はいません。", d.stuck_total);
+    const F = {submit: ["sub", "提出"], resubmit: ["re", "再提出"], reopen: ["", "修正中"]};
+    fill($("#act-feed"), d.feed, x => el("a", {href: pHref(x)},
+      el("span", {class: "l1"}, el("span", {class: "tag " + F[x.kind][0], text: x.kind === "resubmit" ? `再提出 ${x.count} 回目` : F[x.kind][1]}), ...who(x)),
+      el("span", {class: "t", text: ago(x.minutes)}),
+      el("span", {class: "l2", text: `${exName(x)}・${hm(x.at)}`})), "まだ提出はありません。", 0);
+  }
+
+  load(); loadActivity();
+  setInterval(() => { load(); loadActivity(); }, 5000);
 }
 
 function initExercise(eventId, course, exId, minutes, screen) {
@@ -205,6 +242,7 @@ function initExercise(eventId, course, exId, minutes, screen) {
   }
 
   const openDetails = new Set(), autoOpened = new Set();
+  let focus = null;
   let first = true;
   async function load() {
     let d;
@@ -221,7 +259,9 @@ function initExercise(eventId, course, exId, minutes, screen) {
     }
     document.querySelectorAll("details.texts").forEach(x => x.open ? openDetails.add(x.dataset.q) : openDetails.delete(x.dataset.q));
     // 進捗ボードの「採点待ち」・青い点のセルから来たときは、最初の未採点（なければ未確認）の設問の回答を開いて移動する
-    const target = first && location.hash === "#pending" ? (d.questions.find(x => x.pending) || d.questions.find(x => x.unchecked)) : null;
+    const target = !first ? null : location.hash === "#pending" ? (d.questions.find(x => x.pending) || d.questions.find(x => x.unchecked))
+      : d.questions.find(x => location.hash === `#q-${encodeURIComponent(x.id)}`) || null;
+    const focusPid = first ? +(new URLSearchParams(location.search).get("p") || 0) : 0;
     if (target) openDetails.add(target.id);
     const showAns = !screen || state.revealed;  // 投影画面では公開前に正解を映さない
     const out = [];
@@ -259,7 +299,7 @@ function initExercise(eventId, course, exId, minutes, screen) {
         for (const t of q.texts) {
           const open = q.reviewable && t.submitted && t.manual === null, pend = open && q.review;
           if (onlyPending && !open) continue;
-          det.append(el("div", {class: "t" + (pend ? " pend" : "")},
+          det.append(el("div", {class: "t" + (pend ? " pend" : ""), "data-pid": t.participant_id},
           el("a", {href: `/admin/events/${eventId}/participants/${t.participant_id}`, text: t.user_id}),
           el("div", {text: t.text}),
           el("span", {class: "ctrl"}, pend ? el("b", {class: "pm", text: "未採点"}) : open ? el("span", {class: "pm small", text: "未確認"}) : !t.submitted ? el("span", {class: "muted small", text: "未提出"}) : null,
@@ -274,7 +314,12 @@ function initExercise(eventId, course, exId, minutes, screen) {
     });
     $("#stats").replaceChildren(...out);
     // 進捗ボードの「採点待ち」セルから来たときは、最初の未採点の設問まで移動する
-    if (target) document.getElementById(`q-${target.id}`).scrollIntoView({block: "start"});
+    // 採点キューから来た回答は、5 秒ごとに描き直しても枠を付けたままにする（移動は最初の1回だけ）
+    if (target && focusPid) focus = {q: target.id, pid: focusPid};
+    const fr = focus ? document.querySelector(`#q-${CSS.escape(focus.q)} .texts .t[data-pid="${focus.pid}"]`) : null;
+    if (fr) fr.classList.add("focus");
+    if (fr && first) fr.scrollIntoView({block: "center"});
+    else if (target) document.getElementById(`q-${target.id}`).scrollIntoView({block: "start"});
     first = false;
   }
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from datetime import datetime
 from typing import Any
 
 from .content import ContentStore, Course, Exercise, Question, grade, is_answered, normalize, value_text
@@ -261,6 +262,97 @@ class Service:
                          "rate": round(100 * submitted / n) if n else 0})
         return {"course_title": course.title, "participants": n, "kinds": course.kinds, "columns": cols, "rows": rows,
                 "pending": sum(c["pending"] for c in cols)}
+
+    # 進捗ボードの下の3つの欄（採点キュー・手が止まっている受講者・最近の動き）の判定のしきい値（分）
+    IDLE_MIN = 10   # 入力中のまま、最後の保存からこの分数が過ぎたら「手が止まっている」
+    AWAY_MIN = 5    # 受講者画面は 10 秒ごとに通信する。この分数アクセスがなければ画面を閉じている
+
+    def activity(self, ev: dict, limit: int = 8) -> dict:
+        """開催回の全講座について、採点キュー（古い提出から）・手が止まっている受講者・最近の提出を返す。"""
+        parts = self.participants(ev["id"])
+        by_id = {p["id"]: p for p in parts}
+        courses = {c.id: c for c in self.event_courses(ev)}
+        answers: dict[tuple[int, str, str], dict[str, dict]] = {}
+        subs: list[dict] = []
+        if parts:
+            ph = ",".join("?" * len(parts))
+            ids = list(by_id)
+            for r in self.db.q(f"SELECT * FROM answers WHERE participant_id IN ({ph})", ids):
+                answers.setdefault((r["participant_id"], r["course"], r["exercise_id"]), {})[r["question_id"]] = {
+                    "value": json.loads(r["value"]), "manual": r["manual_correct"]}
+            subs = [dict(r) for r in self.db.q(f"SELECT * FROM submissions WHERE participant_id IN ({ph})", ids)]
+        states = self.states(ev)
+        review = {cid: self.review_set(c) for cid, c in courses.items()}
+        ts = now()
+        t_now = datetime.fromisoformat(ts)
+
+        def minutes_since(x: str | None) -> int | None:
+            return None if not x else max(0, int((t_now - datetime.fromisoformat(x)).total_seconds() // 60))
+
+        def ex_of(cid: str, eid: str) -> Exercise | None:
+            c = courses.get(cid)
+            return next((e for e in c.exercises if e.id == eid), None) if c else None
+
+        def item(sub: dict, ex: Exercise) -> dict:
+            p = by_id[sub["participant_id"]]
+            return {"participant_id": p["id"], "user_id": p["user_id"], "label": p["label"], "course": sub["course"],
+                    "course_title": courses[sub["course"]].title, "exercise_id": ex.id, "title": ex.title}
+
+        # 1. 採点キュー：提出済み・要採点・回答あり・○／× なし。提出が古い順
+        queue = []
+        for sub in subs:
+            ex = ex_of(sub["course"], sub["exercise_id"])
+            if not ex or sub["status"] != "submitted":
+                continue
+            ans = answers.get((sub["participant_id"], sub["course"], ex.id), {})
+            rv = review[sub["course"]][ex.id]
+            for i, q in enumerate(ex.questions):
+                a = ans.get(q.id) or {}
+                if q.id in rv and q.reviewable and is_answered(a.get("value")) and a.get("manual") is None:
+                    queue.append({**item(sub, ex), "question_id": q.id, "qno": i + 1, "prompt": q.prompt,
+                                  "submitted_at": sub["submitted_at"], "minutes": minutes_since(sub["submitted_at"])})
+        queue.sort(key=lambda x: (x["submitted_at"] or "", x["user_id"], x["qno"]))
+
+        # 2. 手が止まっている受講者：1人1行。画面を閉じている（または未ログイン）＞ 入力中のまま止まっている
+        stuck = []
+        if ev["status"] == "open":
+            drafts: dict[int, list[dict]] = {}
+            for sub in subs:
+                ex = ex_of(sub["course"], sub["exercise_id"])
+                st = states.get((sub["course"], sub["exercise_id"])) or self._state_dict(ev, None)
+                if ex and sub["status"] == "draft" and st["accepting"] and st["visible"]:
+                    drafts.setdefault(sub["participant_id"], []).append({**item(sub, ex), "updated_at": sub["updated_at"],
+                                                                         "minutes": minutes_since(sub["updated_at"])})
+            for p in parts:
+                seen = minutes_since(p["last_seen_at"])
+                ds = sorted(drafts.get(p["id"], []), key=lambda d: d["updated_at"])
+                base = {"participant_id": p["id"], "user_id": p["user_id"], "label": p["label"]}
+                if p["last_seen_at"] is None:
+                    stuck.append({**base, "reason": "never", "minutes": None})
+                elif seen is not None and seen >= self.AWAY_MIN:
+                    stuck.append({**base, "reason": "away", "minutes": seen, "draft": ds[0] if ds else None})
+                elif ds and ds[0]["minutes"] is not None and ds[0]["minutes"] >= self.IDLE_MIN:
+                    stuck.append({**base, "reason": "idle", "minutes": ds[0]["minutes"], "draft": ds[0]})
+            order = {"idle": 0, "away": 1, "never": 2}  # 研修中に声をかけたい順
+            stuck.sort(key=lambda x: (order[x["reason"]], -(x["minutes"] or 0), x["user_id"]))
+
+        # 3. 最近の動き：提出・再提出、提出を取り消して修正中（受講者の「修正する」・講師の差し戻し）
+        feed = []
+        for sub in subs:
+            ex = ex_of(sub["course"], sub["exercise_id"])
+            if not ex or not sub["submitted_at"]:
+                continue
+            if sub["status"] == "submitted":
+                kind = "resubmit" if sub["submit_count"] > 1 else "submit"
+                at = sub["submitted_at"]
+            else:
+                kind, at = "reopen", sub["updated_at"]
+            feed.append({**item(sub, ex), "kind": kind, "count": sub["submit_count"], "at": at, "minutes": minutes_since(at)})
+        feed.sort(key=lambda x: x["at"], reverse=True)
+        return {"now": ts, "idle_min": self.IDLE_MIN, "away_min": self.AWAY_MIN,
+                "queue": queue[:limit], "queue_total": len(queue),
+                "stuck": stuck[:limit], "stuck_total": len(stuck),
+                "feed": feed[:limit]}
 
     def ex_stats(self, ev: dict, course: Course, ex: Exercise) -> dict:
         """問題ごとの回答率・正答率・選択肢ごとの件数・よくある誤答・記述の一覧。"""

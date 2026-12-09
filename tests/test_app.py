@@ -98,6 +98,19 @@ def test_flow(admin):
     b = admin.get(f"/api/a/events/{eid}/board?course=osint-basic-v2").json()
     cell = next(r for r in b["rows"] if r["user_id"] == "user01")["cells"]["ho1"]
     assert cell["status"] == "pending" and cell["pending"] == 1 and b["pending"] >= 1
+    # ボードの下の欄：採点キューに user01 の Q5、最近の動きに提出、未ログインの受講者は「手が止まっている」
+    act = admin.get(f"/api/a/events/{eid}/activity").json()
+    qi = next(x for x in act["queue"] if x["user_id"] == "user01")
+    assert (qi["exercise_id"], qi["question_id"], qi["qno"]) == ("ho1", "q5", 5) and act["queue_total"] >= 1
+    assert any(x["user_id"] == "user01" and x["kind"] == "submit" and x["exercise_id"] == "ho1" for x in act["feed"])
+    assert {x["user_id"]: x["reason"] for x in act["stuck"]}.get("t01") == "never"
+    assert "user01" not in {x["user_id"] for x in act["stuck"]}  # いま画面を開いている
+    # 入力中のまま 10 分以上保存がない → 「入力が止まっている」
+    from app.main import db as _db
+    p.put("/api/p/ex/osint-basic-v2/ch1-1", json={"values": {"q1": "x"}}, headers=H)
+    _db.x("UPDATE submissions SET updated_at='2020-01-01T00:00:00+09:00' WHERE participant_id=? AND exercise_id='ch1-1'", (row["id"],))
+    st1 = next(x for x in admin.get(f"/api/a/events/{eid}/activity").json()["stuck"] if x["user_id"] == "user01")
+    assert st1["reason"] == "idle" and st1["draft"]["exercise_id"] == "ch1-1"
     s = admin.get(f"/api/a/events/{eid}/ex/osint-basic-v2/ho1").json()
     assert s["pending"] == 1 and s["questions"][4]["review"] and s["questions"][4]["review_changed"]
     admin.post(f"/api/a/events/{eid}/manual", json={"participant_id": pid, "course": "osint-basic-v2",

@@ -61,6 +61,23 @@
         5 秒ごとに自動で更新し、新しく提出されたセルは枠が数秒光ります。* は再提出。</p></details>
   </div>
   <div class="board-wrap"><table class="board" id="board"></table></div>
+  <div class="act-grid">
+    <section class="card act" aria-labelledby="q-h">
+      <div class="panel-h"><h2 id="q-h">採点キュー</h2><span class="muted" id="q-total"></span></div>
+      <p class="act-sub">要採点の記述で ○／× がまだのもの。提出が古い順。</p>
+      <ol class="act-list" id="act-queue"></ol>
+    </section>
+    <section class="card act" aria-labelledby="s-h">
+      <div class="panel-h"><h2 id="s-h">手が止まっている受講者</h2><span class="muted" id="s-total"></span></div>
+      <p class="act-sub" id="s-sub"></p>
+      <ol class="act-list" id="act-stuck"></ol>
+    </section>
+    <section class="card act" aria-labelledby="f-h">
+      <div class="panel-h"><h2 id="f-h">最近の動き</h2><span class="muted">全講座</span></div>
+      <p class="act-sub">提出・再提出と、提出の取り消し（修正中・差し戻し）。新しい順。</p>
+      <ol class="act-list" id="act-feed"></ol>
+    </section>
+  </div>
 </section>
 
 <section class="panel" id="participants" hidden>

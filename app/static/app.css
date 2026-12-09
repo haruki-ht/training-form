@@ -547,3 +547,30 @@ table.qa tr:last-child>*{border-bottom:none!important}
 @media(max-width:600px){table.board th.u{min-width:6.5rem;padding:0 8px 0 10px}
   .seg{flex-wrap:nowrap;overflow-x:auto}.toolbar{gap:10px}}
 @media(max-width:860px){.p-layout:has(.welcome) #ex{order:-1}}
+/* 進捗ボードの下の3つの欄 */
+.act-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap);align-items:start}
+.act-grid>.card{margin:0;padding:16px 0 8px}
+.act .panel-h{padding:0 var(--pad);margin-bottom:2px}
+.act .panel-h .muted b{color:var(--ink);font-weight:600}
+.act-sub{margin:0 0 8px;padding:0 var(--pad);font-size:12.5px;color:var(--sub)}
+.act-list{list-style:none;margin:0;padding:0}
+.act-list li{border-top:1px solid var(--rule)}
+.act-list a,.act-list .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px var(--pad);
+  color:var(--ink);text-decoration:none;align-items:baseline}
+.act-list a:hover{background:#fafbfc;text-decoration:none}
+.act-list a:hover .l1 b{color:var(--accent)}
+.act-list .l1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.act-list .l1 b{font-weight:600}
+.act-list .l2{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--sub)}
+.act-list .t{grid-row:1;grid-column:2;font-size:12.5px;color:var(--sub);white-space:nowrap;text-align:right}
+.act-list .t.warn{color:var(--warn);font-weight:600}
+.act-list .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 6px;border-radius:var(--r-chip);margin-right:6px;
+  background:var(--raised);color:var(--neutral-ink);vertical-align:1px}
+.act-list .tag.sub{background:var(--ok-l);color:var(--ok-ink)}
+.act-list .tag.re{background:var(--accent-soft);color:var(--accent-ink)}
+.act-list .tag.idle{background:var(--warn-l);color:var(--warn)}
+.act-list .empty{padding:14px var(--pad) 10px;font-size:13px;color:var(--sub);border-top:1px solid var(--rule)}
+.act-list .more{padding:8px var(--pad) 4px;font-size:12.5px;color:var(--sub);border-top:1px solid var(--rule)}
+@media(max-width:1100px){.act-grid{grid-template-columns:1fr 1fr}.act-grid>.act:first-child{grid-column:1/-1}}
+@media(max-width:700px){.act-grid{grid-template-columns:1fr}}
+.texts .t.focus{box-shadow:inset 0 0 0 2px var(--accent);border-radius:var(--r-ctl)}
