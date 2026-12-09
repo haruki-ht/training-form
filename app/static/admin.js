@@ -1,6 +1,12 @@
 // 管理画面：進捗ボードと演習の詳細（集計・公開操作）。
 "use strict";
 
+// 「チャレンジ1-1：whois コマンド」→ 1段目「チャレンジ1-1」、2段目「whois コマンド」
+function splitTitle(t) {
+  const m = t.match(/^(.+?)[：:]\s*(.*)$/);
+  return m ? [el("b", {text: m[1]}), el("span", {text: m[2]})] : [el("b", {text: t}), el("span", {})];
+}
+
 function initBoard(eventId, course, kind) {
   const $ = s => document.querySelector(s);
   const S = {course, kind: kind || "", data: null};
@@ -44,8 +50,8 @@ function initBoard(eventId, course, kind) {
       const st = c.state;
       const flags = [!st.visible ? "非表示" : "", !st.accepting ? "締切" : "", st.revealed ? "解答公開" : ""].filter(Boolean).join("・");
       head.append(el("th", {title: c.title},
-        el("a", {href: `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`},
-          el("div", {class: "colhead", text: c.title})),
+        el("a", {class: "colhead", href: `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`},
+          ...splitTitle(c.title)),
         el("div", {class: "rate", text: `${c.rate}%`}),
         el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
         flags ? el("div", {class: "small", style: "color:#a35a00", text: flags}) : null));

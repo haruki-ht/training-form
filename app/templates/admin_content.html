@@ -6,16 +6,19 @@
 <form method="post" action="/admin/content/reload"><button>読み直す</button></form>
 {% for name, err in errors.items() %}<div class="error" style="margin-top:1rem"><b>{{ name }}</b>：{{ err }}<br><span class="small">（このファイルは前回読み込めた内容のまま動いています）</span></div>{% endfor %}
 <table class="list card" style="margin-top:1rem">
-  <tr><th>講座</th><th>ID・版</th><th>演習</th><th>設問（自動採点）</th><th>講座前に確認</th><th>警告</th><th></th></tr>
+  <tr><th>講座</th><th>演習</th><th>設問</th><th>講座前に確認</th><th></th></tr>
   {% for c in courses %}
+  {% set ns = namespace(q=0, g=0, v=0) %}
+  {% for e in c.exercises %}{% set ns.q = ns.q + e.questions|length %}{% set ns.v = ns.v + (1 if e.volatile else 0) %}{% for q in e.questions %}{% set ns.g = ns.g + (1 if q.gradable else 0) %}{% endfor %}{% endfor %}
   <tr>
-    <td><b>{{ c.title }}</b><div class="muted small">{{ c.description }}</div></td>
-    <td class="small">{{ c.id }}<br>版 {{ c.version }}<br>{{ c.source }}</td>
-    <td class="small">{% for k in c.kinds %}{{ k.label }} {{ c.exercises|selectattr('kind', 'equalto', k.id)|list|length }}<br>{% endfor %}</td>
-    <td>{% set ns = namespace(q=0, g=0, v=0) %}{% for e in c.exercises %}{% set ns.q = ns.q + e.questions|length %}{% set ns.v = ns.v + (1 if e.volatile else 0) %}{% for q in e.questions %}{% set ns.g = ns.g + (1 if q.gradable else 0) %}{% endfor %}{% endfor %}{{ ns.q }}（{{ ns.g }}）</td>
-    <td>{% if ns.v %}<a href="/admin/content/{{ c.id }}?volatile=1">{{ ns.v }} 演習</a>{% else %}なし{% endif %}</td>
-    <td class="small">{% for w in c.warnings %}<div>{{ w }}</div>{% else %}なし{% endfor %}</td>
-    <td><a class="btn sub sm" href="/admin/content/{{ c.id }}">解答一覧</a></td>
+    <td style="min-width:20rem"><b>{{ c.title }}</b>
+      <div class="muted small">{{ c.description }}</div>
+      <div class="muted small">ID：{{ c.id }}　版：{{ c.version }}　ファイル：{{ c.source }}</div>
+      {% for w in c.warnings %}<div class="small" style="color:var(--warn)">警告：{{ w }}</div>{% endfor %}</td>
+    <td class="small nowrap">{% for k in c.kinds %}{{ k.label }} {{ c.exercises|selectattr('kind', 'equalto', k.id)|list|length }}<br>{% endfor %}<b>計 {{ c.exercises|length }}</b></td>
+    <td class="small nowrap">{{ ns.q }} 問<br><span class="muted">うち自動採点 {{ ns.g }}</span></td>
+    <td class="small nowrap">{% if ns.v %}<a href="/admin/content/{{ c.id }}?volatile=1">{{ ns.v }} 演習</a>{% else %}なし{% endif %}</td>
+    <td class="nowrap"><a class="btn sub sm" href="/admin/content/{{ c.id }}">解答一覧</a></td>
   </tr>
   {% endfor %}
 </table>

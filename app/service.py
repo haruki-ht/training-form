@@ -137,11 +137,13 @@ class Service:
     # ---------------------------------------------------------------- 採点・状態
     @staticmethod
     def correctness(q: Question, ans: dict | None) -> bool | None:
-        if not ans:
-            return None
-        if ans.get("manual") is not None:
+        """講師の手動判定 > 自動採点。採点対象の設問が未回答なら不正解（×）。"""
+        if ans and ans.get("manual") is not None:
             return bool(ans["manual"])
-        return grade(q, ans.get("value"))
+        if not q.gradable:
+            return None
+        v = (ans or {}).get("value")
+        return grade(q, v) if is_answered(v) else False
 
     def ex_result(self, ex: Exercise, answers: dict[str, dict], sub: dict | None) -> dict:
         """1人×1演習の状態と得点。"""

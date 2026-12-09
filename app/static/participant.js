@@ -25,7 +25,11 @@
       const sig = [cur.revealed, cur.hints, cur.accepting].join("/");
       if (S.sig && sig !== S.sig && !S.dirty) openExercise(S.ex, true);
       S.sig = sig;
-    } else if (S.ex) { S.ex = null; $("#ex").replaceChildren(el("p", {class: "muted", text: "左の一覧から演習を選んでください。"})); }
+    } else if (S.ex) { S.ex = null; placeholder(); }
+  }
+
+  function placeholder() {
+    $("#ex").replaceChildren(el("p", {class: "muted", text: "左の一覧から演習を選んでください。入力した内容は自動で保存されます。"}));
   }
 
   const currentCourse = () => S.state.courses.find(c => c.id === S.course);
@@ -37,7 +41,7 @@
     ct.hidden = st.courses.length < 2;
     for (const c of st.courses) {
       ct.append(el("button", {class: c.id === S.course ? "on" : "", text: c.title,
-        onclick: () => { S.course = c.id; S.kind = null; S.ex = null; savePref(); renderNav(); $("#ex").replaceChildren(); }}));
+        onclick: () => { S.course = c.id; S.kind = null; S.ex = null; S.sig = ""; savePref(); renderNav(); placeholder(); }}));
     }
     const c = currentCourse();
     if (!c) { $("#exlist").replaceChildren(el("li", {class: "muted", text: "公開されている講座はありません"})); return; }

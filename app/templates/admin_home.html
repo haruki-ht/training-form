@@ -7,7 +7,7 @@
   {% for e in events %}
   <tr>
     <td><a href="/admin/events/{{ e.id }}">{{ e.name }}</a></td>
-    <td class="small">{% for c in e.courses %}{{ c }}{% if not loop.last %}、{% endif %}{% endfor %}</td>
+    <td class="small">{% for c in e.courses %}{{ titles.get(c, c) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
     <td>{{ e.n }}</td>
     <td>{% if e.status == 'open' %}<span class="badge b-correct">受付中</span>{% else %}<span class="badge b-closed">終了</span>{% endif %}</td>
     <td>{{ e.retention_until or '' }}{% if e.retention_until and e.retention_until < today %} <span class="badge b-wrong">期限切れ・削除してください</span>{% endif %}</td>

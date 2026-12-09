@@ -371,6 +371,7 @@ def admin_home(request: Request):
     need_admin(request)
     today = date.today().isoformat()
     return render(request, "admin_home.html", events=svc.events(), courses=list(store.courses.values()),
+                  titles={c.id: c.title for c in store.courses.values()},
                   errors=store.errors, today=today)
 
 
