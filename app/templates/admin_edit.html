@@ -10,8 +10,15 @@
   <b>画面で直した YAML は「設問データ」画面からダウンロードして GitHub に反映してください。</b></p>
 {% if not writable %}<div class="error">サーバの content/ に書き込めないため保存できません（docs/OPERATIONS.md「画面での設問データの編集」を参照）。</div>{% endif %}
 
+<nav class="edit-jump">
+  <select onchange="if (this.value) location.href = this.value" title="ほかの演習を編集する">
+    {% for k in c.kinds %}{% set exs = c.exercises|selectattr('kind', 'equalto', k.id)|list %}{% if exs %}
+    <optgroup label="{{ k.label }}">{% for x in exs %}<option value="/admin/content/{{ c.id }}/edit/{{ x.id }}?back={{ back_q }}" {{ 'selected' if x.id == e.id }}>{{ x.title }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
+  </select>
+  <a href="#ex-sec">演習</a>{% for q in e.questions %}<a href="#q-{{ q.id }}" title="{{ q.prompt }}">Q{{ loop.index }}</a>{% endfor %}
+</nav>
 <form id="edit" class="edit" data-course="{{ c.id }}" data-ex="{{ e.id }}" data-hash="{{ base_hash }}" onsubmit="return false">
-<section class="card">
+<section class="card" id="ex-sec">
   <h2 style="margin-top:0">演習</h2>
   <label>タイトル<input type="text" name="title" value="{{ e.title }}"></label>
   <label class="short">目安時間（分）<input type="text" name="minutes" type="number" min="0" value="{{ e.minutes }}"></label>
@@ -31,7 +38,7 @@
 </section>
 
 {% for q in e.questions %}
-<section class="card q-edit" data-q="{{ q.id }}" data-type="{{ q.type }}">
+<section class="card q-edit" id="q-{{ q.id }}" data-q="{{ q.id }}" data-type="{{ q.type }}">
   <h2 style="margin-top:0">Q{{ loop.index }} <span class="muted small">{{ q.id }}・{{ {'single':'単一選択','multi':'複数選択','grid':'表（選択）','grid_text':'表（記述）','short':'短文','long':'記述'}[q.type] }}</span>
     {% if q.gradable %}<span class="badge b-submitted">自動採点</span>{% endif %}</h2>
   <label>設問文<textarea name="prompt" rows="{{ [2, q.prompt.count('\n') + 2]|max }}">{{ q.prompt }}</textarea></label>

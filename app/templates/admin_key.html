@@ -10,7 +10,22 @@
   <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML をダウンロード</a>
   <button class="sub sm" onclick="print()">印刷・PDF</button>
 </p>
-{% for k in c.kinds %}
+{% set vq = '&volatile=1' if only_volatile else '' %}
+<nav class="tabs linktabs noprint">
+  <a class="{{ 'on' if not sel_kind }}" href="?kind={{ vq }}">すべて</a>
+  {% for k in c.kinds %}{% set n = c.exercises|selectattr('kind', 'equalto', k.id)|list|length %}{% if n %}
+  <a class="{{ 'on' if sel_kind == k.id }}" href="?kind={{ k.id }}{{ vq }}">{{ k.label }}（{{ n }}）</a>{% endif %}{% endfor %}
+</nav>
+<section class="card toc noprint">
+  <b>目次</b> <span class="muted small">（タイトルで移動、「編集」で編集画面へ）</span>
+  {% for k in c.kinds if not sel_kind or k.id == sel_kind %}
+  {% set exs = c.exercises|selectattr('kind', 'equalto', k.id)|list %}
+  {% if only_volatile %}{% set exs = exs|selectattr('volatile')|list %}{% endif %}
+  {% if exs %}<div class="toc-k"><span class="toc-l">{{ k.label }}</span>
+    {% for e in exs %}<span class="toc-e"><a href="#ex-{{ e.id }}">{{ e.title }}</a> <a class="small" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a></span>{% endfor %}</div>{% endif %}
+  {% endfor %}
+</section>
+{% for k in c.kinds if not sel_kind or k.id == sel_kind %}
 {% set exs = c.exercises|selectattr('kind', 'equalto', k.id)|list %}
 {% if only_volatile %}{% set exs = exs|selectattr('volatile')|list %}{% endif %}
 {% if exs %}
@@ -20,7 +35,8 @@
   <div class="ex-head"><h3 style="margin:0;flex:1">{{ e.title }}</h3>
     <span class="muted small">{{ e.id }}　章 {{ e.chapter }}　目安 {{ e.minutes }} 分　{{ MODES[e.mode] }}</span>
     <a class="noprint small" href="/admin/content/{{ c.id }}/preview/{{ e.id }}">プレビュー</a>
-    <a class="noprint btn sub sm" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a></div>
+    <a class="noprint btn sub sm" href="/admin/content/{{ c.id }}/edit/{{ e.id }}">編集</a>
+    <a class="noprint small" href="#top">↑ 上へ</a></div>
   {% if e.context %}<pre class="ctx">{{ e.context }}</pre>{% endif %}
   {% if e.note %}<p class="muted small">講師メモ：{{ e.note }}</p>{% endif %}
   {% for h in e.hints %}{% if not only_volatile or h.volatile %}<div class="hint"><b>{{ h.title }}</b>{% if h.volatile %} <span class="badge b-vol">講座前に確認</span>{% endif %}<pre>{{ h.body }}</pre></div>{% endif %}{% endfor %}

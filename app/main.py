@@ -710,12 +710,14 @@ def admin_content_reload(request: Request):
 
 
 @app.get("/admin/content/{course}", response_class=HTMLResponse)
-def admin_content_course(request: Request, course: str, volatile: int = 0):
+def admin_content_course(request: Request, course: str, volatile: int = 0, kind: str = ""):
     need_admin(request)
     c = store.get(course)
     if not c:
         raise HTTPException(404)
-    return render(request, "admin_key.html", c=c, only_volatile=bool(volatile))
+    if kind not in {k["id"] for k in c.kinds}:
+        kind = ""
+    return render(request, "admin_key.html", c=c, only_volatile=bool(volatile), sel_kind=kind)
 
 
 def _course_path(c) -> Path:
@@ -752,7 +754,7 @@ def admin_content_edit(request: Request, course: str, ex_id: str, back: str = ""
            "next": c.exercises[idx + 1] if idx + 1 < len(c.exercises) else None}
     if not back.startswith("/admin/"):
         back = f"/admin/content/{c.id}#ex-{e.id}"
-    return render(request, "admin_edit.html", c=c, e=e, review=review, nav=nav, back=back,
+    return render(request, "admin_edit.html", c=c, e=e, review=review, nav=nav, back=back, back_q=quote(back),
                   base_hash=content_edit.file_hash(text), writable=os.access(_course_path(c).parent, os.W_OK))
 
 

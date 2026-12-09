@@ -153,3 +153,14 @@ table.board td .unchk{color:#5b21b6;font-weight:700}
 .texts .t .ctrl span.pm{color:#5b21b6}
 textarea.short-ml{min-height:4.2rem}
 .grade-test textarea.try{min-width:20rem;width:auto;min-height:0;flex:0 1 28rem}
+/* 解答一覧の種類タブ・目次、編集画面の移動バー */
+.linktabs a{padding:.45rem .9rem;color:var(--sub);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-2px}
+.linktabs a.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.toc .toc-k{display:flex;gap:.3rem .9rem;flex-wrap:wrap;align-items:baseline;margin:.35rem 0;font-size:.88rem}
+.toc .toc-l{font-weight:700;min-width:6rem}.toc .toc-e{white-space:nowrap}
+.key-ex{scroll-margin-top:4rem}
+.edit-jump{position:sticky;top:2.9rem;z-index:6;background:var(--bg);display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;
+padding:.45rem 0;border-bottom:1px solid var(--line);margin-bottom:.6rem}
+.edit-jump select{max-width:28rem}
+.edit-jump a{text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:6px;padding:.1rem .5rem;font-size:.85rem}
+form.edit section.card{scroll-margin-top:6.5rem}
