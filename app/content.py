@@ -54,6 +54,8 @@ class Question:
     answer: Any = None
     accept: list[str] = field(default_factory=list)  # short の別解
     pattern: list[str] = field(default_factory=list)  # short の正規表現（回答全体と一致すれば正解）
+    multiline: bool = False  # short を複数行の入力欄にする
+    items: bool = False  # short で複数の値を答えさせる（改行・カンマ等で区切り、順不同で正解の集合と比べる）
     auto_grade: bool = False
     explanation: str = ""
     volatile: bool = False
@@ -77,6 +79,8 @@ class Question:
             d["columns"] = self.columns
         if self.placeholder:
             d["placeholder"] = self.placeholder
+        if self.type == "short" and (self.multiline or self.items):
+            d["multiline"] = True
         d["graded"] = self.gradable
         return d
 
@@ -163,7 +167,8 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
     if qtype not in QUESTION_TYPES:
         raise ContentError(f"{where}: type は {sorted(QUESTION_TYPES)} のいずれか: {qtype!r}")
     unknown = set(raw) - {"id", "type", "prompt", "options", "rows", "columns", "answer", "accept",
-                          "auto_grade", "explanation", "volatile", "placeholder", "note", "review", "pattern"}
+                          "auto_grade", "explanation", "volatile", "placeholder", "note", "review", "pattern",
+                          "multiline", "items"}
     if unknown:
         warns.append(f"{where}: 不明な項目 {sorted(unknown)}（無視します）")
     q = Question(
@@ -172,6 +177,7 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         columns=_opts(raw.get("columns")), answer=raw.get("answer"),
         accept=[str(a) for a in (raw.get("accept") or [])],
         pattern=_patterns(raw.get("pattern"), where, warns),
+        multiline=bool(raw.get("multiline", False)), items=bool(raw.get("items", False)),
         auto_grade=bool(raw.get("auto_grade", False)), explanation=str(raw.get("explanation") or "").strip(),
         volatile=bool(raw.get("volatile", False)), placeholder=str(raw.get("placeholder") or ""),
     )
@@ -180,6 +186,9 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
     if q.pattern and qtype != "short":
         warns.append(f"{where}: pattern は short だけで使えます（無視します）")
         q.pattern = []
+    if (q.multiline or q.items) and qtype != "short":
+        warns.append(f"{where}: multiline・items は short だけで使えます（無視します）")
+        q.multiline = q.items = False
     if qtype in ("single", "multi") and len(q.options) < 2:
         raise ContentError(f"{where}: {qtype} には options が2つ以上必要です")
     if qtype in ("grid", "grid_text") and (not q.rows or not q.columns):
@@ -334,6 +343,15 @@ def normalize(s: Any) -> str:
     return t.rstrip(".。")
 
 
+_ITEM_SEP = re.compile(r"[\s,、，;；]+")
+
+
+def split_items(s: Any) -> frozenset[str]:
+    """複数の値の回答を、改行・空白・カンマ・読点・セミコロンで区切って正規化した集合にする（順不同・重複は1つ）。"""
+    t = unicodedata.normalize("NFKC", str(s or ""))
+    return frozenset(x for x in (normalize(p) for p in _ITEM_SEP.split(t)) if x)
+
+
 def normalize_light(s: Any) -> str:
     """normalize と同じだが、空白は消さずに1つにそろえる（正規表現で単語の区切りを使えるように）。"""
     t = unicodedata.normalize("NFKC", str(s or "")).strip().lower()
@@ -356,12 +374,19 @@ def grade(q: Question, value: Any) -> bool | None:
             return False
         return all(str(value.get(r, "")) == str(q.answer[r]) for r in q.rows)
     if q.type == "short":
-        v = normalize(value)
-        if any(v == normalize(a) for a in [q.answer, *q.accept] if a is not None and str(a).strip()):
+        # 複数行の回答は、行をカンマでつないだ1行として扱う（「a\nb」→「a,b」）
+        lines = [ln.strip() for ln in str(value).splitlines() if ln.strip()]
+        v = normalize(",".join(lines))
+        refs = [a for a in [q.answer, *q.accept] if a is not None and str(a).strip()]
+        if q.items:
+            got = split_items(value)
+            if got and any(got == split_items(a) for a in refs):
+                return True
+        elif any(v == normalize(a) for a in refs):
             return True
         if q.pattern:
             # 正規表現は「空白を除いた形」と「空白を1つにそろえた形」の両方で、回答全体との一致を見る
-            forms = {v, normalize_light(value)}
+            forms = {v, normalize_light(", ".join(lines))}
             return any(_compile(p).fullmatch(f) for p in q.pattern for f in forms if len(f) <= 2000)
         return False
     return None

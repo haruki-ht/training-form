@@ -120,6 +120,10 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
         _set_text(m, "placeholder", d["placeholder"], q.placeholder)
     if "volatile" in d:
         _set_bool(m, "volatile", d["volatile"], q.volatile)
+    if q.type == "short":
+        for k in ("multiline", "items"):
+            if k in d:
+                _set_bool(m, k, d[k], getattr(q, k))
     if "review" in d and q.reviewable and bool(d["review"]) != q.review:
         m["review"] = bool(d["review"])  # 演習の review: true を設問だけ外すときは review: false を書く
     if "note" in d:

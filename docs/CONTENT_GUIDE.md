@@ -54,6 +54,8 @@
 | `rows`, `columns` | grid / grid_text の行と列。columns は options と同じ書き方 |
 | `answer` | single：キー ／ multi：キーのリスト ／ grid：`{行: 列のキー}`（全行）／ short：正解の文字列 ／ その他：解答例（表示のみ） |
 | `accept` | short の別解のリスト |
+| `items` | `true`＝short で複数の値を答えさせる（例：NS サーバ2つ）。回答と answer・accept を改行・空白・カンマ・読点・セミコロンで区切り、順不同で値の組が同じなら正解。入力欄は複数行になる。answer は値だけを書く（「（時点）」などの注記は explanation へ） |
+| `multiline` | `true`＝short の入力欄を複数行にする（採点は、行をカンマでつないだ1行「a,b」として比べる） |
 | `pattern` | short の正規表現（1つ、またはリスト）。回答全体と一致すれば正解（大文字小文字は区別しない）。回答は「全角半角・大文字小文字・マスク表記をそろえて空白を除いた形」と「空白を1つにそろえた形」の両方で試す。例 `pattern: '[a-h]\.dns\.jp'`。`answer` は表示用の文のままでよい。管理画面の編集画面で「判定を試す」で確認できる |
 | `auto_grade` | `true` で自動採点。single・multi・grid・short のみ（short は answer・accept・pattern のどれかに一致で正解）。答えの形が正しくないと警告を出して採点しない |
 | `explanation` | 解説。講師が「解答・解説を公開」した後（または開催回の設定で提出直後）にだけ受講者に表示 |

@@ -151,3 +151,5 @@ textarea.mono,code.rx{font-family:Consolas,"Cascadia Mono","DejaVu Sans Mono","L
 .grade-test{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.3rem 0 .6rem}.grade-test input{min-width:20rem}
 table.board td .unchk{color:#5b21b6;font-weight:700}
 .texts .t .ctrl span.pm{color:#5b21b6}
+textarea.short-ml{min-height:4.2rem}
+.grade-test textarea.try{min-width:20rem;width:auto;min-height:0;flex:0 1 28rem}

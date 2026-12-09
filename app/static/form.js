@@ -96,6 +96,11 @@ function renderExercise(root, data, onChange) {
         t.append(tr);
       }
       box.append(t);
+    } else if (q.type === "short" && q.multiline) {
+      const ta = el("textarea", {class: "short-ml", disabled, placeholder: q.placeholder || "1行に1つずつ入力", rows: 3,
+        spellcheck: "false", oninput: () => { values[q.id] = ta.value; changed(); }});
+      ta.value = v || "";
+      box.append(ta);
     } else if (q.type === "short") {
       const inp = el("input", {type: "text", class: "full", value: v || "", disabled, placeholder: q.placeholder || "",
         autocomplete: "off", spellcheck: "false", oninput: () => { values[q.id] = inp.value; changed(); }});

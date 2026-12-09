@@ -283,7 +283,7 @@ function initEdit() {
     d.hints = [...f.querySelectorAll("[data-hint]")].map(h => ({title: v(h, "h-title"), body: v(h, "h-body"), volatile: v(h, "h-vol")}));
     for (const s of f.querySelectorAll(".q-edit")) {
       const q = {prompt: v(s, "prompt"), explanation: v(s, "explanation")}, t = s.dataset.type, id = s.dataset.q;
-      for (const k of ["auto_grade", "review", "volatile", "placeholder"]) { const x = v(s, k); if (x !== undefined) q[k] = x; }
+      for (const k of ["auto_grade", "review", "volatile", "placeholder", "multiline", "items"]) { const x = v(s, k); if (x !== undefined) q[k] = x; }
       if (t === "single") q.answer = (s.querySelector(`[name="ans-${id}"]:checked`) || {}).value || null;
       else if (t === "multi") q.answer = [...s.querySelectorAll(`[name="ans-${id}"]:checked`)].map(x => x.value);
       else if (t === "grid") { q.answer = {}; s.querySelectorAll('[name="grid"]').forEach(x => q.answer[x.dataset.row] = x.value); }
@@ -317,15 +317,16 @@ function initEdit() {
   f.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", async () => {
     const s = b.closest(".q-edit"), out = s.querySelector(".try-res");
     const lines = n => v(s, n).split("\n").filter(x => x.trim());
-    const j = await api("POST", "/api/a/grade-test", {answer: v(s, "answer"), accept: lines("accept"), pattern: lines("pattern"), value: v(s, "try")});
+    const j = await api("POST", "/api/a/grade-test", {answer: v(s, "answer"), accept: lines("accept"), pattern: lines("pattern"), items: v(s, "items"), value: v(s, "try")});
     out.replaceChildren(
       j.errors.length ? el("span", {style: "color:var(--ng)", text: j.errors.join(" / ")}) :
       el("b", {style: `color:var(${j.correct ? "--ok" : "--ng"})`}, j.correct ? "○ 正解（" : "× 不正解",
         j.correct && j.pattern ? el("code", {class: "rx", text: j.pattern}) : null, j.correct ? `${j.by}）` : ""),
       el("span", {class: "muted small", text: `　比較した形：${j.normalized.join(" ／ ")}`}));
   }));
+  f.querySelectorAll('[name="try"]').forEach(x => x.addEventListener("input", () => { x.rows = Math.min(6, Math.max(1, x.value.split("\n").length)); }));
   f.querySelectorAll('[name="try"]').forEach(x => x.addEventListener("keydown", ev => {
-    if (ev.key === "Enter") { ev.preventDefault(); x.closest(".grade-test").querySelector("[data-try]").click(); }
+    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); x.closest(".grade-test").querySelector("[data-try]").click(); }
   }));
   $("#diff-btn").addEventListener("click", () => send(true));
   $("#save-btn").addEventListener("click", () => send(false));

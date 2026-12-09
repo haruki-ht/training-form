@@ -228,3 +228,19 @@ def test_grade_test_api(admin):
                                                         "value": "B.dns.jp"}).json()
     assert r["correct"] and "正規表現" in r["by"] and r["pattern"] == r"[a-h]\.dns\.jp"
     assert admin.post("/api/a/grade-test", headers=H, json={"pattern": ["(["], "value": "a"}).json()["errors"]
+
+
+def test_items_multiline():
+    c = parse_course({"course": "t", "exercises": [{"id": "e", "kind": "mini", "questions": [
+        {"id": "q", "type": "short", "prompt": "p", "answer": "emerson.ns.cloudflare.com, poppy.ns.cloudflare.com",
+         "items": True, "auto_grade": True},
+        {"id": "r", "type": "short", "prompt": "p", "multiline": True, "auto_grade": True,
+         "pattern": r"((dara|toby)\.ns\.cloudflare\.com[,、]?){1,2}"}]}]})
+    q, r = c.exercises[0].questions
+    assert q.public()["multiline"] and r.public()["multiline"]
+    assert grade(q, "poppy.ns.cloudflare.com\nEmerson.ns.cloudflare.com.")
+    assert grade(q, "emerson.ns.cloudflare.com、poppy.ns.cloudflare.com")
+    assert grade(q, "emerson.ns.cloudflare.com poppy.ns.cloudflare.com")
+    assert not grade(q, "emerson.ns.cloudflare.com")
+    assert not grade(q, "emerson.ns.cloudflare.com\npoppy.ns.cloudflare.com\nx.example")
+    assert grade(r, "toby.ns.cloudflare.com\ndara.ns.cloudflare.com") and grade(r, "dara.ns.cloudflare.com")

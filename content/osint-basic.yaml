@@ -102,7 +102,8 @@ exercises:
         type: short
         prompt: ドメインを管理するDNSサーバの確認
         answer: emerson.ns.cloudflare.com, poppy.ns.cloudflare.com
-        auto_grade: false
+        items: true  # 2つを順不同で（改行・カンマ区切りのどちらでも）
+        auto_grade: true
         volatile: true
       - id: q3
         type: short
