@@ -57,7 +57,11 @@
   {% elif q.type == 'short' %}
     <label>正解<input type="text" name="answer" value="{{ ans if ans is not none else '' }}"></label>
     <label>別解（1行に1つ）<textarea name="accept" rows="{{ [2, q.accept|length + 1]|max }}">{{ q.accept|join('\n') }}</textarea></label>
-    <p class="muted small" style="margin:.2rem 0">比較のとき、全角半角・大文字小文字・空白・末尾の「.」・[.] などのマスク表記の違いは無視します。</p>
+    <label>正規表現（1行に1つ。回答全体と一致すれば正解）<textarea name="pattern" class="mono" rows="{{ [2, q.pattern|length + 1]|max }}" placeholder="例：[a-h]\.dns\.jp">{{ q.pattern|join('\n') }}</textarea></label>
+    <p class="muted small" style="margin:.2rem 0">比較のとき、全角半角・大文字小文字・空白・末尾の「.」・[.] などのマスク表記の違いは無視します。
+      正規表現は、回答を小文字にして空白を除いた形（例「a.dns.jp,b.dns.jp」）と、空白を1つにそろえた形の両方で試し、どちらかの全体と一致すれば正解です（部分一致にするなら前後に <code>.*</code>）。
+      正規表現だけで採点するときは、正解の欄は表示用の文（例「a.dns.jp 〜 h.dns.jp のいずれか」）のままでかまいません。「自動採点する」にチェックを入れてください。</p>
+    <div class="grade-test"><input type="text" name="try" placeholder="受講者の回答を入れて判定を試す"><button type="button" class="sub sm" data-try>判定を試す</button><span class="try-res"></span></div>
   {% else %}
     <label>解答例（表示のみ。自動採点しません）<textarea name="answer" rows="{{ [2, (ans|string).count('\n') + 2]|max if ans else 2 }}">{{ ans if ans is not none else '' }}</textarea></label>
   {% endif %}

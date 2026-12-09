@@ -282,7 +282,7 @@ function initEdit() {
       else if (t === "multi") q.answer = [...s.querySelectorAll(`[name="ans-${id}"]:checked`)].map(x => x.value);
       else if (t === "grid") { q.answer = {}; s.querySelectorAll('[name="grid"]').forEach(x => q.answer[x.dataset.row] = x.value); }
       else q.answer = v(s, "answer");
-      if (t === "short") q.accept = v(s, "accept").split("\n");
+      if (t === "short") { q.accept = v(s, "accept").split("\n"); q.pattern = v(s, "pattern").split("\n"); }
       const opts = s.querySelectorAll('[name="opt"]');
       if (opts.length) { q.options = {}; opts.forEach(x => q.options[x.dataset.key] = x.value); }
       d.questions[id] = q;
@@ -308,6 +308,19 @@ function initEdit() {
     msg.textContent = `保存しました（${new Date().toLocaleTimeString("ja-JP")}）` + w + (j.error ? `　読み込みエラー：${j.error}` : "");
     msg.style.color = j.error ? "var(--ng)" : "var(--ok)";
   }
+  f.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", async () => {
+    const s = b.closest(".q-edit"), out = s.querySelector(".try-res");
+    const lines = n => v(s, n).split("\n").filter(x => x.trim());
+    const j = await api("POST", "/api/a/grade-test", {answer: v(s, "answer"), accept: lines("accept"), pattern: lines("pattern"), value: v(s, "try")});
+    out.replaceChildren(
+      j.errors.length ? el("span", {style: "color:var(--ng)", text: j.errors.join(" / ")}) :
+      el("b", {style: `color:var(${j.correct ? "--ok" : "--ng"})`}, j.correct ? "○ 正解（" : "× 不正解",
+        j.correct && j.pattern ? el("code", {class: "rx", text: j.pattern}) : null, j.correct ? `${j.by}）` : ""),
+      el("span", {class: "muted small", text: `　比較した形：${j.normalized.join(" ／ ")}`}));
+  }));
+  f.querySelectorAll('[name="try"]').forEach(x => x.addEventListener("keydown", ev => {
+    if (ev.key === "Enter") { ev.preventDefault(); x.closest(".grade-test").querySelector("[data-try]").click(); }
+  }));
   $("#diff-btn").addEventListener("click", () => send(true));
   $("#save-btn").addEventListener("click", () => send(false));
 }

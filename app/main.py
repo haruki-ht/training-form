@@ -793,6 +793,34 @@ async def a_content_save(request: Request, course: str, ex_id: str):
             "error": store.errors.get(c.source)}
 
 
+@app.post("/api/a/grade-test")
+async def a_grade_test(request: Request):
+    """編集画面の「判定を試す」：短文の正解・別解・正規表現で、試しの回答が正解になるかを返す。"""
+    require_json_header(request)
+    need_admin(request)
+    from .content import Question, _patterns, grade, normalize, normalize_light
+    b = await request.json()
+    warns: list[str] = []
+    pats = _patterns([str(x) for x in (b.get("pattern") or []) if str(x).strip()], "正規表現", warns)
+    q = Question(id="t", type="short", prompt="t", answer=(str(b.get("answer") or "").strip() or None),
+                 accept=[str(x).strip() for x in (b.get("accept") or []) if str(x).strip()], pattern=pats,
+                 gradable=True)
+    v = str(b.get("value") or "")
+    by, hit = "", None
+    if v.strip():
+        n = normalize(v)
+        if q.answer and n == normalize(q.answer):
+            by = "正解と一致"
+        elif any(n == normalize(a) for a in q.accept):
+            by = "別解と一致"
+        else:
+            from .content import _compile
+            hit = next((p for p in pats for f in {n, normalize_light(v)} if _compile(p).fullmatch(f)), None)
+            by = " と一致・正規表現" if hit else ""
+    return {"correct": bool(v.strip()) and bool(grade(q, v)), "by": by, "pattern": hit if v.strip() and not by.startswith(("正解", "別解")) else None, "errors": warns,
+            "normalized": [normalize(v), normalize_light(v)]}
+
+
 @app.get("/admin/content/{course}/key.md")
 def admin_key_md(request: Request, course: str, volatile: int = 0):
     need_admin(request)

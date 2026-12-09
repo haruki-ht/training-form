@@ -310,8 +310,8 @@ class Service:
                     cnt[k] += 1
                     disp.setdefault(k, str(a["value"]).strip())
                 if q.gradable:
-                    ok = {normalize(x) for x in [q.answer, *q.accept]}
-                    d["wrong_top"] = [{"text": disp[k], "count": c} for k, c in cnt.most_common() if k not in ok][:8]
+                    d["wrong_top"] = [{"text": disp[k], "count": c} for k, c in cnt.most_common()
+                                      if not grade(q, disp[k])][:8]
                 d["top"] = [{"text": disp[k], "count": c} for k, c in cnt.most_common(8)]
             if q.type in ("short", "long", "grid_text"):
                 d["texts"] = [{"participant_id": pid, "user_id": parts[pid]["user_id"] if pid in parts else "?",

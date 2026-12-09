@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import functools
 import os
 import re
 import sys
@@ -52,6 +53,7 @@ class Question:
     columns: list[dict] = field(default_factory=list)  # grid/grid_text
     answer: Any = None
     accept: list[str] = field(default_factory=list)  # short の別解
+    pattern: list[str] = field(default_factory=list)  # short の正規表現（回答全体と一致すれば正解）
     auto_grade: bool = False
     explanation: str = ""
     volatile: bool = False
@@ -80,7 +82,7 @@ class Question:
 
     def key(self) -> dict:
         """正解・解説（公開後または講師用）。"""
-        return {"answer": self.answer, "accept": self.accept, "explanation": self.explanation,
+        return {"answer": self.answer, "accept": self.accept, "pattern": self.pattern, "explanation": self.explanation,
                 "answer_text": answer_text(self)}
 
 
@@ -127,6 +129,29 @@ class Course:
         return next((k["label"] for k in self.kinds if k["id"] == kind), kind)
 
 
+def _patterns(raw: Any, where: str, warns: list[str]) -> list[str]:
+    """pattern（正規表現。1つでも、リストでもよい）。書き間違いは警告して外す。"""
+    if raw is None:
+        return []
+    out = []
+    for p in (raw if isinstance(raw, list) else [raw]):
+        p = str(p).strip()
+        if not p:
+            continue
+        try:
+            _compile(p)
+        except re.error as e:
+            warns.append(f"{where}: pattern {p!r} は正規表現として正しくありません（{e}）。この pattern は使いません")
+            continue
+        out.append(p)
+    return out
+
+
+@functools.lru_cache(maxsize=2048)
+def _compile(p: str) -> re.Pattern:
+    return re.compile(p, re.IGNORECASE)
+
+
 def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
     if not isinstance(raw, dict):
         raise ContentError(f"{where}: 設問は辞書で書いてください")
@@ -138,7 +163,7 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
     if qtype not in QUESTION_TYPES:
         raise ContentError(f"{where}: type は {sorted(QUESTION_TYPES)} のいずれか: {qtype!r}")
     unknown = set(raw) - {"id", "type", "prompt", "options", "rows", "columns", "answer", "accept",
-                          "auto_grade", "explanation", "volatile", "placeholder", "note", "review"}
+                          "auto_grade", "explanation", "volatile", "placeholder", "note", "review", "pattern"}
     if unknown:
         warns.append(f"{where}: 不明な項目 {sorted(unknown)}（無視します）")
     q = Question(
@@ -146,11 +171,15 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         options=_opts(raw.get("options")), rows=[str(r) for r in (raw.get("rows") or [])],
         columns=_opts(raw.get("columns")), answer=raw.get("answer"),
         accept=[str(a) for a in (raw.get("accept") or [])],
+        pattern=_patterns(raw.get("pattern"), where, warns),
         auto_grade=bool(raw.get("auto_grade", False)), explanation=str(raw.get("explanation") or "").strip(),
         volatile=bool(raw.get("volatile", False)), placeholder=str(raw.get("placeholder") or ""),
     )
     if not q.prompt:
         raise ContentError(f"{where}: prompt がありません")
+    if q.pattern and qtype != "short":
+        warns.append(f"{where}: pattern は short だけで使えます（無視します）")
+        q.pattern = []
     if qtype in ("single", "multi") and len(q.options) < 2:
         raise ContentError(f"{where}: {qtype} には options が2つ以上必要です")
     if qtype in ("grid", "grid_text") and (not q.rows or not q.columns):
@@ -174,8 +203,8 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
                   and all(str(v) in cols for v in q.answer.values()))
             why = "answer は {行: 列のキー} で全行を書いてください"
         elif qtype == "short":
-            ok = q.answer is not None and str(q.answer).strip() != ""
-            why = "answer がありません"
+            ok = (q.answer is not None and str(q.answer).strip() != "") or bool(q.pattern)
+            why = "answer も pattern もありません"
         else:
             ok, why = False, f"{qtype} は自動採点できません"
         if ok:
@@ -305,6 +334,15 @@ def normalize(s: Any) -> str:
     return t.rstrip(".。")
 
 
+def normalize_light(s: Any) -> str:
+    """normalize と同じだが、空白は消さずに1つにそろえる（正規表現で単語の区切りを使えるように）。"""
+    t = unicodedata.normalize("NFKC", str(s or "")).strip().lower()
+    for a, b in _DEFANG:
+        t = t.replace(a, b)
+    t = re.sub(r"\s+", " ", t)
+    return t.rstrip(".。")
+
+
 def grade(q: Question, value: Any) -> bool | None:
     """自動採点。採点しない設問・未回答は None。"""
     if not q.gradable or value in (None, "", [], {}):
@@ -319,7 +357,13 @@ def grade(q: Question, value: Any) -> bool | None:
         return all(str(value.get(r, "")) == str(q.answer[r]) for r in q.rows)
     if q.type == "short":
         v = normalize(value)
-        return any(v == normalize(a) for a in [q.answer, *q.accept])
+        if any(v == normalize(a) for a in [q.answer, *q.accept] if a is not None and str(a).strip()):
+            return True
+        if q.pattern:
+            # 正規表現は「空白を除いた形」と「空白を1つにそろえた形」の両方で、回答全体との一致を見る
+            forms = {v, normalize_light(value)}
+            return any(_compile(p).fullmatch(f) for p in q.pattern for f in forms if len(f) <= 2000)
+        return False
     return None
 
 

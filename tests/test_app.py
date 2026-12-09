@@ -208,3 +208,22 @@ def test_content_edit_api(admin):
                    json={"base_hash": h, "dry_run": True, "data": {"questions": {"q1": {"explanation": "テスト"}}}})
     assert r.json()["ok"] and r.json()["changed"] and "+" in r.json()["diff"]
     assert admin.get("/admin/content/osint-basic-v2/download").text.startswith("#")
+
+
+def test_pattern():
+    c = parse_course({"course": "t", "exercises": [{"id": "e", "kind": "mini", "questions": [
+        {"id": "q", "type": "short", "prompt": "p", "answer": "a.dns.jp 〜 h.dns.jp のいずれか",
+         "pattern": [r"[a-h]\.dns\.jp", r"(dara|toby)\.ns\.cloudflare\.com(,(dara|toby)\.ns\.cloudflare\.com)?"],
+         "auto_grade": True},
+        {"id": "bad", "type": "short", "prompt": "p", "pattern": "([", "auto_grade": True}]}]})
+    q, bad = c.exercises[0].questions
+    assert q.gradable and grade(q, "C.DNS.JP.") and grade(q, "ｈ.dns.jp") and not grade(q, "i.dns.jp")
+    assert grade(q, "dara.ns.cloudflare.com, toby.ns.cloudflare.com") and not grade(q, "x.dns.jp")
+    assert not bad.gradable and any("正規表現" in w for w in c.warnings)
+
+
+def test_grade_test_api(admin):
+    r = admin.post("/api/a/grade-test", headers=H, json={"answer": "x", "pattern": [r"[a-h]\.dns\.jp"],
+                                                        "value": "B.dns.jp"}).json()
+    assert r["correct"] and "正規表現" in r["by"] and r["pattern"] == r"[a-h]\.dns\.jp"
+    assert admin.post("/api/a/grade-test", headers=H, json={"pattern": ["(["], "value": "a"}).json()["errors"]

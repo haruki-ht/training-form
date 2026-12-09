@@ -31,6 +31,7 @@
       {% if q.gradable %}<span class="badge b-submitted">自動採点</span>{% endif %}
       {% if q.options %}<div class="muted small">{% for o in q.options %}{{ o.key }}{% if o.key != o.label %}：{{ o.label }}{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>{% endif %}</th>
       <td><div style="white-space:pre-wrap"><b>{{ q.key().answer_text }}</b></div>
+        {% if q.pattern %}<div class="small">正規表現：{% for x in q.pattern %}<code class="rx">{{ x }}</code>{% if not loop.last %}　{% endif %}{% endfor %}</div>{% endif %}
         {% if q.explanation %}<div class="muted small" style="white-space:pre-wrap">{{ q.explanation }}</div>{% endif %}</td></tr>
   {% endif %}{% endfor %}
   </table>

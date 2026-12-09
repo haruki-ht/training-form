@@ -103,6 +103,15 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
                 m["accept"] = acc
             else:
                 m.pop("accept", None)
+    if "pattern" in d and q.type == "short":
+        pats = [str(x).strip() for x in (d.get("pattern") or []) if str(x).strip()]
+        cur = m.get("pattern")
+        cur = [str(x) for x in (cur if isinstance(cur, list) else [cur] if cur else [])]
+        if pats != cur:
+            if pats:
+                m["pattern"] = pats
+            else:
+                m.pop("pattern", None)
     if "auto_grade" in d:
         _set_bool(m, "auto_grade", d["auto_grade"], m.get("auto_grade", False))
     if "explanation" in d:
@@ -180,6 +189,9 @@ def edit_exercise(path: Path, course: Course, ex_id: str, data: dict, base_hash:
     y.dump(doc, out)
     text = out.getvalue()
     new = parse_course(pyyaml.safe_load(text), path.name)  # 読み込みと同じ検証
+    bad = [w for w in new.warnings if f"/{ex_id}." in w and "正規表現として正しくありません" in w]
+    if bad:
+        raise ContentError(" / ".join(bad))
     if new.id != course.id:
         raise ContentError("講座IDは変更できません")
     ne = new.exercise(ex_id)

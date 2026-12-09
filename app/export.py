@@ -79,6 +79,8 @@ def answer_key_md(c: Course, only_volatile: bool = False) -> str:
                 k = q.key()
                 if k["answer_text"]:
                     out.append(f"    - 答え：{k['answer_text']}")
+                if q.pattern:
+                    out.append("    - 正規表現：" + "　".join(f"`{x}`" for x in q.pattern))
                 if q.explanation:
                     out.append(f"    - 解説：{q.explanation}")
             out.append("")
