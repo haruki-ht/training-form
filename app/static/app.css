@@ -574,3 +574,25 @@ table.qa tr:last-child>*{border-bottom:none!important}
 @media(max-width:1100px){.act-grid{grid-template-columns:1fr 1fr}.act-grid>.act:first-child{grid-column:1/-1}}
 @media(max-width:700px){.act-grid{grid-template-columns:1fr}}
 .texts .t.focus{box-shadow:inset 0 0 0 2px var(--accent);border-radius:var(--r-ctl)}
+/* 新しい解答フォーム */
+.inline-two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+input[type=file].file{display:block;width:100%;margin-top:6px;font:inherit;font-size:13.5px;padding:8px;border:1px dashed var(--control);
+  border-radius:var(--r-ctl);background:var(--raised);font-weight:400}
+input[type=file].file::file-selector-button{font:inherit;font-size:13px;font-weight:500;margin-right:12px;padding:5px 12px;
+  border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);color:var(--ink);cursor:pointer}
+.dl-list{margin-top:24px;padding-top:16px;border-top:1px solid var(--rule)}
+.dl-list h3{margin:0 0 6px;font-size:13px;color:var(--sub);font-weight:500}
+.dl-list ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13.5px}
+.new-course .card>.error{margin-bottom:16px}
+/* 開催回の削除ダイアログ */
+dialog.confirm{border:1px solid var(--border);border-radius:12px;padding:24px;width:min(480px,calc(100vw - 32px));
+  box-shadow:0 20px 48px rgba(17,24,39,.22);color:var(--ink)}
+dialog.confirm::backdrop{background:rgba(17,24,39,.4)}
+dialog.confirm h2{margin:0 0 8px;font-size:17px}
+dialog.confirm p{margin:0 0 12px}
+dialog.confirm .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+dialog.confirm button.danger:not(:disabled){background:var(--ng);color:#fff;border-color:var(--ng)}
+dialog.confirm button.danger:not(:disabled):hover{background:#9a1d1d}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button.del-ev{padding:4px 10px;font-size:12.5px}
+button.del-ev:hover{color:var(--ng-ink);border-color:#f6c1ba;background:var(--ng-l)}

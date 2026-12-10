@@ -7,7 +7,7 @@
 </div>
 {% if errors %}<div class="error">設問データの読み込みエラーがあります。<a href="/admin/content">設問データ</a>を確認してください。</div>{% endif %}
 <table class="list card resp" style="margin-bottom:24px">
-  <tr><th>開催回</th><th>講座</th><th class="r">受講者</th><th>状態</th><th>保存期限</th><th class="r">作成</th></tr>
+  <tr><th>開催回</th><th>講座</th><th class="r">受講者</th><th>状態</th><th>保存期限</th><th class="r">作成</th><th class="r"><span class="sr-only">操作</span></th></tr>
   {% for e in events %}
   <tr>
     <td><a href="/admin/events/{{ e.id }}" style="font-weight:600">{{ e.name }}</a></td>
@@ -16,8 +16,10 @@
     <td>{% if e.status == 'open' %}<span class="badge b-correct">受付中</span>{% else %}<span class="badge b-none">終了</span>{% endif %}</td>
     <td class="small">{{ e.retention_until or '—' }}{% if e.retention_until and e.retention_until < today %} <span class="badge b-wrong">期限切れ・削除してください</span>{% endif %}</td>
     <td class="r small nowrap">{{ fmt_time(e.created_at) }}</td>
+    <td class="r"><button type="button" class="sub small del-ev" data-id="{{ e.id }}" data-name="{{ e.name }}" data-n="{{ e.n }}"
+        data-sub="{{ e.n_sub }}" data-open="{{ 1 if e.status == 'open' else 0 }}" aria-label="「{{ e.name }}」を削除">削除</button></td>
   </tr>
-  {% else %}<tr><td colspan="6" class="muted">まだありません。下のフォームで作成してください。</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="7" class="muted">まだありません。下のフォームで作成してください。</td></tr>{% endfor %}
 </table>
 
 <form class="card new-ev" method="post" action="/admin/events" id="new">
@@ -39,4 +41,33 @@
   </div>
   <div class="foot"><button>作成</button></div>
 </form>
+<dialog class="confirm" id="del-dlg" aria-labelledby="del-h">
+  <form method="post" id="del-form">
+    <input type="hidden" name="back" value="list">
+    <h2 id="del-h">開催回を削除</h2>
+    <p>「<b id="del-name"></b>」と、その受講者ID <b id="del-n"></b> 人・提出 <b id="del-sub"></b> 件をすべて削除します。消したデータは戻せません。</p>
+    <p class="error" id="del-open" hidden>この開催回は受付中です。研修中でないか確認してください。</p>
+    <p class="muted small">必要なら先に開催回の画面から「回答を CSV で出力」してください。</p>
+    <label class="field">確認のため、開催回の名前を入力<input type="text" name="confirm" id="del-confirm" autocomplete="off"></label>
+    <div class="acts"><button type="button" class="sub" id="del-cancel">やめる</button><button class="danger" id="del-ok" disabled>削除する</button></div>
+  </form>
+</dialog>
 {% endblock %}
+{% block scripts %}<script>
+(() => {
+  const d = document.getElementById("del-dlg"), f = document.getElementById("del-form"), c = document.getElementById("del-confirm"),
+        ok = document.getElementById("del-ok");
+  let name = "";
+  document.querySelectorAll(".del-ev").forEach(b => b.addEventListener("click", () => {
+    name = b.dataset.name;
+    f.action = `/admin/events/${b.dataset.id}/delete`;
+    document.getElementById("del-name").textContent = name;
+    document.getElementById("del-n").textContent = b.dataset.n;
+    document.getElementById("del-sub").textContent = b.dataset.sub;
+    document.getElementById("del-open").hidden = b.dataset.open !== "1";
+    c.value = ""; ok.disabled = true; d.showModal(); c.focus();
+  }));
+  c.addEventListener("input", () => { ok.disabled = c.value.trim() !== name; });
+  document.getElementById("del-cancel").addEventListener("click", () => d.close());
+})();
+</script>{% endblock %}

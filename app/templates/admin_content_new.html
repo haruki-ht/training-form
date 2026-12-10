@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}新しい解答フォーム - 設問データ{% endblock %}
+{% block content %}
+<div class="crumb"><a href="/admin/content">← 設問データ</a></div>
+<div class="title-row">
+  <div class="tt"><h1>新しい解答フォーム</h1>
+    <p class="lede">1 つの解答フォーム（講座）は content/ の YAML 1 ファイルです。作ったあとは「開催回を作る」で講座として選べます。</p></div>
+</div>
+{% if not writable %}<div class="error">サーバの content/ に書き込めないため作成できません（docs/OPERATIONS.md「画面での設問データの編集」を参照）。</div>{% endif %}
+<div class="panel-grid new-course">
+  <form class="card" method="post" action="/admin/content/new">
+    <h2>ひな形から作る</h2>
+    <p class="muted">ひな形か既存の講座を複製して、名前と講座IDだけを変えたファイルを作ります。設問・正解は作ったあとに各演習の「編集」で直します。</p>
+    {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+    <label class="field">元にするもの
+      <select name="source">
+        {% if has_template %}<option value="_template.yaml" {{ 'selected' if f.source == '_template.yaml' }}>ひな形（確認テスト・ハンズオンの例。選択・複数選択・短文・表・記述）</option>{% endif %}
+        {% if courses %}<optgroup label="既存の講座を複製（演習・設問・正解をすべて写す）">
+        {% for c in courses %}<option value="{{ c.source }}" {{ 'selected' if f.source == c.source }}>{{ c.title }}（{{ c.exercises|length }} 演習）</option>{% endfor %}
+        </optgroup>{% endif %}
+      </select></label>
+    <label class="field">名前<input type="text" name="title" value="{{ f.title }}" required placeholder="例：フィッシング対策研修">
+      <span class="hint-t">受講者と講師の画面に出る名前です。</span></label>
+    <label class="field">講座ID<input type="text" name="course" value="{{ f.course }}" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}"
+        placeholder="例：phishing-2027" autocapitalize="off" spellcheck="false" style="font-family:var(--mono)">
+      <span class="hint-t">英数字と - _ .。ファイル名（content/講座ID.yaml）になり、開催回・回答データはこの ID で結び付くので、使い始めたら変えません。</span></label>
+    <div class="inline-two">
+      <label class="field">版<input type="text" name="version" value="{{ f.version }}" placeholder="2027-01"><span class="hint-t">提出時に記録されます。</span></label>
+      <label class="field">並び順<input type="number" name="order" value="{{ f.order }}" min="0"><span class="hint-t">小さいほど前に並びます。</span></label>
+    </div>
+    <label class="field">説明（任意）<textarea name="description" rows="2" placeholder="設問データの一覧に出る説明。空なら元のまま">{{ f.description }}</textarea></label>
+    <button {{ 'disabled' if not writable }}>作成</button>
+  </form>
+
+  <form class="card" method="post" action="/admin/content/upload" enctype="multipart/form-data">
+    <h2>YAML ファイルから作る</h2>
+    <p class="muted">手元で書いた YAML をアップロードします。読み込みと同じ検査を通ったものだけ保存します。演習・設問を増やすときも、ダウンロード → 編集 → ここで上書き、の順で直せます。</p>
+    {% if upload_error %}<div class="error" role="alert">{{ upload_error }}</div>{% endif %}
+    <label class="field">ファイル（.yaml・UTF-8、2 MB まで）<input type="file" name="file" accept=".yaml,.yml" required class="file"></label>
+    <div class="checks"><label><input type="checkbox" name="overwrite" value="1"><span>同じ講座IDがあれば上書きする
+      <span class="hint-t">今の版はサーバの data/backup/content/ に残ります。演習・設問の ID が変わると、その分の回答は集計に出なくなります。</span></span></label></div>
+    <button {{ 'disabled' if not writable }}>アップロード</button>
+    <div class="dl-list">
+      <h3>書くときの材料</h3>
+      <ul>
+        {% if has_template %}<li><a href="/admin/content/new/template.yaml">ひな形の YAML をダウンロード</a><span class="muted">　各形式の設問の書き方の例</span></li>{% endif %}
+        {% for c in courses %}<li><a href="/admin/content/{{ c.id }}/download">{{ c.title }} の YAML</a><span class="muted">　{{ c.source }}</span></li>{% endfor %}
+      </ul>
+      <p class="muted small" style="margin:8px 0 0">項目の説明は docs/CONTENT_GUIDE.md にあります。作成・アップロードした YAML は、GitHub の content/ にも反映してください。</p>
+    </div>
+  </form>
+</div>
+{% endblock %}

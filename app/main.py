@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -668,12 +668,12 @@ def admin_participant_download(request: Request, eid: int, pid: int):
 
 
 @app.post("/admin/events/{eid}/delete")
-def admin_delete_event(request: Request, eid: int, confirm: str = Form("")):
+def admin_delete_event(request: Request, eid: int, confirm: str = Form(""), back: str = Form("")):
     a = need_admin(request)
     ev = get_event(eid)
     if confirm.strip() != ev["name"]:
         flash(request, "確認のための名前が一致しません。削除していません。")
-        return redirect(f"/admin/events/{eid}#danger")
+        return redirect("/admin" if back == "list" else f"/admin/events/{eid}#danger")
     db.x("DELETE FROM events WHERE id=?", (eid,))
     db.audit(a, "event.delete", ev["name"])
     flash(request, f"開催回「{ev['name']}」と、その受講者・回答をすべて削除しました")
@@ -701,8 +701,10 @@ def admin_reset_event(request: Request, eid: int, confirm: str = Form("")):
 def admin_content(request: Request):
     need_admin(request)
     edits = {}
-    for r in db.q("SELECT ts, actor, detail FROM audit_log WHERE action='content.edit' ORDER BY id"):
-        edits[r["detail"].split(" ")[0]] = {"ts": r["ts"], "actor": r["actor"]}
+    labels = {"content.edit": "画面で編集", "content.create": "画面で作成", "content.upload": "アップロード"}
+    for r in db.q("SELECT ts, actor, action, detail FROM audit_log WHERE action IN ('content.edit','content.create','content.upload')"
+                  " ORDER BY id"):
+        edits[r["detail"].split(" ")[0].split("（")[0]] = {"ts": r["ts"], "actor": r["actor"], "label": labels[r["action"]]}
     return render(request, "admin_content.html", courses=list(store.courses.values()), errors=store.errors,
                   content_dir=str(CONTENT_DIR), edits=edits)
 
@@ -714,6 +716,116 @@ def admin_content_reload(request: Request):
     db.audit(a, "content.reload", json.dumps({"ok": list(store.courses), "ng": list(store.errors)}))
     flash(request, "設問データを読み直しました" + (f"（エラー {len(store.errors)} 件）" if store.errors else ""))
     return redirect("/admin/content")
+
+
+# ---------------------------------------------------------------- 解答フォーム（講座）の新規作成・アップロード
+TEMPLATE_FILE = "_template.yaml"  # content/ のひな形（_ で始まるので講座としては読み込まれない）
+
+
+def _new_defaults() -> dict:
+    orders = [c.order for c in store.courses.values()]
+    return {"course": "", "title": "", "description": "", "source": TEMPLATE_FILE,
+            "version": datetime.now(JST).strftime("%Y-%m"), "order": (max(orders) // 10 * 10 + 10) if orders else 10}
+
+
+def _render_new(request: Request, error: str | None = None, form: dict | None = None, upload_error: str | None = None):
+    return render(request, "admin_content_new.html", f={**_new_defaults(), **(form or {})}, courses=list(store.courses.values()),
+                  has_template=(CONTENT_DIR / TEMPLATE_FILE).is_file(), writable=os.access(CONTENT_DIR, os.W_OK),
+                  error=error, upload_error=upload_error)
+
+
+@app.get("/admin/content/new", response_class=HTMLResponse)
+def admin_content_new(request: Request):
+    need_admin(request)
+    return _render_new(request)
+
+
+@app.get("/admin/content/new/template.yaml")
+def admin_content_template(request: Request):
+    """ひな形の YAML をダウンロードする（手元で書いてからアップロードするとき）。"""
+    need_admin(request)
+    path = CONTENT_DIR / TEMPLATE_FILE
+    if not path.is_file():
+        raise HTTPException(404)
+    return Response(path.read_bytes(), media_type="application/x-yaml; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=template.yaml"})
+
+
+@app.post("/admin/content/new")
+def admin_content_create(request: Request, course: str = Form(""), title: str = Form(""), source: str = Form(TEMPLATE_FILE),
+                         version: str = Form(""), order: str = Form("90"), description: str = Form("")):
+    """ひな形（または既存の講座の複製）から、新しい講座の YAML を作る。"""
+    a = need_admin(request)
+    form = {"course": course.strip(), "title": title.strip(), "source": source, "version": version.strip(),
+            "order": order.strip(), "description": description.strip()}
+    cid = form["course"]
+    from .content import ID_RE
+    if not ID_RE.match(cid):
+        return _render_new(request, "講座IDは英数字と - _ . で、英数字から始めてください（例：phishing-2027）", form)
+    if not form["title"]:
+        return _render_new(request, "名前を入れてください", form)
+    if store.get(cid):
+        return _render_new(request, f"講座ID「{cid}」はすでにあります（{store.get(cid).source}）。別のIDにしてください", form)
+    try:
+        order_n = int(form["order"] or 90)
+    except ValueError:
+        return _render_new(request, "並び順は数字で入れてください", form)
+    srcs = {TEMPLATE_FILE: CONTENT_DIR / TEMPLATE_FILE, **{c.source: CONTENT_DIR / c.source for c in store.courses.values()}}
+    src = srcs.get(source)
+    if not src or not src.is_file():
+        return _render_new(request, "ひな形が見つかりません", form)
+    path = CONTENT_DIR / f"{cid}.yaml"
+    if path.exists():
+        return _render_new(request, f"content/{path.name} がすでにあります（読み込みエラーのファイルかもしれません）。別のIDにしてください", form)
+    try:
+        text = content_edit.from_template(src.read_text(encoding="utf-8"), cid, form["title"],
+                                          form["version"] or _new_defaults()["version"], order_n, form["description"] or None)
+        c = content_edit.check_course_text(text, path.name)
+        content_edit.write_new(path, text)
+    except ContentError as ex:
+        return _render_new(request, str(ex), form)
+    except OSError as ex:
+        return _render_new(request, f"ファイルを作れません（{ex.strerror}）。サーバの content/ の権限を確認してください", form)
+    store.reload()
+    db.audit(a, "content.create", f"{path.name}（ひな形 {source}）")
+    flash(request, f"解答フォーム「{c.title}」を作りました（content/{path.name}）。各演習の「編集」で設問・正解を直せます。"
+                   "演習・設問を増やすときは YAML をダウンロードして編集し、「YAML ファイルから作る」で上書きしてください。")
+    return redirect(f"/admin/content/{cid}")
+
+
+@app.post("/admin/content/upload")
+async def admin_content_upload(request: Request, file: UploadFile = File(...), overwrite: str = Form("")):
+    """YAML ファイルから講座を作る。同じ講座IDがあるときは overwrite のときだけ置き換える（前の版はバックアップ）。"""
+    a = need_admin(request)
+    raw = await file.read(content_edit.MAX_UPLOAD + 1)
+    name = Path(file.filename or "").name
+    if not name.lower().endswith((".yaml", ".yml")):
+        return _render_new(request, upload_error="拡張子が .yaml か .yml のファイルを選んでください")
+    try:
+        text = content_edit.decode_upload(raw)
+        c = content_edit.check_course_text(text, name)
+    except ContentError as ex:
+        return _render_new(request, upload_error=str(ex))
+    old = store.get(c.id)
+    path = CONTENT_DIR / (old.source if old else f"{c.id}.yaml")
+    if path.exists() and not overwrite:
+        what = f"講座ID「{c.id}」（{old.title}）" if old else f"content/{path.name}"
+        return _render_new(request, upload_error=f"{what}はすでにあります。置き換えるときは「同じ講座IDがあれば上書きする」にチェックしてください")
+    try:
+        if path.exists():
+            stamp = datetime.now(JST).strftime("%Y%m%d_%H%M%S")
+            bk = content_edit.write_atomic(path, text, DATA_DIR / "backup" / "content", stamp)
+            note = f"上書き（バックアップ {bk.name}）"
+        else:
+            content_edit.write_new(path, text)
+            note = "新規"
+    except OSError as ex:
+        return _render_new(request, upload_error=f"ファイルに書き込めません（{ex.strerror}）。サーバの content/ の権限を確認してください")
+    store.reload()
+    db.audit(a, "content.upload", f"{path.name} {note}（元のファイル名 {name}）")
+    warn = f" 警告 {len(c.warnings)} 件は「設問データ」に表示しています。" if c.warnings else ""
+    flash(request, f"「{c.title}」を{'置き換え' if note != '新規' else '作成し'}ました（content/{path.name}、{len(c.exercises)} 演習）。{warn}")
+    return redirect(f"/admin/content/{c.id}")
 
 
 @app.get("/admin/content/{course}", response_class=HTMLResponse)

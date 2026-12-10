@@ -3,9 +3,10 @@
 <div class="title-row">
   <div class="tt"><h1>設問データ</h1>
     <p class="lede">元データは <code>{{ content_dir }}</code> の YAML（1 ファイル＝1 講座）。ファイルを変えたら「読み直す」を押してください（再起動は不要）。</p></div>
-  <div class="acts"><form method="post" action="/admin/content/reload" style="margin:0"><button class="sub">読み直す</button></form></div>
+  <div class="acts"><form method="post" action="/admin/content/reload" style="margin:0"><button class="sub">読み直す</button></form>
+    <a class="btn" href="/admin/content/new">新しい解答フォーム</a></div>
 </div>
-<p class="src-note">画面で正解・解説を直したら「YAML」でダウンロードし、GitHub の content/ に反映してください。反映するまで、配置し直してもサーバの内容が残ります。書き方は docs/CONTENT_GUIDE.md。</p>
+<p class="src-note">画面で作成・編集・アップロードしたら「YAML」でダウンロードし、GitHub の content/ に反映してください。反映するまで、配置し直してもサーバの内容が残ります。書き方は docs/CONTENT_GUIDE.md。</p>
 {% for name, err in errors.items() %}<div class="error"><b>{{ name }}</b>：{{ err }}<br><span class="small">このファイルは前回読み込めた内容のまま動いています。</span></div>{% endfor %}
 <div class="card" style="padding:0">
   {% for c in courses %}
@@ -16,7 +17,7 @@
       <h2><a href="/admin/content/{{ c.id }}" style="color:var(--ink)">{{ c.title }}</a></h2>
       <div class="muted">{{ c.description }}</div>
       <div class="muted small" style="margin-top:4px">{% for k in c.kinds %}{{ k.label }} {{ c.exercises|selectattr('kind', 'equalto', k.id)|list|length }}{% if not loop.last %}・{% endif %}{% endfor %}　｜　ID {{ c.id }}・版 {{ c.version }}・{{ c.source }}</div>
-      {% if edits.get(c.source) %}<div class="ed"><span class="dot"></span> 画面で編集：{{ fmt_time(edits[c.source].ts) }}（{{ edits[c.source].actor }}）</div>{% endif %}
+      {% if edits.get(c.source) %}<div class="ed"><span class="dot"></span> {{ edits[c.source].label }}：{{ fmt_time(edits[c.source].ts) }}（{{ edits[c.source].actor }}）</div>{% endif %}
       {% for w in c.warnings %}<div class="w">警告：{{ w }}</div>{% endfor %}
     </div>
     <div class="fig"><b>{{ c.exercises|length }}</b>演習</div>

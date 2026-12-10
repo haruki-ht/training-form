@@ -31,7 +31,9 @@ class Service:
 
     def events(self) -> list[dict]:
         out = []
-        for r in self.db.q("SELECT e.*, (SELECT COUNT(*) FROM participants p WHERE p.event_id=e.id) AS n "
+        for r in self.db.q("SELECT e.*, (SELECT COUNT(*) FROM participants p WHERE p.event_id=e.id) AS n, "
+                           "(SELECT COUNT(*) FROM submissions s JOIN participants p ON p.id=s.participant_id "
+                           " WHERE p.event_id=e.id AND s.submitted_at IS NOT NULL) AS n_sub "
                            "FROM events e ORDER BY e.id DESC"):
             e = dict(r)
             e["courses"] = json.loads(e["courses"])

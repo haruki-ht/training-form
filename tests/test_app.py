@@ -272,3 +272,57 @@ def test_content_edit_pattern_quoting(tmp_path):
     pat = r"(?=.*a\.b)(?=.*[,、]?c).*"
     text, new = content_edit.edit_exercise(path, c, "ch1-3", {"questions": {"q3": {"pattern": [pat]}}}, None)
     assert new.exercise("ch1-3").question("q3").pattern == [pat]
+
+
+def test_content_create_upload_and_event_delete(admin, tmp_path, monkeypatch):
+    """解答フォームの新規作成（ひな形・複製）、YAML のアップロード、開催回一覧からの削除。"""
+    import shutil
+
+    import app.main as m
+    for f in ["_template.yaml", "osint-basic-v2.yaml"]:
+        shutil.copy(ROOT / "content" / f, tmp_path / f)
+    monkeypatch.setattr(m, "CONTENT_DIR", tmp_path)
+    monkeypatch.setattr(store, "dir", tmp_path)
+    store.reload()
+    try:
+        assert "ひな形から作る" in admin.get("/admin/content/new").text
+        # ひな形から：ID と名前だけ変わり、コメントは残る
+        r = admin.post("/admin/content/new", data={"course": "phish-27", "title": "フィッシング研修", "source": "_template.yaml",
+                                                   "version": "2027-01", "order": "50"})
+        assert r.url.path == "/admin/content/phish-27"
+        text = (tmp_path / "phish-27.yaml").read_text(encoding="utf-8")
+        assert "course: phish-27" in text and "title: フィッシング研修" in text and text.startswith("# 新しいトレーニングのひな形")
+        assert store.get("phish-27").title == "フィッシング研修" and store.get("phish-27").order == 50
+        # 同じ ID・不正な ID は作らない
+        assert "すでにあります" in admin.post("/admin/content/new", data={"course": "phish-27", "title": "x"}).text
+        assert "英数字" in admin.post("/admin/content/new", data={"course": "日本語", "title": "x"}).text
+        # 既存講座の複製
+        admin.post("/admin/content/new", data={"course": "basic-copy", "title": "基礎（複製）", "source": "osint-basic-v2.yaml"})
+        assert len(store.get("basic-copy").exercises) == len(store.get("osint-basic-v2").exercises)
+
+        # アップロード：新規 → 同じ ID は上書きのチェックがあるときだけ → 壊れた YAML・正規表現は保存しない
+        up = text.replace("course: phish-27", "course: upl").replace("title: フィッシング研修", "title: アップロード研修")
+        r = admin.post("/admin/content/upload", files={"file": ("upl.yaml", up.encode("utf-8-sig"), "application/x-yaml")})
+        assert r.url.path == "/admin/content/upl" and store.get("upl").title == "アップロード研修"
+        up2 = up.replace("title: アップロード研修", "title: 改訂版")
+        assert "すでにあります" in admin.post("/admin/content/upload", files={"file": ("a.yaml", up2.encode())}).text
+        r = admin.post("/admin/content/upload", files={"file": ("a.yaml", up2.encode())}, data={"overwrite": "1"})
+        assert store.get("upl").title == "改訂版" and not (tmp_path / "a.yaml").exists()
+        assert "YAML として読めません" in admin.post("/admin/content/upload", files={"file": ("b.yaml", b"course: [x\n")}).text
+        bad = up.replace("course: upl", "course: bad-re").replace("answer: MFA", "answer: MFA\n        pattern: ['(']")
+        assert "正規表現" in admin.post("/admin/content/upload", files={"file": ("c.yaml", bad.encode())}).text
+        assert not (tmp_path / "bad-re.yaml").exists()
+        assert "UTF-8" in admin.post("/admin/content/upload", files={"file": ("d.yaml", "course: あ".encode("cp932"))}).text
+        assert ".yaml" in admin.post("/admin/content/upload", files={"file": ("e.txt", b"x")}).text
+
+        # 開催回一覧からの削除：名前が違えば一覧に戻って残る、一致すれば削除
+        r = admin.post("/admin/events", data={"name": "消す回", "courses": ["upl"]})
+        eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+        assert 'class="sub small del-ev"' in admin.get("/admin").text
+        r = admin.post(f"/admin/events/{eid}/delete", data={"confirm": "違う", "back": "list"})
+        assert r.url.path == "/admin" and admin.get(f"/admin/events/{eid}").status_code == 200
+        r = admin.post(f"/admin/events/{eid}/delete", data={"confirm": "消す回", "back": "list"})
+        assert r.url.path == "/admin" and admin.get(f"/admin/events/{eid}").status_code == 404
+    finally:
+        monkeypatch.undo()
+        store.reload()

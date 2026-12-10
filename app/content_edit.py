@@ -241,3 +241,62 @@ def write_atomic(path: Path, text: str, backup_dir: Path, stamp: str) -> Path:
             os.unlink(tmp)
         raise
     return bk
+
+
+# ------------------------------------------------------------------ 講座（解答フォーム）の新規作成・アップロード
+
+MAX_UPLOAD = 2 * 1024 * 1024  # アップロードする YAML の上限（バイト）
+
+
+def check_course_text(text: str, name: str) -> Course:
+    """YAML の文字列を、読み込みと同じ規則で検査して講座を返す。正しくない正規表現も誤りにする。"""
+    try:
+        data = pyyaml.safe_load(text)
+    except pyyaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        where = f"（{mark.line + 1} 行目付近）" if mark else ""
+        raise ContentError(f"YAML として読めません{where}：{getattr(e, 'problem', None) or e}")
+    if not isinstance(data, dict):
+        raise ContentError("YAML の一番上は「course:」「title:」「exercises:」などの項目にしてください")
+    c = parse_course(data, name)
+    bad = [w for w in c.warnings if "正規表現として正しくありません" in w]
+    if bad:
+        raise ContentError(" / ".join(bad))
+    return c
+
+
+def decode_upload(raw: bytes) -> str:
+    if len(raw) > MAX_UPLOAD:
+        raise ContentError(f"ファイルが大きすぎます（上限 {MAX_UPLOAD // 1024 // 1024} MB）")
+    try:
+        return raw.decode("utf-8-sig").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        raise ContentError("文字コードを UTF-8 にして保存してください（Shift_JIS などは読めません）")
+
+
+def from_template(src: str, course_id: str, title: str, version: str, order: int, description: str | None) -> str:
+    """ひな形（または複製元の講座）の YAML の、講座ID・名前・版・並び順・説明だけを書き換えた文字列を返す。
+    コメントと書き方はそのまま残す。"""
+    y = _yaml()
+    doc = y.load(src)
+    if not isinstance(doc, CommentedMap):
+        raise ContentError("ひな形の YAML が読めません")
+    vals: list[tuple[str, Any]] = [("course", course_id), ("title", title), ("order", order), ("version", version)]
+    if description is not None:
+        vals.append(("description", LiteralScalarString(description.rstrip("\n") + "\n") if "\n" in description else description))
+    for i, (k, v) in enumerate(vals):
+        if k in doc:
+            doc[k] = v
+        else:  # ないときは、exercises の後ろではなく先頭の項目の並びに入れる
+            doc.insert(min(i, len(doc)), k, v)
+    out = io.StringIO()
+    y.dump(doc, out)
+    return out.getvalue()
+
+
+def write_new(path: Path, text: str) -> None:
+    """新しいファイルを作る（同じ名前のファイルがあれば作らない）。"""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o664)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chmod(path, 0o664)
