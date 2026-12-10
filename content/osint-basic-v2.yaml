@@ -626,7 +626,26 @@ exercises:
       api.ipfy[.]org
     note: IoC は JPCERT/CC Eyes「Attack Exploiting Legitimate Service by APT-C-60」の Appendix から引用
     questions:
-      - {id: q1, type: grid_text, prompt: 各通信先のIPアドレスと、割り当て組織・国を確認してください, rows: ["103.187.26[.]176", "bitbucket[.]org", "c.statcounter[.]com", "api.ipfy[.]org"], columns: [IPアドレス, 割り当て組織, 国], answer: 講座前に確認, auto_grade: false, volatile: true}
+      - id: q1
+        type: grid_text
+        prompt: 各通信先のIPアドレスと、割り当て組織・国を確認してください
+        rows: ["103.187.26[.]176", "bitbucket[.]org", "c.statcounter[.]com", "api.ipfy[.]org"]
+        columns: [IPアドレス, 割り当て組織, 国]
+        # 2026-12-10 に nslookup／whois で確認。講座前に値が変わっていないか確認する
+        answer: |-
+          103.187.26[.]176：103.187.26[.]176／Pace Vision Technology／マレーシア（MY）
+          bitbucket[.]org：104.192.140.24、104.192.140.25、104.192.140.26／ATLASSIAN-GLOBAL（104.192.136.0/21）／米国（US）
+          c.statcounter[.]com：172.66.169.241、104.20.23.96／Cloudflare, Inc.（172.64.0.0/13、104.16.0.0/12）／米国（US）
+          api.ipfy[.]org：74.63.219[.]252／Impreza Ltd.／米国（US）
+        auto_grade: false
+        volatile: true
+        explanation: |-
+          調べ方：ドメイン名は nslookup（または dig）で IP アドレスを引き、その IP アドレスを whois で調べて、割り当て組織と国を確認します。IP アドレスで書かれている通信先は、そのまま whois で調べます。
+          ・103.187.26[.]176：マレーシアの Pace Vision Technology に割り当てられたアドレスです。ドメイン名を使わず IP アドレスを直接指定した通信先で、状況2 の報告にも攻撃者の通信先として載っています。
+          ・bitbucket[.]org：Atlassian 社（ATLASSIAN-GLOBAL）のアドレスで、ソースコード管理の正規サービスです。複数の IP アドレスが返ります。
+          ・c.statcounter[.]com：Cloudflare 社のアドレスが返ります。Cloudflare（CDN）を経由しているため、この結果からは statcounter 自体のサーバの所在はわかりません。IP アドレスでブロックすると、Cloudflare を使う多くのサイトに影響します。
+          ・api.ipfy[.]org：米国の Impreza Ltd. に割り当てられたアドレスです。自分の IP アドレスを調べる正規サービス「api.ipify[.]org」とはつづりが違う（i が 1 文字少ない）点に注意します。
+          IP アドレス・割り当て組織は調べた時点（2026-12-10）の値で、変わることがあります。複数の IP アドレスが返る通信先は、そのうちの 1 つが書けていれば構いません。
       - id: q2
         type: grid
         prompt: 各通信先が「正規のサービス」か「攻撃者のインフラ」かを判断してください

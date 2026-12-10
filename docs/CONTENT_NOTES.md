@@ -60,7 +60,7 @@
 
 ### 答えが未確定（要設定）
 - ho5-1 q1（配布元の値と一致するファイル）：準備したファイルに合わせて answer を入れ、auto_grade: true にする
-- final-3 q1（各通信先の IP・割り当て組織・国）：講座前に確認して記入
+- final-3 q1（各通信先の IP・割り当て組織・国）：2026-12-10 に nslookup／whois で確認して解答例と解説を記入（volatile のまま。講座前に値が変わっていないか確認）
 - volatile：ch1-1〜1-6、mini-dns-trace、ho3、ho2 のヒントの URL、ho5-2・final-2 の検索結果
 
 ---
