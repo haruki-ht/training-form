@@ -12,6 +12,20 @@ from .content import Course, Exercise, Question, answer_text
 PLACEHOLDER = "講座前に確認"  # 値が決まっていない設問の answer に入れている文言
 
 
+def grid_text_rows(q: Question, text: str) -> list[tuple[str, str]] | None:
+    """表（記述）の解答例が「行：値／値／値」の形なら、行ごとに「列：値」を並べた文にする（画面の表示と同じ判定）。"""
+    out = []
+    for line in [x for x in text.splitlines() if x.strip()]:
+        r = next((x for x in q.rows if line.startswith(x + "：") or line.startswith(x + ":")), None)
+        if r is None:
+            return None
+        cells = [c.strip() for c in line[len(r) + 1:].split("／")]
+        if len(cells) != len(q.columns):
+            return None
+        out.append((r, "\n".join(f"{c['label']}：{v}" for c, v in zip(q.columns, cells))))
+    return out or None
+
+
 def question_view(q: Question, with_accept: bool) -> dict[str, Any]:
     """設問 1 つの表示内容。grid は行ごとの表にする。"""
     v: dict[str, Any] = {"prompt": q.prompt, "type": q.type, "options": [], "rows": [], "answer": "", "accept": [],
@@ -23,6 +37,8 @@ def question_view(q: Question, with_accept: bool) -> dict[str, Any]:
     if q.type == "grid" and isinstance(a, dict):
         lab = {c["key"]: c["label"] for c in q.columns}
         v["rows"] = [(r, f"{a[r]}" + (f"：{lab[a[r]]}" if a.get(r) in lab and lab[a[r]] != a[r] else "")) for r in q.rows if r in a]
+    elif q.type == "grid_text" and isinstance(a, str) and (rows := grid_text_rows(q, a)):
+        v["rows"] = rows
     elif q.type == "grid_text" and isinstance(a, dict):
         v["rows"] = [(r, " ／ ".join(f"{c['label']}：{(a.get(r) or {}).get(c['key'], '')}" for c in q.columns)) for r in q.rows if r in a]
     elif q.type == "short":

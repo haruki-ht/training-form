@@ -115,13 +115,44 @@ function renderExercise(root, data, onChange) {
     if (fb && (fb.correct !== null || fb.answer_text || fb.explanation)) {
       const cls = fb.correct === true ? "fb ok" : fb.correct === false ? "fb ng" : "fb";
       box.append(el("div", {class: cls},
-        fb.correct === null ? null : el("span", {class: "mark", text: fb.correct ? "○ 正解　" : "× 不正解　"}),
-        fb.answer_text ? el("div", {}, el("b", {text: "答え："}), fb.answer_text) : null,
-        fb.explanation ? el("div", {}, el("b", {text: "解説："}), fb.explanation) : null));
+        fb.correct === null ? null : el("div", {class: "mark", text: fb.correct ? "○ 正解" : "× 不正解"}),
+        fb.answer_text ? el("div", {class: "fb-sec"}, el("div", {class: "fb-l", text: "答え"}), fbTable(q, fb.answer_text) || fbText(fb.answer_text)) : null,
+        fb.explanation ? el("div", {class: "fb-sec"}, el("div", {class: "fb-l", text: "解説"}), fbText(fb.explanation)) : null));
     }
     root.append(box);
   });
   return values;
+}
+
+// 答え・解説の文：「・」で始まる行は箇条書き、ほかの行は段落にする
+function fbText(text) {
+  const out = el("div", {class: "fb-body"});
+  let ul = null;
+  for (const line of String(text).split("\n")) {
+    if (!line.trim()) { ul = null; continue; }
+    const m = line.match(/^\s*[・•\-]\s*(.*)$/);
+    if (m) { if (!ul) out.append(ul = el("ul")); ul.append(el("li", {text: m[1]})); }
+    else { ul = null; out.append(el("p", {text: line})); }
+  }
+  return out;
+}
+
+// 表（記述）の解答例が「行：値／値／値」の形なら、設問と同じ表にする
+function fbTable(q, text) {
+  if (q.type !== "grid_text" || !q.rows || !q.columns) return null;
+  const lines = String(text).split("\n").filter(x => x.trim());
+  const rows = [];
+  for (const line of lines) {
+    const r = q.rows.find(x => line.startsWith(x + "：") || line.startsWith(x + ":"));
+    if (!r) return null;
+    const cells = line.slice(r.length + 1).split("／").map(x => x.trim());
+    if (cells.length !== q.columns.length) return null;
+    rows.push([r, cells]);
+  }
+  if (!rows.length) return null;
+  return el("div", {class: "fb-tbl"}, el("table", {},
+    el("tr", {}, el("th", {}), q.columns.map(c => el("th", {text: c.label}))),
+    rows.map(([r, cells]) => el("tr", {}, el("th", {class: "r", text: r}), cells.map(c => el("td", {text: c}))))));
 }
 
 async function api(method, url, body) {
