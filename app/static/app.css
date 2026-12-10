@@ -645,3 +645,13 @@ table.kinds td:first-child{white-space:nowrap;font-weight:600;width:1%}
 header.top .right .btn.sm{display:inline-flex;align-items:center}
 .aside-links{display:flex;gap:16px;flex-wrap:wrap}
 .auth-card .aside .mini.aside-links{margin-top:10px}
+/* 解答・解説の PDF */
+.pdf-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--gap);align-items:start}
+.pdf-grid>.card{margin:0}
+.pdf-grid .checks.inline{display:flex;flex-wrap:wrap;gap:4px 20px}
+.pdf-grid .seg.pick{display:inline-flex;margin-top:6px}
+.pdf-grid .seg.pick a{font-size:13px;padding:4px 12px;border-radius:6px;color:var(--sub);text-decoration:none}
+.pdf-grid .seg.pick a.on{background:var(--surface);color:var(--ink);font-weight:600}
+.pdf-grid .foot-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pend-list{margin:0;padding-left:1.2em;display:grid;gap:2px}
+@media(max-width:900px){.pdf-grid{grid-template-columns:1fr}}

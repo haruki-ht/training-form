@@ -10,7 +10,8 @@
     {% else %}<a class="btn sub sm" href="/admin/content/{{ c.id }}?volatile=1">講座前に確認が必要なものだけ</a>{% endif %}
     <a class="btn sub sm" href="/admin/content/{{ c.id }}/key.md{{ '?volatile=1' if only_volatile }}">Markdown</a>
     <a class="btn sub sm" href="/admin/content/{{ c.id }}/download">YAML</a>
-    <button class="sub sm" onclick="print()">印刷・PDF</button>
+    <button class="sub sm" onclick="print()">印刷</button>
+    <a class="btn sm" href="/admin/answers-pdf?course={{ c.id }}">受講者に配る PDF</a>
   </div>
 </div>
 {% set vq = '&volatile=1' if only_volatile else '' %}

@@ -996,6 +996,67 @@ async def a_grade_test(request: Request):
                            [normalize(",".join(lines)), normalize_light(", ".join(lines))])}
 
 
+# ---------------------------------------------------------------- 受講者に配る解答・解説の PDF
+def _pdf_target(ev_id: int | None, course: str) -> tuple[dict | None, Any]:
+    ev = get_event(ev_id) if ev_id else None
+    courses = svc.event_courses(ev) if ev else list(store.courses.values())
+    c = next((x for x in courses if x.id == course), None) or (courses[0] if ev and courses else None)
+    if not c:
+        raise HTTPException(404, "講座がありません")
+    return ev, c
+
+
+def _pdf_exercises(ev: dict | None, c, kinds: list[str], scope: str) -> list:
+    exs = [e for e in c.exercises if not kinds or e.kind in kinds]
+    if ev and scope in ("visible", "revealed"):
+        states = svc.states(ev)
+        st = lambda e: states.get((c.id, e.id)) or svc._state_dict(ev, None)  # noqa: E731
+        exs = [e for e in exs if st(e)["revealed" if scope == "revealed" else "visible"]]
+    return exs
+
+
+@app.get("/admin/answers-pdf", response_class=HTMLResponse)
+def admin_answers_pdf_page(request: Request, course: str = "", ev: int | None = None):
+    """受講者に配る解答・解説の PDF の、範囲と内容を選ぶ画面。"""
+    need_admin(request)
+    event, c = _pdf_target(ev, course)
+    from . import answer_pdf
+    courses = svc.event_courses(event) if event else list(store.courses.values())
+    counts = {}
+    if event:
+        for sc in ("all", "visible", "revealed"):
+            counts[sc] = len(_pdf_exercises(event, c, [], sc))
+    pend = answer_pdf.pending_questions(c.exercises)
+    return render(request, "admin_answers_pdf.html", ev=event, c=c, courses=courses, counts=counts, pending=pend,
+                  default_title=f"{c.title} 解答・解説", default_sub=event["name"] if event else "")
+
+
+@app.get("/admin/answers.pdf")
+def admin_answers_pdf(request: Request, course: str = "", ev: int | None = None,
+                      scope: str = "all", context: int = 0, explanation: int = 0, accept: int = 0,
+                      title: str = "", subtitle: str = "", html: int = 0):
+    a = need_admin(request)
+    event, c = _pdf_target(ev, course)
+    kinds = [k for k in (request.query_params.getlist("kinds") or []) if k]
+    exs = _pdf_exercises(event, c, kinds, scope)
+    if not exs:
+        raise HTTPException(400, "対象の演習がありません。範囲を見直してください")
+    from . import answer_pdf
+    doc = answer_pdf.build_html(tpl.env, c, exs, title=title.strip()[:120] or f"{c.title} 解答・解説",
+                                subtitle=subtitle.strip()[:120], generated=datetime.now(JST).strftime("%Y-%m-%d"),
+                                context=bool(context), explanation=bool(explanation), accept=bool(accept))
+    if html:  # 画面で確かめる（PDF と同じ内容の HTML）
+        return HTMLResponse(doc)
+    try:
+        pdf = answer_pdf.render_pdf(doc)
+    except ImportError:
+        raise HTTPException(500, "PDF を作る部品（WeasyPrint）がありません。サーバのイメージを作り直してください")
+    db.audit(a, "answers.pdf", f"{c.id} {len(exs)} 演習" + (f"（{event['name']}）" if event else ""))
+    fn = f"{c.id}_answers_{datetime.now(JST).strftime('%Y%m%d')}.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fn)}"})
+
+
 @app.get("/admin/content/{course}/key.md")
 def admin_key_md(request: Request, course: str, volatile: int = 0):
     need_admin(request)

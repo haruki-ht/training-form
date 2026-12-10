@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+@page{size:A4;margin:18mm 16mm 18mm 16mm;
+  @top-left{content:"{{ title|replace('"', '') }}";font-size:8pt;color:#6b7280}
+  @bottom-center{content:counter(page) " / " counter(pages);font-size:8pt;color:#6b7280}}
+@page:first{@top-left{content:none}}
+*{box-sizing:border-box}
+html{font-family:"IPAexGothic","IPAexゴシック","Noto Sans CJK JP","Noto Sans JP",sans-serif;font-size:9.5pt;line-height:1.65;color:#111827}
+h1{font-size:17pt;margin:0 0 2mm;line-height:1.35}
+.sub{color:#4b5563;margin:0 0 1mm}
+.meta{color:#6b7280;font-size:8.5pt;margin:0}
+.caution{margin:5mm 0 2mm;padding:2.5mm 3.5mm;border:0.3mm solid #d1d5db;border-radius:1.5mm;font-size:8.5pt;color:#374151}
+h2{font-size:12.5pt;margin:8mm 0 3mm;padding-bottom:1.5mm;border-bottom:0.5mm solid #2448c8;break-after:avoid}
+.ex{margin:0 0 6mm}
+h3{font-size:11pt;margin:0 0 2mm;break-after:avoid}
+.ctx{white-space:pre-wrap;background:#f3f4f6;border-radius:1.5mm;padding:2.5mm 3.5mm;margin:0 0 3mm;font-size:8.8pt;color:#374151}
+.q{border-top:0.2mm solid #e5e7eb;padding:2.5mm 0 2.5mm;break-inside:avoid}
+.q:first-of-type{border-top:0}
+.qp{display:flex;gap:2.5mm;font-weight:700;margin:0 0 1.5mm}
+.num{flex:none;color:#2448c8;min-width:7mm}
+.opts{margin:0 0 1.5mm 5.5mm;padding:0;list-style:none;color:#374151;font-size:9pt}
+.opts li{margin:0.3mm 0}
+.opts b{display:inline-block;min-width:5mm}
+.opts .mk{display:inline-block;width:4mm;color:#2448c8;font-size:7pt}
+.opts li.ok{color:#1d3fae;font-weight:700}
+.a{margin:0 0 0 9.5mm}
+.row{display:flex;gap:3mm;margin:0.6mm 0}
+.lab{flex:none;width:12mm;font-size:8pt;color:#fff;background:#2448c8;border-radius:1mm;text-align:center;line-height:1.75;height:1.75em;margin-top:0.35em}
+.lab.alt{background:#6b7280}
+.lab.ex{background:#fff;color:#374151;border:0.25mm solid #9ca3af}
+.val{flex:1;white-space:pre-wrap;word-break:break-all}
+.val.ans{font-weight:700;color:#1d3fae}
+.exp{white-space:pre-wrap;color:#374151}
+table.g{border-collapse:collapse;margin:0.5mm 0;font-size:9pt}
+table.g td{border:0.2mm solid #d1d5db;padding:1mm 2.5mm;vertical-align:top}
+table.g td:first-child{color:#4b5563;background:#f9fafb}
+table.g td:last-child{font-weight:700;color:#1d3fae}
+.none{color:#9ca3af}
+</style>
+</head>
+<body>
+<h1>{{ title }}</h1>
+{% if subtitle %}<p class="sub">{{ subtitle }}</p>{% endif %}
+<p class="meta">{{ n_ex }} 演習・{{ n_q }} 問　出力日 {{ generated }}</p>
+<p class="caution">問題文・解答の IP アドレス・URL は、誤ってアクセスしないよう「[.]」「hxxp」と書き換えている場合があります。記載の宛先には、研修の環境の外からアクセスしないでください。調べた時点の値のため、現在の値とは異なることがあります。</p>
+{% for g in groups %}
+<h2>{{ g.label }}</h2>
+{% for e in g.exercises %}
+<section class="ex">
+  <h3>{{ e.title }}</h3>
+  {% if e.context %}<div class="ctx">{{ e.context }}</div>{% endif %}
+  {% for q in e.questions %}
+  <div class="q">
+    <div class="qp"><span class="num">Q{{ loop.index }}</span><span>{{ q.prompt }}</span></div>
+    {% if q.options %}<ul class="opts">{% for k, l, ok in q.options %}<li class="{{ 'ok' if ok }}"><span class="mk">{{ '●' if ok else '' }}</span>{% if k != l %}<b>{{ k }}</b>{% endif %}{{ l }}</li>{% endfor %}</ul>{% endif %}
+    <div class="a">
+      {% if q.rows %}
+      <div class="row"><span class="lab">解答</span><span class="val"><table class="g">{% for r, v in q.rows %}<tr><td>{{ r }}</td><td>{{ v }}</td></tr>{% endfor %}</table></span></div>
+      {% elif q.answer %}
+      <div class="row"><span class="lab">解答</span><span class="val ans">{{ q.answer }}</span></div>
+      {% elif not (explanation and q.explanation) %}
+      <div class="row"><span class="lab">解答</span><span class="val none">{{ '講師の説明を参照' if q.pending else '各自の回答（記述）' }}</span></div>
+      {% endif %}
+      {% if q.accept %}<div class="row"><span class="lab alt">別解</span><span class="val">{{ q.accept|join('　／　') }}</span></div>{% endif %}
+      {% if explanation and q.explanation %}<div class="row"><span class="lab ex">解説</span><span class="val exp">{{ q.explanation }}</span></div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endfor %}
+</body>
+</html>

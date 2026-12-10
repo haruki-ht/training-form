@@ -355,3 +355,32 @@ def test_help_and_demo():
     assert (r["status"], r["score"]) == ("wrong", 0) and r["feedback"]["q1"]["answer_text"]
     assert c.post("/api/demo/grade", json={"exercise_id": "nope", "values": {}}, headers=H).status_code == 400
     assert c.get("/api/p/state").status_code == 401  # 体験ページを開いても受講者としてはログインしない
+
+
+def test_answers_pdf(admin):
+    """受講者に配る解答・解説の PDF：講師向けの情報を入れない、範囲・種類で絞る。"""
+    r = admin.post("/admin/events", data={"name": "PDF回", "courses": ["osint-basic-v2"]})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    page = admin.get(f"/admin/answers-pdf?ev={eid}").text
+    assert "受講者に配る解答・解説の PDF" in page and "解答を公開した演習だけ" in page
+    c = store.get("osint-basic-v2")
+    base = f"/admin/answers.pdf?ev={eid}&course=osint-basic-v2&context=1&explanation=1&accept=1&html=1"
+    h = admin.get(base + "&scope=all&kinds=mini").text
+    mini = [e for e in c.exercises if e.kind == "mini"]
+    assert all(e.title in h for e in mini) and not any(e.title in h for e in c.exercises if e.kind != "mini")
+    assert "講師メモ" not in h and "正規表現" not in h and "講座前に確認" not in h
+    assert "解説" in h and f"{len(mini)} 演習" in h
+    # 範囲「解答を公開した演習だけ」：公開していなければ対象なし
+    assert admin.get(base + "&scope=revealed").status_code == 400
+    admin.post(f"/api/a/events/{eid}/ex/osint-basic-v2/ho1/state", json={"revealed": True}, headers=H)
+    h = admin.get(base + "&scope=revealed").text
+    assert "ハンズオン1" in h and "ミニ演習：" not in h
+    # 別解・解説を外せる
+    h2 = admin.get(f"/admin/answers.pdf?ev={eid}&course=osint-basic-v2&scope=all&html=1").text
+    assert "lab ex" not in h2 and "lab alt" not in h2 and 'class="ctx"' not in h2
+    try:
+        import weasyprint  # noqa: F401
+    except (ImportError, OSError):
+        return
+    r = admin.get(f"/admin/answers.pdf?ev={eid}&course=osint-basic-v2&scope=revealed&explanation=1")
+    assert r.headers["content-type"] == "application/pdf" and r.content[:5] == b"%PDF-"

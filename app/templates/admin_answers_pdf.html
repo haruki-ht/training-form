@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}解答・解説の PDF - {{ c.title }}{% endblock %}
+{% block content %}
+<div class="crumb">{% if ev %}<a href="/admin/events/{{ ev.id }}">← {{ ev.name }}</a>{% else %}<a href="/admin/content/{{ c.id }}">← {{ c.title }}：解答一覧</a>{% endif %}</div>
+<div class="title-row">
+  <div class="tt"><h1>受講者に配る解答・解説の PDF</h1>
+    <p class="lede">問題文・選択肢・解答・別解・解説を A4 の PDF にします。講師メモ・正規表現・講座前確認の印は入りません。</p></div>
+</div>
+<div class="pdf-grid">
+<form class="card" method="get" action="/admin/answers.pdf" id="pdf-form">
+  {% if ev %}<input type="hidden" name="ev" value="{{ ev.id }}">{% endif %}
+  {% if courses|length > 1 %}
+  <div class="field">講座
+    <div class="seg pick">{% for x in courses %}<a class="{{ 'on' if x.id == c.id }}" href="?{{ 'ev=%d&'|format(ev.id) if ev }}course={{ x.id }}">{{ x.title }}</a>{% endfor %}</div>
+  </div>
+  {% endif %}
+  <input type="hidden" name="course" value="{{ c.id }}">
+  {% if ev %}
+  <div class="field">範囲
+    <div class="checks">
+      <label><input type="radio" name="scope" value="revealed" {{ 'checked' if counts.revealed }}><span>解答を公開した演習だけ <span class="muted">{{ counts.revealed }} 演習</span></span></label>
+      <label><input type="radio" name="scope" value="visible" {{ 'checked' if not counts.revealed }}><span>受講者に表示している演習 <span class="muted">{{ counts.visible }} 演習</span></span></label>
+      <label><input type="radio" name="scope" value="all"><span>講座のすべての演習 <span class="muted">{{ counts.all }} 演習</span></span></label>
+    </div>
+  </div>
+  {% endif %}
+  <div class="field">演習の種類
+    <div class="checks inline">{% for k in c.kinds %}{% set n = c.exercises|selectattr('kind', 'equalto', k.id)|list|length %}{% if n %}
+      <label><input type="checkbox" name="kinds" value="{{ k.id }}" checked><span>{{ k.label }} <span class="muted">{{ n }}</span></span></label>{% endif %}{% endfor %}</div>
+  </div>
+  <div class="field">入れる内容
+    <div class="checks">
+      <label><input type="checkbox" name="context" value="1" checked><span>問題文（演習の説明・調査対象）</span></label>
+      <label><input type="checkbox" name="explanation" value="1" checked><span>解説</span></label>
+      <label><input type="checkbox" name="accept" value="1" checked><span>別解<span class="hint-t">文字で答える設問で、正解として扱う別の書き方。</span></span></label>
+    </div>
+  </div>
+  <label class="field">表題<input type="text" name="title" value="{{ default_title }}" maxlength="120"></label>
+  <label class="field">副題（任意）<input type="text" name="subtitle" value="{{ default_sub }}" maxlength="120" placeholder="例：2026-12-15 〇〇社向け"></label>
+  <div class="foot-btns"><button>PDF をダウンロード</button>
+    <button type="submit" class="sub" name="html" value="1" formtarget="_blank">画面で確かめる</button></div>
+</form>
+<aside class="card">
+  <h2>配る前に</h2>
+  {% if pending %}
+  <p class="error" style="margin:0 0 12px">答えが「講座前に確認」のままの設問が <b>{{ pending|length }}</b> 問あります。PDF では「講師の説明を参照」と出ます。</p>
+  <ul class="pend-list small">{% for e, i, q in pending[:12] %}<li><a href="/admin/content/{{ c.id }}/edit/{{ e.id }}">{{ e.title }}</a> Q{{ i }}</li>{% endfor %}
+    {% if pending|length > 12 %}<li class="muted">ほか {{ pending|length - 12 }} 問</li>{% endif %}</ul>
+  {% else %}<p class="muted">答えが決まっていない設問はありません。</p>{% endif %}
+  <ul class="muted small" style="padding-left:1.2em;margin:12px 0 0">
+    <li>記述式で解答例がない設問は「各自の回答（記述）」と出ます。</li>
+    <li>まだ解答を公開していない演習を含めるときは、配るタイミングに注意してください。</li>
+    <li>ダウンロードは操作記録に残ります。</li>
+  </ul>
+</aside>
+</div>
+{% endblock %}
