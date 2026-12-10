@@ -39,6 +39,9 @@ def _opts(raw: Any) -> list[dict]:
     if isinstance(raw, dict):
         return [{"key": str(k), "label": str(v) if v is not None else str(k)} for k, v in raw.items()]
     if isinstance(raw, list):
+        bad = [v for v in raw if isinstance(v, (dict, list))]
+        if bad:  # [{key: a, label: A}] のような書き方は読めない（辞書 {a: A} か、文字のリストで書く）
+            raise ContentError(f"options/columns の項目は文字で書いてください（記号と表示を分けるときは {{記号: 表示}} の辞書）: {bad[0]!r}")
         return [{"key": str(v), "label": str(v)} for v in raw]
     raise ContentError(f"options/columns はリストか辞書で書いてください: {raw!r}")
 

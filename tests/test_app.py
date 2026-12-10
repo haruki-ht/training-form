@@ -170,6 +170,13 @@ def test_grading_normalize():
     assert grade(q, "") is None
 
 
+def test_columns_list_of_dicts_rejected():
+    from app.content import ContentError
+    with pytest.raises(ContentError):
+        parse_course({"course": "x", "exercises": [{"id": "e", "questions": [
+            {"id": "q", "type": "grid_text", "prompt": "p", "rows": ["a"], "columns": [{"key": "k", "label": "L"}]}]}]})
+
+
 def test_custom_kinds():
     c = parse_course({"course": "web", "kinds": [{"id": "quiz", "label": "小テスト"}],
                       "exercises": [{"id": "e", "kind": "quiz", "questions": [
@@ -338,6 +345,8 @@ def test_help_and_demo():
     course = c.get("/api/demo/course").json()
     assert [e["id"] for e in course["exercises"]] == ["try1", "try2", "try3"] and not store.get("demo")
     assert "answer" not in str(course["exercises"][0]["questions"])
+    q2 = course["exercises"][2]["questions"][1]
+    assert [c["label"] for c in q2["columns"]] == ["サービス名", "多要素認証の設定"]
     assert c.post("/api/demo/grade", json={"exercise_id": "try2", "values": {}}).status_code == 400  # CSRF ヘッダなし
     r = c.post("/api/demo/grade", json={"exercise_id": "try2", "values": {"q1": "Example[.]COM", "q2": "りんご\nバナナ"}},
                headers=H).json()

@@ -80,4 +80,4 @@ exercises:
         type: grid_text
         prompt: 自分が使っているサービスについて記入してください（体験では採点しません）
         rows: [メール, チャット]
-        columns: [{key: name, label: サービス名}, {key: mfa, label: 多要素認証}]
+        columns: [サービス名, 多要素認証の設定]
