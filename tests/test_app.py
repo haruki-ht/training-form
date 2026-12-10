@@ -326,3 +326,23 @@ def test_content_create_upload_and_event_delete(admin, tmp_path, monkeypatch):
     finally:
         monkeypatch.undo()
         store.reload()
+
+
+def test_help_and_demo():
+    """受講者向けの使い方と操作体験：ログイン不要、体験の設問は開催回の講座に出ない、採点は本番と同じ判定で何も記録しない。"""
+    c = TestClient(app)
+    assert "解答フォームの使い方" in c.get("/help").text
+    html = c.get("/demo").text
+    assert 'data-demo="1"' in html and "/static/demo.js" in html and "/p/download" not in html
+    assert 'href="/demo"' in c.get("/").text
+    course = c.get("/api/demo/course").json()
+    assert [e["id"] for e in course["exercises"]] == ["try1", "try2", "try3"] and not store.get("demo")
+    assert "answer" not in str(course["exercises"][0]["questions"])
+    assert c.post("/api/demo/grade", json={"exercise_id": "try2", "values": {}}).status_code == 400  # CSRF ヘッダなし
+    r = c.post("/api/demo/grade", json={"exercise_id": "try2", "values": {"q1": "Example[.]COM", "q2": "りんご\nバナナ"}},
+               headers=H).json()
+    assert (r["status"], r["score"], r["total"]) == ("correct", 2, 2) and r["feedback"]["q1"]["correct"] is True
+    r = c.post("/api/demo/grade", json={"exercise_id": "try1", "values": {"q1": "A", "q2": ["入力の自動保存"]}}, headers=H).json()
+    assert (r["status"], r["score"]) == ("wrong", 0) and r["feedback"]["q1"]["answer_text"]
+    assert c.post("/api/demo/grade", json={"exercise_id": "nope", "values": {}}, headers=H).status_code == 400
+    assert c.get("/api/p/state").status_code == 401  # 体験ページを開いても受講者としてはログインしない

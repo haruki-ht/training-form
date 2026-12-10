@@ -5,9 +5,10 @@
   const S = {state: null, course: null, kind: null, ex: null, data: null, values: null, dirty: false, timer: null,
     saving: false, sig: ""};
   const LS = k => `tf:${S.state ? S.state.user_id : ""}:${k}`;
-  const pref = JSON.parse(localStorage.getItem("tf:pref") || "{}");
+  const PREF = document.body.dataset.demo ? "tf:demo:pref" : "tf:pref";  // 操作体験ページは本番の表示位置と分ける
+  const pref = JSON.parse(localStorage.getItem(PREF) || "{}");
 
-  function savePref() { localStorage.setItem("tf:pref", JSON.stringify({course: S.course, kind: S.kind, ex: S.ex})); }
+  function savePref() { localStorage.setItem(PREF, JSON.stringify({course: S.course, kind: S.kind, ex: S.ex})); }
 
   async function loadState() {
     const st = await api("GET", "/api/p/state");
@@ -16,7 +17,7 @@
     $("#notice").textContent = st.event.notice || "";
     if (!S.course) {
       S.course = (st.courses.find(c => c.id === pref.course) || st.courses[0] || {}).id;
-      S.kind = pref.kind; S.ex = pref.ex;
+      S.kind = pref.kind || (document.body.dataset.demo ? "_all" : undefined); S.ex = pref.ex;  // 体験ページは全演習を並べて始める
     }
     renderNav();
     // 表示中の演習の状態（解答公開・ヒント・締切）が変わったら読み直す
@@ -155,6 +156,9 @@
       localStorage.removeItem(key);
       S.dirty = false;
       setSave(`保存しました（${r.saved_at}）`);
+      // 初めて保存した演習は、一覧の状態を「入力中」にする（次の定期更新を待たない）
+      const cur = currentCourse() && currentCourse().exercises.find(e => e.id === S.ex);
+      if (!submit && cur && cur.status === "none") loadState().catch(() => {});
       return true;
     } catch (e) {
       setSave(`保存できませんでした：${e.message}（入力はこのブラウザに残しています。再度お試しください）`);
@@ -181,7 +185,7 @@
 
   window.addEventListener("beforeunload", e => { if (S.dirty) { save(false); e.preventDefault(); } });
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
-  $("#download").addEventListener("click", async e => { e.preventDefault(); await flush(); location.href = "/p/download"; });
+  $("#download")?.addEventListener("click", async e => { e.preventDefault(); await flush(); location.href = "/p/download"; });
 
   loadState().then(() => { if (S.ex) openExercise(S.ex); }).catch(e => alert(e.message));
   setInterval(() => loadState().catch(() => {}), 10000);

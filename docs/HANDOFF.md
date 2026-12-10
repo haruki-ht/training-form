@@ -133,6 +133,7 @@ Docker がある環境なら `cp .env.example .env && docker compose up -d --bui
 - スライド（pptx の本文・ノート）と解答例資料から作成。出典の食い違い、未確定の答え、作成時に判断した箇所は **docs/CONTENT_NOTES.md** にまとめた。**講座で使う前に講師の確認が必要**
 - 書き方は docs/CONTENT_GUIDE.md。運営手順は docs/OPERATIONS.md
 - 新しい解答フォームは管理画面の「設問データ」→「新しい解答フォーム」からも作れる（ひな形・複製・YAML アップロード）
+- 受講者向けの使い方 `/help` と操作体験 `/demo`（ログイン不要、体験の入力はブラウザ内だけ）。体験の設問は app/demo/demo.yaml
 
 ## 6. 検討資料の未決事項への対応
 

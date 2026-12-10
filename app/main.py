@@ -303,6 +303,58 @@ def p_reopen(request: Request, course: str, ex_id: str):
     return {"ok": True}
 
 
+# ================================================================== 受講者向けの使い方・操作体験（ログイン不要）
+@app.get("/help", response_class=HTMLResponse)
+def help_page(request: Request):
+    return render(request, "help.html")
+
+
+def _demo_course():
+    """操作体験の設問（app/demo/demo.yaml）。content/ とは別なので、開催回の講座には出ない。"""
+    global _DEMO
+    if _DEMO is None:
+        import yaml as _y
+        from .content import parse_course
+        _DEMO = parse_course(_y.safe_load((BASE / "demo" / "demo.yaml").read_text(encoding="utf-8")), "demo.yaml")
+    return _DEMO
+
+
+_DEMO = None
+
+
+@app.get("/demo", response_class=HTMLResponse)
+def demo_page(request: Request):
+    return render(request, "participant.html", demo=True, p={"user_id": "demo"}, ev={"name": "操作の体験"})
+
+
+@app.get("/api/demo/course")
+def demo_course():
+    """体験ページの演習（受講者の画面と同じ形）。入力・提出の状態は受講者のブラウザが持つ。"""
+    c = _demo_course()
+    return {"id": c.id, "title": c.title, "kinds": c.kinds, "exercises": [
+        {"id": e.id, "kind": e.kind, "kind_label": c.kind_label(e.kind), "title": e.title, "chapter": e.chapter,
+         "minutes": e.minutes, "mode": e.mode, "mode_label": MODES.get(e.mode, e.mode), "context": e.context,
+         "images": e.images, "hints": [{k: v for k, v in h.items() if k != "volatile"} for h in e.hints],
+         "questions": [q.public() for q in e.questions]} for e in c.exercises]}
+
+
+@app.post("/api/demo/grade")
+async def demo_grade(request: Request):
+    """体験ページの提出：本番と同じ判定で採点して返す（何も記録しない）。"""
+    require_json_header(request)
+    from .content import sanitize_value
+    body = await request.json()
+    e = _demo_course().exercise(str(body.get("exercise_id") or ""))
+    values = body.get("values") or {}
+    if not e or not isinstance(values, dict) or len(json.dumps(values)) > 50_000:
+        raise HTTPException(400, "bad request")
+    ans = {q.id: {"value": sanitize_value(q, values[q.id]), "manual": None} for q in e.questions if q.id in values}
+    res = svc.ex_result(e, ans, {"status": "submitted", "submit_count": 1, "submitted_at": now()})
+    return {"status": res["status"], "label": STATUS_LABEL[res["status"]], "score": res["score"], "total": res["total"],
+            "feedback": {q.id: {"correct": res["marks"][q.id], **q.key()} for q in e.questions},
+            "submitted_at": fmt_time(now())}
+
+
 @app.get("/p/download")
 def p_download(request: Request):
     p, ev = need_participant(request)

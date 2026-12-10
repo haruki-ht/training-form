@@ -2,9 +2,13 @@
 {% block title %}{{ ev.name }} - {{ APP_TITLE }}{% endblock %}
 {% block header %}{% from "_mark.html" import mark %}
 <span class="brand">{{ mark() }}<span class="pname">{{ APP_TITLE }}</span></span>
-<div class="right"><span class="who"><i>{{ p.user_id[:1]|upper }}</i><span><span class="uid-label">ユーザID </span>{{ p.user_id }}</span></span>
+{% if demo %}<span class="badge b-partial demo-tag">体験版</span>
+<div class="right"><a class="btn sub sm" href="/help">使い方</a><a class="btn sub sm" href="/">ログイン画面へ</a></div>
+{% else %}
+<div class="right"><a class="btn sub sm help-link" href="/help" target="_blank" rel="noopener">使い方</a><span class="who"><i>{{ p.user_id[:1]|upper }}</i><span><span class="uid-label">ユーザID </span>{{ p.user_id }}</span></span>
   <form method="post" action="/logout"><button class="sub sm">ログアウト</button></form>
 </div>
+{% endif %}
 {% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
@@ -14,8 +18,11 @@
     <div class="progress" aria-live="polite"><span class="track"><i id="progress-bar" style="width:0"></i></span>
       <span class="val" id="progress"></span></div>
   </div>
-  <div class="acts"><a class="btn sub" id="download" href="/p/download">自分の解答をダウンロード</a></div>
+  <div class="acts">{% if demo %}<button type="button" class="sub" id="demo-reset">最初からやり直す</button>
+    {% else %}<a class="btn sub" id="download" href="/p/download">自分の解答をダウンロード</a>{% endif %}</div>
 </div>
+{% if demo %}<div class="demo-note" role="note"><b>操作の体験ページです。</b>入力・提出した内容はこのブラウザの中にだけ保存され、講師には届きません。
+  提出するとすぐに正誤と解説が出ます（本番では、講師が解答を公開したときに出ます）。<a href="/help">使い方を読む</a></div>{% endif %}
 <div id="notice" class="notice" role="status" hidden></div>
 <div class="toolbar">
   <div class="seg" id="course-tabs" aria-label="講座" hidden></div>
@@ -28,4 +35,4 @@
   <section class="card" id="ex" aria-live="polite"><p class="muted">読み込んでいます…</p></section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script><script src="/static/participant.js?v={{ VERSION }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/form.js?v={{ VERSION }}"></script>{% if demo %}<script src="/static/demo.js?v={{ VERSION }}"></script>{% endif %}<script src="/static/participant.js?v={{ VERSION }}"></script>{% endblock %}

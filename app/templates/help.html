@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}使い方 - {{ APP_TITLE }}{% endblock %}
+{% block header %}{% from "_mark.html" import mark %}
+<a class="brand" href="/">{{ mark() }}<span class="pname">{{ APP_TITLE }}</span><span class="scope">使い方</span></a>
+<div class="right"><a class="btn sub sm" href="/demo">操作を体験する</a><a class="btn sm" href="/">ログイン</a></div>
+{% endblock %}
+{% block content %}
+<div class="help">
+<nav class="help-toc" aria-label="目次">
+  <p class="h">目次</p>
+  <ol>
+    <li><a href="#start">はじめに</a></li>
+    <li><a href="#login">ログイン</a></li>
+    <li><a href="#screen">画面の見方</a></li>
+    <li><a href="#answer">解答を入力する</a></li>
+    <li><a href="#submit">保存と提出・修正</a></li>
+    <li><a href="#result">正誤・解説・ヒント</a></li>
+    <li><a href="#download">自分の解答のダウンロード</a></li>
+    <li><a href="#faq">困ったとき</a></li>
+  </ol>
+  <a class="btn try" href="/demo">操作を体験する</a>
+</nav>
+
+<article class="help-body">
+  <h1>解答フォームの使い方</h1>
+  <p class="lede">研修の演習の解答を、このフォームに入力して提出します。ここでは受講者の方の操作を説明します。</p>
+
+  <div class="try-box">
+    <div><b>先に操作を試せます</b><span>体験ページでは、本番と同じ画面で入力・提出・修正を試せます。入力した内容は講師には届きません。</span></div>
+    <a class="btn" href="/demo">体験ページを開く</a>
+  </div>
+
+  <section id="start">
+    <h2><span class="n">1</span>はじめに</h2>
+    <ul>
+      <li>使うもの：パソコンのブラウザ（Chrome・Edge・Firefox・Safari の最新版）。スマートフォンでも使えます。</li>
+      <li>講師から伝えられた<b>ユーザID</b>（例：<code>osint01</code>）でログインします。氏名やパスワードは入力しません。</li>
+      <li>問題文の IP アドレス・URL は、誤ってアクセスしないよう <code>192.0.2[.]1</code>・<code>hxxps://</code> のように書き換えています。解答はどちらの書き方でも構いません。</li>
+    </ul>
+  </section>
+
+  <section id="login">
+    <h2><span class="n">2</span>ログイン</h2>
+    <ol class="steps">
+      <li>講師から案内された URL をブラウザで開きます。</li>
+      <li>「ユーザID」にユーザIDを入力して「ログイン」を押します。全角・大文字で入力しても構いません。</li>
+      <li>同じユーザIDで複数の研修に参加しているときは、参加する研修を選ぶ欄が出ます。</li>
+    </ol>
+    <figure><img src="/static/help/login.png" alt="ログイン画面。ユーザIDの入力欄とログインボタン" width="1100" height="560" loading="lazy">
+      <figcaption>ログイン画面</figcaption></figure>
+  </section>
+
+  <section id="screen">
+    <h2><span class="n">3</span>画面の見方</h2>
+    <figure><img src="/static/help/screen.png" alt="解答画面の全体。上に進み具合、左に演習の一覧、右に設問" width="1280" height="760" loading="lazy">
+      <figcaption>ログイン後の画面（体験ページで撮影）</figcaption></figure>
+    <dl class="legend-list">
+      <dt><span class="n sm">1</span>進み具合</dt><dd>提出した演習の数です。</dd>
+      <dt><span class="n sm">2</span>種類のタブ</dt><dd>「ミニ演習」「チャレンジ」「ハンズオン」などで演習を絞り込みます。数字は「提出 / 演習の数」です。</dd>
+      <dt><span class="n sm">3</span>演習の一覧</dt><dd>講師が公開した演習が並びます。押すと右側に設問が出ます。右端は状態（未着手・入力中・提出済・正解 など）です。</dd>
+      <dt><span class="n sm">4</span>設問</dt><dd>問題文と入力欄です。一番下に「提出する」ボタンがあります。</dd>
+    </dl>
+    <p class="note">講師が演習を公開すると、画面は自動で更新されます。読み直す必要はありません。講師からのお知らせは画面の上に黄色で表示されます。</p>
+  </section>
+
+  <section id="answer">
+    <h2><span class="n">4</span>解答を入力する</h2>
+    <table class="kinds">
+      <tr><th>設問の形</th><th>入力のしかた</th></tr>
+      <tr><td>○ 選択（1 つ）</td><td>当てはまるものを 1 つ選びます。</td></tr>
+      <tr><td>□ 選択（複数）</td><td>「当てはまるものをすべて選んでください」と出ます。いくつでも選べます。</td></tr>
+      <tr><td>短い文字</td><td>調べた値（IP アドレス・ドメイン名・日付など）を入力します。全角・半角、大文字・小文字、前後の空白の違いは同じものとして判定します。</td></tr>
+      <tr><td>複数行の入力欄</td><td>「1行に1つずつ入力」と薄く出ている欄は、値を 1 行に 1 つずつ入力します。順番は問いません。</td></tr>
+      <tr><td>表（選ぶ）</td><td>各行で 1 つずつ選びます。</td></tr>
+      <tr><td>表（書く）</td><td>各マスに文字を入力します。</td></tr>
+      <tr><td>記述</td><td>文章で答えます。講師が読んで確認します。</td></tr>
+    </table>
+    <figure><img src="/static/help/answer.png" alt="設問の入力例。短い文字の入力欄と、1 行に 1 つずつ入力する欄" width="868" height="489" loading="lazy">
+      <figcaption>入力の例（体験2）</figcaption></figure>
+  </section>
+
+  <section id="submit">
+    <h2><span class="n">5</span>保存と提出・修正</h2>
+    <ul>
+      <li><b>入力は自動で保存されます。</b>入力をやめて少しすると「保存しました（時刻）」と出ます。ページを読み直したり、別の演習に移ったりしても消えません。</li>
+      <li>解答が終わったら<b>「提出する」</b>を押します。未回答の設問があるときは確認が出ます。提出すると演習の一覧の状態が「提出済」になります。</li>
+      <li>提出したあとも、受付中なら<b>「修正する」</b>で直せます。直したら、もう一度「提出する」を押してください（押さないと「入力中」のままです）。</li>
+      <li>講師が受付を終えた演習には「締切」と出て、入力・修正はできません。</li>
+    </ul>
+    <figure><img src="/static/help/submit.png" alt="提出ボタンと「入力内容は自動で保存されます」の表示" width="868" height="300" loading="lazy">
+      <figcaption>設問の一番下の「提出する」ボタン</figcaption></figure>
+  </section>
+
+  <section id="result">
+    <h2><span class="n">6</span>正誤・解説・ヒント</h2>
+    <ul>
+      <li>講師が解答を公開すると、設問ごとに「○ 正解」「× 不正解」と答え・解説が出ます。演習の一覧にも点数が出ます。</li>
+      <li>研修によっては、提出した直後に正誤が出ることもあります。</li>
+      <li>講師がヒントを出すと、演習の一覧に「ヒント」と出て、問題文の下にヒントが表示されます。</li>
+      <li>解答が公開された演習は、それ以降は修正できません。</li>
+    </ul>
+    <figure><img src="/static/help/result.png" alt="正誤と解説の表示。正解は緑、不正解は赤で表示" width="868" height="850" loading="lazy">
+      <figcaption>正誤と解説の表示</figcaption></figure>
+  </section>
+
+  <section id="download">
+    <h2><span class="n">7</span>自分の解答のダウンロード</h2>
+    <p>画面右上の「自分の解答をダウンロード」で、自分の解答（公開されていれば正誤と解説も）を 1 つのファイル（HTML）で保存できます。研修のあとの復習に使ってください。</p>
+  </section>
+
+  <section id="faq">
+    <h2><span class="n">8</span>困ったとき</h2>
+    <dl class="faq">
+      <dt>「このユーザIDは、受付中の研修に登録されていません」と出る</dt>
+      <dd>ユーザIDの綴りを確認してください。数字の 0 と英字の O、1 と l を間違えやすいです。それでも入れないときは講師に伝えてください。</dd>
+      <dt>「保存できませんでした」と出る</dt>
+      <dd>ネットワークが一時的に切れています。入力はブラウザに残っているので、そのまま入力を続けるか、少し待ってから「提出する」を押してください。ブラウザを閉じる前に講師に伝えてください。</dd>
+      <dt>演習が一覧に出てこない</dt>
+      <dd>講師がまだ公開していない演習です。公開されると自動で表示されます。種類のタブが「すべて」以外になっていないかも確認してください。</dd>
+      <dt>提出したのに直したい</dt>
+      <dd>受付中なら「修正する」を押して直し、もう一度「提出する」を押します。「締切」の演習は直せません。</dd>
+      <dt>別のパソコンで続きをしたい</dt>
+      <dd>同じユーザIDでログインすれば、保存された入力の続きから始められます。</dd>
+      <dt>ログアウトしたい</dt>
+      <dd>右上の「ログアウト」を押します。共用のパソコンでは、研修が終わったらログアウトしてください。</dd>
+    </dl>
+  </section>
+</article>
+</div>
+{% endblock %}

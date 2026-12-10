@@ -596,3 +596,52 @@ dialog.confirm button.danger:not(:disabled):hover{background:#9a1d1d}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 button.del-ev{padding:4px 10px;font-size:12.5px}
 button.del-ev:hover{color:var(--ng-ink);border-color:#f6c1ba;background:var(--ng-l)}
+/* 受講者向けの使い方（/help） */
+.help{display:grid;grid-template-columns:200px minmax(0,760px);gap:48px;justify-content:center;padding-top:8px}
+.help-toc{position:sticky;top:76px;align-self:start;font-size:13.5px}
+.help-toc .h{margin:0 0 8px;color:var(--sub);font-size:12.5px;font-weight:500}
+.help-toc ol{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:2px;counter-reset:t}
+.help-toc li a{display:block;padding:5px 10px;border-radius:6px;color:var(--ink);text-decoration:none}
+.help-toc li a:hover{background:var(--raised)}
+.help-toc .try{width:100%;justify-content:center}
+.help-body{line-height:1.85;font-size:15px}
+.help-body h1{margin:0 0 6px}
+.help-body .lede{color:var(--sub);margin:0 0 24px}
+.help-body section{padding-top:32px;margin-top:8px;border-top:1px solid var(--rule)}
+.help-body section:first-of-type{border-top:0}
+.help-body h2{display:flex;align-items:center;gap:10px;font-size:19px;margin:0 0 12px;scroll-margin-top:72px}
+.help-body section{scroll-margin-top:64px}
+.help-body .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;
+  font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.help-body .n.sm{width:20px;height:20px;font-size:11.5px;margin-right:8px}
+.help-body ul,.help-body ol{padding-left:1.3em;margin:0 0 16px}
+.help-body li{margin:4px 0}
+.help-body code{font-family:var(--mono);font-size:.9em;background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:1px 5px}
+.help-body figure{margin:16px 0 20px}
+.help-body figure img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:10px}
+.help-body figcaption{font-size:12.5px;color:var(--sub);margin-top:6px}
+.help-body .note{background:var(--raised);border-radius:var(--r-ctl);padding:10px 14px;font-size:14px}
+.legend-list{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:0 0 16px;font-size:14.5px}
+.legend-list dt{font-weight:600;display:flex;align-items:center}
+.legend-list dd{margin:0;color:var(--ink)}
+table.kinds{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 16px}
+table.kinds th,table.kinds td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+table.kinds th{font-size:12.5px;color:var(--sub);font-weight:500}
+table.kinds td:first-child{white-space:nowrap;font-weight:600;width:1%}
+.faq dt{font-weight:600;margin-top:16px}
+.faq dd{margin:4px 0 0}
+.try-box{display:flex;gap:20px;align-items:center;justify-content:space-between;border:1px solid var(--accent-soft);background:var(--accent-soft);
+  border-radius:var(--r-card);padding:16px 20px;margin-bottom:8px}
+.try-box b{display:block}
+.try-box span{font-size:13.5px;color:var(--sub)}
+.try-box .btn{flex:none}
+@media (max-width:900px){.help{grid-template-columns:1fr;gap:0}.help-toc{display:none}}
+@media (max-width:560px){.try-box{flex-direction:column;align-items:stretch}.legend-list{grid-template-columns:1fr}.legend-list dd{margin-bottom:8px}
+  table.kinds td:first-child{white-space:normal}}
+/* 操作体験（/demo） */
+.demo-tag{margin-left:10px}
+.demo-note{background:var(--accent-soft);color:var(--ink);border-radius:var(--r-ctl);padding:10px 14px;margin:0 0 16px;font-size:13.5px;line-height:1.7}
+.demo-note a{margin-left:6px}
+header.top .right .btn.sm{display:inline-flex;align-items:center}
+.aside-links{display:flex;gap:16px;flex-wrap:wrap}
+.auth-card .aside .mini.aside-links{margin-top:10px}

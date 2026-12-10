@@ -1,0 +1,83 @@
+# 受講者向けの操作体験ページ（/demo）の設問。content/ には置かない（開催回の講座には出ない）。
+# 入力・提出は受講者のブラウザの中だけに保存し、サーバには記録しない。採点だけサーバで行う（本番と同じ判定）。
+course: demo
+title: 操作の体験
+order: 0
+version: demo
+description: 解答フォームの操作を試すための演習です。
+exercises:
+  - id: try1
+    kind: mini
+    title: 体験1：選んで答える
+    minutes: 2
+    context: |
+      選択肢から選ぶ設問です。○ は 1 つだけ、□ は当てはまるものをすべて選びます。
+      選び直すと、入力は自動で保存されます。
+    questions:
+      - id: q1
+        type: single
+        prompt: 研修で使う「ドメイン名」の例として、本物と同じ書き方のものはどれですか
+        options: {A: "example[.]com", B: example.com, C: "hxxps://example[.]com"}
+        answer: B
+        auto_grade: true
+        explanation: 演習の問題文では、誤ってアクセスしないよう「[.]」「hxxp」と書き換えて表記します。解答はどちらの書き方でも構いません。
+      - id: q2
+        type: multi
+        prompt: 解答フォームでできることをすべて選んでください
+        options: [入力の自動保存, 提出後の修正（受付中のみ）, 他の受講者の回答を見る, 自分の解答のダウンロード]
+        answer: [入力の自動保存, 提出後の修正（受付中のみ）, 自分の解答のダウンロード]
+        auto_grade: true
+        explanation: 他の受講者の回答は見えません。
+
+  - id: try2
+    kind: challenge
+    title: 体験2：文字で答える
+    minutes: 3
+    context: |
+      調べた結果を文字で入力する設問です。
+      調査対象：www[.]example[.]com
+    questions:
+      - id: q1
+        type: short
+        prompt: 調査対象のドメイン名から「www.」を除いた部分を入力してください
+        answer: example.com
+        accept: ["example[.]com"]
+        auto_grade: true
+        placeholder: 例：example.net
+        explanation: 全角・半角や大文字・小文字、「[.]」の表記の違いは同じものとして判定します。
+      - id: q2
+        type: short
+        prompt: 好きな果物を 2 つ、1 行に 1 つずつ入力してください（順番は自由）
+        answer: "りんご, みかん"
+        pattern: ['.+,\s*.+']
+        items: true
+        auto_grade: true
+        explanation: 複数の値を答える設問は、1 行に 1 つずつ入力します。この体験では、2 つ入力していれば正解にしています。
+      - id: q3
+        type: long
+        prompt: この演習で気づいたことを自由に書いてください
+        placeholder: 記述式は講師が読んで確認します（体験では採点しません）
+
+  - id: try3
+    kind: handson
+    title: 体験3：表で答える・ヒントを見る
+    minutes: 5
+    context: |
+      表の形の設問です。各行で 1 つずつ選びます。
+      講師がヒントを出すと、問題文の下に表示されます（この体験では最初から表示しています）。
+    hints:
+      - title: ヒント
+        body: 「パスワードマネージャ」は、長く使い回さないパスワードを安全に管理するための道具です。
+    questions:
+      - id: q1
+        type: grid
+        prompt: 次の行動は安全ですか
+        rows: [パスワードを使い回す, パスワードマネージャを使う, 多要素認証を有効にする]
+        columns: [安全, 危険]
+        answer: {パスワードを使い回す: 危険, パスワードマネージャを使う: 安全, 多要素認証を有効にする: 安全}
+        auto_grade: true
+      - id: q2
+        type: grid_text
+        prompt: 自分が使っているサービスについて記入してください（体験では採点しません）
+        rows: [メール, チャット]
+        columns: [{key: name, label: サービス名}, {key: mfa, label: 多要素認証}]
