@@ -18,15 +18,16 @@
   {% if ev %}
   <div class="field">範囲
     <div class="checks">
-      <label><input type="radio" name="scope" value="revealed" {{ 'checked' if counts.revealed }}><span>解答を公開した演習だけ <span class="muted">{{ counts.revealed }} 演習</span></span></label>
-      <label><input type="radio" name="scope" value="visible" {{ 'checked' if not counts.revealed }}><span>受講者に表示している演習 <span class="muted">{{ counts.visible }} 演習</span></span></label>
+      <label><input type="radio" name="scope" value="visible" checked><span>受講者に表示している演習 <span class="muted">{{ counts.visible }} 演習</span></span></label>
+      <label><input type="radio" name="scope" value="revealed" {{ 'disabled' if not counts.revealed }}><span>解答を公開した演習だけ <span class="muted">{{ counts.revealed }} 演習</span>
+        <span class="hint-t">進捗ボードで「解答・解説を公開」した演習。まだ公開していない演習は入りません。</span></span></label>
       <label><input type="radio" name="scope" value="all"><span>講座のすべての演習 <span class="muted">{{ counts.all }} 演習</span></span></label>
     </div>
   </div>
   {% endif %}
   <div class="field">演習の種類
     <div class="checks inline">{% for k in c.kinds %}{% set n = c.exercises|selectattr('kind', 'equalto', k.id)|list|length %}{% if n %}
-      <label><input type="checkbox" name="kinds" value="{{ k.id }}" checked><span>{{ k.label }} <span class="muted">{{ n }}</span></span></label>{% endif %}{% endfor %}</div>
+      <label><input type="checkbox" name="kinds" value="{{ k.id }}" checked><span>{{ k.label }} <span class="muted">{{ n }}{% if ev %}（解答公開 {{ kind_counts[k.id][1] }}）{% endif %}</span></span></label>{% endif %}{% endfor %}</div>
   </div>
   <div class="field">入れる内容
     <div class="checks">

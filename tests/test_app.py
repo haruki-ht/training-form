@@ -363,6 +363,7 @@ def test_answers_pdf(admin):
     eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
     page = admin.get(f"/admin/answers-pdf?ev={eid}").text
     assert "受講者に配る解答・解説の PDF" in page and "解答を公開した演習だけ" in page
+    assert 'value="visible" checked' in page
     c = store.get("osint-basic-v2")
     base = f"/admin/answers.pdf?ev={eid}&course=osint-basic-v2&context=1&explanation=1&accept=1&html=1"
     h = admin.get(base + "&scope=all&kinds=mini").text
@@ -371,7 +372,8 @@ def test_answers_pdf(admin):
     assert "講師メモ" not in h and "正規表現" not in h and "講座前に確認" not in h
     assert "解説" in h and f"{len(mini)} 演習" in h
     # 範囲「解答を公開した演習だけ」：公開していなければ対象なし
-    assert admin.get(base + "&scope=revealed").status_code == 400
+    r = admin.get(base + "&scope=revealed")
+    assert r.url.path == "/admin/answers-pdf" and "当てはまる演習がありません" in r.text
     admin.post(f"/api/a/events/{eid}/ex/osint-basic-v2/ho1/state", json={"revealed": True}, headers=H)
     h = admin.get(base + "&scope=revealed").text
     assert "ハンズオン1" in h and "ミニ演習：" not in h

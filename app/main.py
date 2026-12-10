@@ -1022,12 +1022,16 @@ def admin_answers_pdf_page(request: Request, course: str = "", ev: int | None = 
     event, c = _pdf_target(ev, course)
     from . import answer_pdf
     courses = svc.event_courses(event) if event else list(store.courses.values())
-    counts = {}
+    counts, kind_counts = {}, {}
     if event:
         for sc in ("all", "visible", "revealed"):
             counts[sc] = len(_pdf_exercises(event, c, [], sc))
+        for k in c.kinds:  # 種類ごとの演習数と、そのうち解答を公開した数
+            kind_counts[k["id"]] = (len(_pdf_exercises(event, c, [k["id"]], "all")),
+                                    len(_pdf_exercises(event, c, [k["id"]], "revealed")))
     pend = answer_pdf.pending_questions(c.exercises)
     return render(request, "admin_answers_pdf.html", ev=event, c=c, courses=courses, counts=counts, pending=pend,
+                  kind_counts=kind_counts,
                   default_title=f"{c.title} 解答・解説", default_sub=event["name"] if event else "")
 
 
@@ -1040,7 +1044,10 @@ def admin_answers_pdf(request: Request, course: str = "", ev: int | None = None,
     kinds = [k for k in (request.query_params.getlist("kinds") or []) if k]
     exs = _pdf_exercises(event, c, kinds, scope)
     if not exs:
-        raise HTTPException(400, "対象の演習がありません。範囲を見直してください")
+        flash(request, "選んだ範囲・種類に当てはまる演習がありません。"
+                       + ("「解答を公開した演習だけ」は、解答を公開した演習だけが対象です。" if scope == "revealed" else "")
+                       + "範囲か演習の種類を見直してください。")
+        return redirect(f"/admin/answers-pdf?course={quote(c.id)}" + (f"&ev={event['id']}" if event else ""))
     from . import answer_pdf
     doc = answer_pdf.build_html(tpl.env, c, exs, title=title.strip()[:120] or f"{c.title} 解答・解説",
                                 subtitle=subtitle.strip()[:120], generated=datetime.now(JST).strftime("%Y-%m-%d"),
