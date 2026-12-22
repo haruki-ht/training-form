@@ -332,11 +332,14 @@ table.board td.flash{animation:flash 6s ease-out}
 /* 細い列：番号＋縦書きの名前。演習が多くても横に収まる */
 table.board.dense thead tr.cols th.dn{width:2.75rem;min-width:2.75rem;max-width:2.75rem;padding:8px 2px 8px;text-align:center}
 table.board.dense thead tr.cols th.dn.gs{width:3.5rem;min-width:3.5rem;max-width:3.5rem}
-table.board.dense .colhead{display:flex;flex-direction:column;align-items:center;height:9.6em}
 table.board.dense .colhead b{font-size:12px;letter-spacing:-.01em}
-table.board.dense .colhead span.tool{display:block;writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap;overflow:hidden;
-  text-overflow:ellipsis;max-height:7.6em;margin:6px auto 0;font-size:11.5px;line-height:1.25;color:var(--sub);-webkit-line-clamp:none}
-table.board.dense th.off .colhead b,table.board.dense th.off .colhead span.tool{color:var(--sub);opacity:.6}
+table.board.dense tr.tools th{width:auto;min-width:0;max-width:none;top:34px;height:5.4rem;padding:0;vertical-align:bottom;position:sticky;overflow:visible}
+table.board.dense tr.tools th.tl::after{content:"";position:absolute;left:3px;right:5px;bottom:0;height:2px;border-radius:1px;background:var(--sub);opacity:.45}
+table.board.dense tr.tools th .dg{position:absolute;left:8px;bottom:7px;transform-origin:left bottom;transform:rotate(-40deg);
+  white-space:nowrap;font-size:12px;font-weight:500;color:var(--ink);pointer-events:none}
+table.board.dense tr.cols th{top:calc(34px + 5.4rem)}
+table.board.dense thead th.u,table.board.dense thead th.tot{z-index:500}
+table.board.dense th.off .colhead b{color:var(--sub);opacity:.6}
 table.board.dense .bar{margin:6px 3px 0}
 table.board.dense .dn-foot{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:14px;margin-top:4px;font-size:11px;line-height:1.2}
 table.board.dense .pend-dot{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--accent-ink)}

@@ -106,8 +106,9 @@ function initBoard(eventId, course, kind) {
     const cols = groups.flatMap(g => g.cols);
     const sub = groups.length > 1;
     const t = $("#board");
-    const g1 = el("tr", {class: "grp"}, el("th", {class: "u", rowspan: 2}, `受講者 ${d.participants} 人`));
+    const g1 = el("tr", {class: "grp"}, el("th", {class: "u", rowspan: dense ? 3 : 2}, `受講者 ${d.participants} 人`));
     const g2 = el("tr", {class: "cols"});
+    const gT = el("tr", {class: "tools"});  // 細い列：同じツールが続く列をまとめ、名前を斜めに1回だけ出す
     for (const g of groups) {
       g1.append(el("th", {class: "gs grp-h", colspan: g.cols.length + (sub ? 1 : 0)}, g.label, el("span", {class: "muted", text: `${g.cols.length} 演習`})));
       const shorts = g.cols.map((c, i) => {
@@ -119,6 +120,18 @@ function initBoard(eventId, course, kind) {
         const same = shorts.filter(x => x.num === s.num);
         if (same.length > 1) s.label = `${s.num}-${same.indexOf(s) + 1}`;
       });
+      if (dense) {
+        for (let i = 0; i < g.cols.length;) {
+          let j = i + 1;
+          while (j < g.cols.length && shorts[j].tool === shorts[i].tool) j++;
+          // 斜めの名前は右隣の見出しにはみ出すので、左の見出しほど上に重ねる
+          gT.append(el("th", {class: `tl${i === 0 ? " gs" : ""}`, colspan: j - i, style: `z-index:${400 - gT.children.length}`,
+            title: g.cols.slice(i, j).map(c => c.title).join("\n")},
+            el("span", {class: "dg", text: shorts[i].tool})));
+          i = j;
+        }
+        if (sub) gT.append(el("th", {class: "subt"}));
+      }
       g.cols.forEach((c, i) => {
         const st = c.state;
         const flags = [!st.visible ? "非表示" : "", !st.accepting ? "締切" : "", st.revealed ? "解答公開" : ""].filter(Boolean).join("・");
@@ -128,7 +141,7 @@ function initBoard(eventId, course, kind) {
           const marks = [!st.visible ? "非" : "", !st.accepting ? "締" : "", st.revealed ? "公" : ""].join("");
           g2.append(el("th", {class: `dn${i === 0 ? " gs" : ""}${st.visible ? "" : " off"}`,
             title: `${c.title}\n提出 ${c.rate}%${c.pending ? `・採点待ち ${c.pending} 人` : ""}${flags ? `\n${flags}` : ""}`},
-            el("a", {class: "colhead", href}, el("b", {text: s.label || s.num}), el("span", {class: "tool", text: s.tool})),
+            el("a", {class: "colhead", href}, el("b", {text: s.label || s.num})),
             el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
             el("div", {class: "dn-foot"},
               c.pending ? el("span", {class: "pend-dot", text: String(c.pending)}) : null,
@@ -144,8 +157,9 @@ function initBoard(eventId, course, kind) {
       });
       if (sub) g2.append(el("th", {class: "subt", text: "小計"}));
     }
-    g1.append(el("th", {class: "gs tot", rowspan: 2, text: "提出数"}));
-    const rows = [g1, g2];
+    g1.append(el("th", {class: "gs tot", rowspan: dense ? 3 : 2, text: "提出数"}));
+    const head = dense ? [g1, gT, g2] : [g1, g2];
+    const rows = [];
     for (const r of d.rows) {
       const tr = el("tr", {}, el("th", {class: "u"},
         el("a", {href: `/admin/events/${eventId}/participants/${r.id}`, text: r.user_id}),
@@ -177,7 +191,7 @@ function initBoard(eventId, course, kind) {
     }
     if (!d.rows.length) rows.push(el("tr", {}, el("td", {colspan: cols.length + groups.length * (sub ? 1 : 0) + 2, class: "empty", text: "受講者IDが登録されていません。「受講者ID」タブから登録してください。"})));
     t.classList.toggle("dense", dense);
-    t.replaceChildren(el("thead", {}, rows[0], rows[1]), el("tbody", {}, ...rows.slice(2)));
+    t.replaceChildren(el("thead", {}, ...head), el("tbody", {}, ...rows));
   }
 
   // ボードの下の3つの欄（採点キュー・手が止まっている受講者・最近の動き）。全講座が対象
