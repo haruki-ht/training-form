@@ -32,6 +32,9 @@
     <div id="course-tabs" hidden>{% for c in courses %}<button data-course="{{ c.id }}" class="on">{{ c.title }}</button>{% endfor %}</div>
     {% endif %}
     <div class="seg" id="kind-tabs" aria-label="演習の種類"></div>
+    <div class="seg sm noprint" id="col-tabs" aria-label="列の幅" title="自動：横に収まらないときだけ列を細くします">
+      <button data-mode="auto">自動</button><button data-mode="wide">詳しく</button><button data-mode="dense">細く</button>
+    </div>
     <div class="sp noprint">
       <span class="stamp" id="board-updated" aria-live="polite">読み込み中</span>
       <details class="menu">
@@ -59,7 +62,8 @@
       <p>セルの数字は「正解数 / 採点対象数」。入力中は回答済みの設問数、採点待ちは未採点の件数です。「提出」は提出済みで、自動採点も ○／× もまだないもの。
         採点待ちは「要採点」にした記述に ○／× が付いていない状態、青い点は要採点ではない記述に講師が ○／× を付けていない状態です。
         青いセル・点のあるセルを押すと、その回答の採点に移動します。列名を押すと演習の詳細（集計・公開操作・採点）へ。
-        5 秒ごとに自動で更新し、新しく提出されたセルは枠が数秒光ります。* は再提出。</p></details>
+        5 秒ごとに自動で更新し、新しく提出されたセルは枠が数秒光ります。* は再提出。</p>
+      <p>演習が多くて横に収まらないときは、列を細くして番号と縦書きの名前で表示します（右上の「自動／詳しく／細く」で切り替え、ブラウザが覚えます）。細い表示では列の下に、青い数字＝採点待ちの人数、非＝受講者に非表示、締＝締切、公＝解答公開を示します。列名にマウスを乗せると演習名と提出の割合が出ます。</p></details>
   </div>
   <div class="board-wrap"><table class="board" id="board"></table></div>
   <div class="act-grid">

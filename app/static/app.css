@@ -329,6 +329,23 @@ table.board td .unchk{display:inline-block;width:7px;height:7px;border-radius:50
 table.board td.s-pending .unchk{background:#fff}
 table.board td.flash{animation:flash 6s ease-out}
 @keyframes flash{0%,40%{box-shadow:inset 0 0 0 2px #d97706}100%{box-shadow:inset 0 0 0 2px transparent}}
+/* 細い列：番号＋縦書きの名前。演習が多くても横に収まる */
+table.board.dense thead tr.cols th.dn{width:2.75rem;min-width:2.75rem;max-width:2.75rem;padding:8px 2px 8px;text-align:center}
+table.board.dense thead tr.cols th.dn.gs{width:3.5rem;min-width:3.5rem;max-width:3.5rem}
+table.board.dense .colhead{display:flex;flex-direction:column;align-items:center;height:9.6em}
+table.board.dense .colhead b{font-size:12px;letter-spacing:-.01em}
+table.board.dense .colhead span.tool{display:block;writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-height:7.6em;margin:6px auto 0;font-size:11.5px;line-height:1.25;color:var(--sub);-webkit-line-clamp:none}
+table.board.dense th.off .colhead b,table.board.dense th.off .colhead span.tool{color:var(--sub);opacity:.6}
+table.board.dense .bar{margin:6px 3px 0}
+table.board.dense .dn-foot{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:14px;margin-top:4px;font-size:11px;line-height:1.2}
+table.board.dense .pend-dot{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--accent-ink)}
+table.board.dense .pend-dot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+table.board.dense .mk{color:var(--warn);font-weight:600;letter-spacing:.05em}
+table.board.dense td.c{min-width:0;padding:0 2px;font-size:12px}
+table.board.dense td .unchk{margin-left:2px}
+table.board.dense th.u{min-width:8rem}
+.seg.sm button{font-size:12.5px;padding:4px 10px}
 table.board .empty{padding:28px;color:var(--sub);text-align:left;white-space:normal}
 
 /* 開催回の画面：パネルの切り替え */

@@ -9,9 +9,28 @@ function splitTitle(t, kindLabel) {
   return m ? [el("b", {text: m[1]}), el("span", {text: m[2]})] : [el("b", {text: t}), el("span", {})];
 }
 
+// 細い列の見出し：番号（「チャレンジ1-1」の「1-1」）と、縦書きにする短い名前（「VirusTotal（ハッシュ値）」の「VirusTotal」）
+function shortTitle(t, kindLabel) {
+  const m = t.match(/^(.+?)[：:]\s*(.*)$/);
+  let head = m ? m[1] : "", rest = m ? m[2] : t;
+  if (head.startsWith(kindLabel)) head = head.slice(kindLabel.length);
+  return {num: head.trim(), tool: rest.replace(/[（(][^（(]*$/, "").trim() || rest};
+}
+
 function initBoard(eventId, course, kind) {
   const $ = s => document.querySelector(s);
   const S = {course, kind: kind || "", data: null, prev: null, flash: new Map()};
+  // 列の幅：auto（横に収まらないときだけ細く）／wide（詳しく）／dense（細く）。ブラウザに覚えておく
+  const DKEY = "tf:board:cols";
+  let colMode = localStorage.getItem(DKEY) || "auto";
+  document.querySelectorAll("#col-tabs button").forEach(b => {
+    b.classList.toggle("on", b.dataset.mode === colMode);
+    b.addEventListener("click", () => {
+      colMode = b.dataset.mode; localStorage.setItem(DKEY, colMode);
+      document.querySelectorAll("#col-tabs button").forEach(x => x.classList.toggle("on", x === b));
+      draw();
+    });
+  });
   const KINDS = {};
   const baseTitle = document.title;
   const isDone = x => !["none", "draft"].includes(x.status);
@@ -65,6 +84,14 @@ function initBoard(eventId, course, kind) {
   }
 
   function draw() {
+    if (!S.data) return;
+    if (colMode !== "auto") return drawTable(colMode === "dense");
+    drawTable(false);
+    const w = document.querySelector(".board-wrap");
+    if (w.scrollWidth > w.clientWidth + 2) drawTable(true);
+  }
+
+  function drawTable(dense) {
     const d = S.data;
     const kinds = [];
     for (const k of d.kinds) if (d.columns.some(c => c.kind === k.id)) kinds.push(k);
@@ -83,12 +110,33 @@ function initBoard(eventId, course, kind) {
     const g2 = el("tr", {class: "cols"});
     for (const g of groups) {
       g1.append(el("th", {class: "gs grp-h", colspan: g.cols.length + (sub ? 1 : 0)}, g.label, el("span", {class: "muted", text: `${g.cols.length} 演習`})));
+      const shorts = g.cols.map((c, i) => {
+        const s = shortTitle(c.title, g.label);
+        if (!s.num) s.num = String(i + 1);
+        return s;
+      });
+      shorts.forEach((s, i) => {  // 番号が重なる列（Triage（1）・（2）など）は -1・-2 を付ける
+        const same = shorts.filter(x => x.num === s.num);
+        if (same.length > 1) s.label = `${s.num}-${same.indexOf(s) + 1}`;
+      });
       g.cols.forEach((c, i) => {
         const st = c.state;
         const flags = [!st.visible ? "非表示" : "", !st.accepting ? "締切" : "", st.revealed ? "解答公開" : ""].filter(Boolean).join("・");
+        const href = `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`;
+        if (dense) {
+          const s = shorts[i];
+          const marks = [!st.visible ? "非" : "", !st.accepting ? "締" : "", st.revealed ? "公" : ""].join("");
+          g2.append(el("th", {class: `dn${i === 0 ? " gs" : ""}${st.visible ? "" : " off"}`,
+            title: `${c.title}\n提出 ${c.rate}%${c.pending ? `・採点待ち ${c.pending} 人` : ""}${flags ? `\n${flags}` : ""}`},
+            el("a", {class: "colhead", href}, el("b", {text: s.label || s.num}), el("span", {class: "tool", text: s.tool})),
+            el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
+            el("div", {class: "dn-foot"},
+              c.pending ? el("span", {class: "pend-dot", text: String(c.pending)}) : null,
+              marks ? el("span", {class: "mk", text: marks}) : null)));
+          return;
+        }
         g2.append(el("th", {title: c.title, class: i === 0 ? "gs" : ""},
-          el("a", {class: "colhead", href: `/admin/events/${eventId}/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(c.id)}`},
-            ...splitTitle(c.title, g.label)),
+          el("a", {class: "colhead", href}, ...splitTitle(c.title, g.label)),
           el("div", {class: "rate", title: "提出した受講者の割合"}, `${c.rate}%`),
           el("div", {class: "bar"}, el("i", {style: `width:${c.rate}%`})),
           c.pending ? el("div", {class: "pend-col", text: `採点待ち ${c.pending} 人`}) : null,
@@ -105,8 +153,8 @@ function initBoard(eventId, course, kind) {
       for (const g of groups) {
         g.cols.forEach((c, i) => {
           const x = r.cells[c.id];
-          const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}問` :
-            x.status === "pending" ? `未採点 ${x.pending}` : x.total ? `${x.score}/${x.total}` : "提出";
+          const txt = x.status === "none" ? "" : x.status === "draft" ? `${x.answered}/${x.questions}${dense ? "" : "問"}` :
+            x.status === "pending" ? (dense ? `${x.pending}` : `未採点 ${x.pending}`) : x.total ? `${x.score}/${x.total}` : "提出";
           const k = `${r.id}/${c.id}`, fl = S.flash.get(k);
           const td = el("td", {class: `c s-${x.status}${i === 0 ? " gs" : ""}${fl ? " flash" : ""}`,
             title: `${r.user_id}：${c.title}\n${x.label}（回答 ${x.answered}/${x.questions} 問）${x.pending ? `\n未採点 ${x.pending} 件（クリックで採点画面へ）` : ""}${x.resubmitted ? "\n再提出あり" : ""}`,
@@ -128,6 +176,7 @@ function initBoard(eventId, course, kind) {
       rows.push(tr);
     }
     if (!d.rows.length) rows.push(el("tr", {}, el("td", {colspan: cols.length + groups.length * (sub ? 1 : 0) + 2, class: "empty", text: "受講者IDが登録されていません。「受講者ID」タブから登録してください。"})));
+    t.classList.toggle("dense", dense);
     t.replaceChildren(el("thead", {}, rows[0], rows[1]), el("tbody", {}, ...rows.slice(2)));
   }
 
