@@ -122,6 +122,8 @@ class DB:
             c = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False)
             c.row_factory = sqlite3.Row
             c.execute("PRAGMA journal_mode=WAL")
+            # WAL では NORMAL でも壊れない（電源断の直前の書き込みだけ失う可能性）。コミットごとの fsync をやめ、ディスクが遅いときの待ちを減らす
+            c.execute("PRAGMA synchronous=NORMAL")
             c.execute("PRAGMA foreign_keys=ON")
             c.execute("PRAGMA busy_timeout=15000")
             self._local.c = c

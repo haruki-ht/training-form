@@ -8,9 +8,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
+import time
 import unicodedata
 from datetime import date, datetime
 from pathlib import Path
@@ -27,6 +29,8 @@ from . import content_edit, export
 from .content import MODES, ContentError, ContentStore
 from .db import DB, JST, fmt_time, now
 from .service import STATUS_LABEL, Service
+
+log = logging.getLogger("uvicorn.error")
 
 BASE = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", BASE.parent / "data"))
@@ -95,7 +99,11 @@ tpl.env.globals.update(APP_TITLE=APP_TITLE, VERSION=VERSION, fmt_time=fmt_time, 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    t0 = time.monotonic()
     resp = await call_next(request)
+    dt = time.monotonic() - t0
+    if dt > 2:  # 遅いリクエストを記録して原因を追えるようにする
+        log.warning("slow request %.1fs %s %s", dt, request.method, request.url.path)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
