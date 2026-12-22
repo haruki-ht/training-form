@@ -1,5 +1,5 @@
 # OSINT トレーニング 実践講座（02_osint_advanced.pptx）設問データ
-# 表示スライドの演習のみ収録（333 以降の非表示スライド・KeePass の操作練習は対象外）。
+# 表示スライドの演習のみ収録（2026-12-22 版。359 以降の非表示スライド・KeePass の操作練習は対象外）。
 # volatile: true の設問は、外部サービスの値が時期で変わるため講座前に答えを確認すること。
 course: osint-advanced
 title: OSINT実践
@@ -693,75 +693,187 @@ exercises:
 
   - id: ch6-3
     kind: challenge
-    title: チャレンジ6-3：Whoxy
+    title: チャレンジ6-3：abuse.ch
     chapter: "3.2"
-    slide_anchor: チャレンジ6-3 - Whoxy
+    slide_anchor: チャレンジ6-3 - abuse.ch
     minutes: 10
     mode: form
     context: |
-      以下のドメインを検索して、以下の内容を確認してください。
+      以下のハッシュ値を検索して、以下の内容を確認してください。
       [調査対象]
-      centosupdates[.]com
-      ※ 検索時は [] を削除してください
+      42f98d56118335bbef9a9451c2d3505c0424224feb18815a717929e60af9b895（SHA256）
+      ※ 検体はダウンロードしないでください
+    note: |
+      旧チャレンジ6-3（Whoxy）の代わり。進め方は 10分（個人作業 7分 → 解説 3分）。
+      調査対象は Gafgyt（2026年12月時点の登録内容）。登録内容は変わるため、講座の前に MalwareBazaar・URLhaus・VirusTotal で確認して解答例を記入する。
+      別の検体に替える場合は、講座の1〜2週間前に MalwareBazaar から選ぶ（ファミリー名とタグが付いている／同じファミリーの IoC が ThreatFox にある／VirusTotal にも登録がある）。
+      URLhaus の配布元は、ハンズオン3 の ③ 108.165.95[.]35 と同じホストの想定。
     questions:
       - id: q1
-        type: short
-        prompt: ドメインの登録日を確認してください
-        answer: 2023年9月7日（7th September 2023）
-        auto_grade: true
+        type: long
+        prompt: MalwareBazaar でファミリー名・ファイルの種類・初観測日を確認してください
+        answer: 講座前に確認して記入（ファミリー名は Gafgyt の想定）
+        auto_grade: false
         volatile: true
-        pattern:
-          - '(?=.*(?:2023\D0?9\D0?7(?!\d)|(?<!\d)0?7(?:st|nd|rd|th)?\s?sep[a-z]*\.?,?\s?2023|sep[a-z]*\.?\s?0?7(?:st|nd|rd|th)?,?\s?2023)).*'
+        explanation: |
+          First seen は MalwareBazaar に登録された日時で、マルウェアが作られた日ではない。
+
+          ファミリー名は Signature の欄で確認する。
       - id: q2
-        type: short
-        prompt: ドメインの権威 DNS サーバを確認してください（2021年03月時点）
-        answer: ns03.domaincontrol.com、ns04.domaincontrol.com
-        auto_grade: true
-        items: true
+        type: long
+        prompt: File information の URLhaus のリンク先で、URL・状態・登録日・タグを確認してください
+        answer: 講座前に確認して記入
+        auto_grade: false
+        volatile: true
+        explanation: URLhaus は、マルウェアを配布している URL を集めたデータベース。状態（online／offline）で、今も配布が続いているかが分かる
       - id: q3
-        type: short
-        prompt: ドメインの権威 DNS サーバを確認してください（2023年06月時点）
-        answer: ns1.bodis.com、ns2.bodis.com、ns3.bd-verify-gu7sqsxf6r.com
-        auto_grade: true
-        items: true
+        type: long
+        prompt: URLhaus の Payload delivery の Signature と、調査対象のマルウェア種別との違いを確認してください
+        answer: 講座前に確認して記入
+        auto_grade: false
+        volatile: true
+        explanation: 同じ URL からは、時期によって別の検体が配布されることがある。URL とマルウェアの種別は1対1とは限らない
       - id: q4
         type: long
-        prompt: 2022年11月17日時点の Whois データとその前の Whois データの差分を確認してください
-        answer: "Email: centosupdates.com[@]domainsbyproxy.com がない"
+        prompt: VirusTotal の結果と比べ、類似点・相違点を確認してください
+        answer: 講座前に確認して記入
         auto_grade: false
+        volatile: true
+        explanation: |
+          VirusTotal は、誰でもアップロードしたファイルを多数のエンジンで判定する。
+
+          abuse.ch は、悪性と判断されて共有された情報が集まる。目的に合わせて使い分ける。
 
   - id: ch6-4
     kind: challenge
-    title: チャレンジ6-4：WhatsMyName
+    title: チャレンジ6-4：GreyNoise
     chapter: "3.2"
-    slide_anchor: チャレンジ6-4 - WhatsMyName
+    slide_anchor: チャレンジ6-4 - GreyNoise
     minutes: 10
     mode: form
     context: |
-      以下の調査対象を用いて、指定する情報を確認してください。
+      以下の IP アドレスを検索して、以下の内容を確認してください。
       [調査対象]
-      hirox246
+      202.141.230[.]214
+      ※ 検索時は [] を削除し、IP アドレスにはアクセスしないでください
+    note: |
+      進め方は 10分（個人作業 7分 → 解説 3分）。Overview → Metadata → Scanner Activity の順に読む。
+      GreyNoise はアカウントが必要（無料アカウントは IP アドレスの検索が週50回まで、Scanner Activity は直近2日間のみ）。Q4 は AbuseIPDB でも確認させてよい。
+      解答例は 2026年12月22日の値（Malicious、Actor unknown、Pakistan、Multinet Broadband、AS135523）。講座の直前に確認し、Malicious でなくなっていれば別の IP アドレスに差し替える。
     questions:
       - id: q1
-        type: short
-        prompt: 同一ユーザ名で登録されたサービスの件数を確認してください
-        answer: 13件
+        type: long
+        prompt: Overview で、分類・Actor・最後に観測された日を確認してください
+        answer: 分類：Malicious ／ Actor：unknown（調査目的の組織ではない）／ 最後に観測された日：2026-12-22
         auto_grade: false
         volatile: true
-        explanation: Ameblo、BIGO Live、Blogspot、Bluesky、archive.org、lolprofile、Mastodon、Scratch、Telegram、TikTok、Twitter（アーカイブ）、YouTube など
+        explanation: |
+          Malicious・Actor unknown・最近の観測あり → 今も悪性の通信を行っている IP アドレス。
+
+          Spoofable が False なら、送信元が偽装されている可能性も低い。
       - id: q2
         type: long
-        prompt: 各アカウントのうち共通項目を確認してください（ユーザ名以外）
-        answer: アイコン画像に共通の画像が使用されているアカウントは同一ユーザのアカウントであると考えられる
+        prompt: Metadata の国・組織・RDNS から、回線の種類を推測してください
+        answer: |
+          国：Pakistan（Lala Musa, Punjab）／組織：Multinet Broadband／ASN：AS135523／RDNS：202-141-230-214.multi.net.pk
+          IP アドレスを含むホスト名のため、家庭向けなどの回線と推測される
         auto_grade: false
         volatile: true
-        explanation: アイコンが同じサービスの例：Clubhouse、Scratch、Streamlabs、Twitter、twpro.jp
+        explanation: |
+          国や都市は IP アドレスの割り当て情報で、攻撃者の所在地とは限らない。
 
-  - id: ch6-5-1
+          ・IP アドレスを含むホスト名は、家庭向け・小規模事業者向けの回線に多い
+          ・感染した機器（ルータなど）がスキャンしている可能性がある
+
+          回線の種類は逆引きからの推測として書き分ける（事実と推測を分ける）。
+      - id: q3
+        type: long
+        prompt: Related Tags から、観測された振る舞いを確認してください
+        answer: 講座前に確認して記入（Tags に表示された振る舞い）
+        auto_grade: false
+        volatile: true
+        explanation: Tags の内容を、自組織のログに残っている通信（アクセス先の URL、ポート）と比べる。一致すれば、無差別なスキャンが自組織にも届いたと判断できる
+      - id: q4
+        type: long
+        prompt: 自社の Web サーバのログに残っていた場合の対応と根拠を答えてください
+        answer: |
+          ブロックを検討する（Malicious で、最近も観測されている。Actor は不明で、偽装の可能性も低い）。
+          あわせて、ログでアクセス先と結果（成功したリクエストがないか）を確認する。
+        auto_grade: false
+        explanation: ISP の回線は利用者が入れ替わることがあるため、期限を決めてブロックする、または WAF でのブロックにとどめる考え方もある
+
+  - id: ch6-5
     kind: challenge
-    title: チャレンジ6-5：Triage（1）
+    title: チャレンジ6-5：AbuseIPDB
     chapter: "3.2"
-    slide_anchor: チャレンジ6-5 – Triage (1)
+    slide_anchor: チャレンジ6-5 - AbuseIPDB
+    minutes: 10
+    mode: form
+    context: |
+      以下の IP アドレスを検索して、以下の内容を確認してください。
+      [調査対象]
+      ① 202.141.230[.]214
+      ② 167.94.138[.]120
+      ※ 検索時は [] を削除し、IP アドレスにはアクセスしないでください
+    note: |
+      進め方は 10分（個人作業 7分 → 解説 3分）。ログインせずに検索できる（グラフと報告の検索はアカウントが必要）。
+      ①はチャレンジ6-4（GreyNoise）と同じ IP アドレス。時間があれば GreyNoise の結果と比べさせる。
+      解答例は 2026年12月22日の AbuseIPDB の値。スコア・報告件数は日々変わるため、講座の直前に確認して更新する。
+    questions:
+      - id: q1
+        type: grid_text
+        prompt: ①②のスコアと段階、報告件数・報告者数、最新の報告日を確認してください
+        rows: ["① 202.141.230[.]214", "② 167.94.138[.]120"]
+        columns: [スコアと段階, 報告件数・報告者数, 最新の報告日]
+        answer: |-
+          ① 202.141.230[.]214：100%（Critical）／1,193件・310人／1時間前（RECENT ACTIVITY）
+          ② 167.94.138[.]120：0%（Low Risk）／9,150件・830人／2026-10-26
+        auto_grade: false
+        volatile: true
+      - id: q2
+        type: grid_text
+        prompt: ①②の ISP・Usage Type・Domain Name を確認してください
+        rows: ["① 202.141.230[.]214", "② 167.94.138[.]120"]
+        columns: [ISP, Usage Type, Domain Name]
+        answer: |-
+          ① 202.141.230[.]214：Multinet Pakistan Pvt. Ltd.／Fixed Line ISP／multinet.com.pk
+          ② 167.94.138[.]120：Censys, Inc.／Data Center/Web Hosting/Transit／censys.com
+        auto_grade: false
+        volatile: true
+      - id: q3
+        type: long
+        prompt: ①の多い報告カテゴリと、Comment から分かる攻撃の内容を答えてください
+        answer: |
+          Port Scan・Brute-Force・Hacking・IoT Targeted・SSH が多い。
+          Comment：Telnet（23番ポート）へのログイン試行・スキャン → IoT 機器を狙うボットの可能性
+        auto_grade: false
+        volatile: true
+        explanation: |
+          直近60日の多いカテゴリ（2026-12-22）：Port Scan 717、Brute-Force 397、Hacking 258、IoT Targeted 159、SSH 121。
+
+          多数の報告者から最近も報告があり、内容も一致している。チャレンジ6-4 の GreyNoise でも Malicious で、2つの独立した情報源が同じ方向を示している。
+
+          「IoT 機器を狙うボット」は、報告のコメントからの推測として書き分ける。
+      - id: q4
+        type: long
+        prompt: ②は報告件数が多いのにスコアが低い。その理由を答えてください
+        answer: |
+          Censys（調査目的のスキャン）として許可リストに登録され、スコアが 0% になっている。
+          最新の報告も古く、悪用とは扱われない。報告件数だけで判断しない。
+        auto_grade: false
+        explanation: |
+          ・167.94.138.0/24 が「Censys」として許可リストに登録されている（Neutral Activity）。逆引きは 120.138.94.167.censys-scanner.com
+          ・Censys は調査目的でインターネット全体をスキャンしているため報告されやすいが、悪用ではない。GreyNoise では Benign（Actor：Censys）の想定
+
+          報告件数・国・カテゴリだけで判断せず、スコア、報告の時期、許可リスト、ほかのサービスの結果を合わせて判断する。
+
+          Censys・Shodan に調べられていることは、自組織の公開状況が外から見えているということ（ASM の観点）。
+
+  - id: ch6-6-1
+    kind: challenge
+    title: チャレンジ6-6：Triage（1）
+    chapter: "3.2"
+    slide_anchor: チャレンジ6-6 – Triage (1)
     minutes: 10
     mode: form
     context: |
@@ -789,11 +901,11 @@ exercises:
         answer: 有償のペネトレーションテストに使用するツール
         auto_grade: false
 
-  - id: ch6-5-2
+  - id: ch6-6-2
     kind: challenge
-    title: チャレンジ6-5：Triage（2）
+    title: チャレンジ6-6：Triage（2）
     chapter: "3.2"
-    slide_anchor: チャレンジ6-5 – Triage (2)
+    slide_anchor: チャレンジ6-6 – Triage (2)
     minutes: 10
     mode: form
     context: |
@@ -830,11 +942,11 @@ exercises:
         answer: C:\n23qtiHmE.README.txt
         auto_grade: true
 
-  - id: ch6-6
+  - id: ch6-7
     kind: challenge
-    title: チャレンジ6-6：ATT&CK
+    title: チャレンジ6-7：ATT&CK
     chapter: "3.2"
-    slide_anchor: チャレンジ6-6 – ATT&CK
+    slide_anchor: チャレンジ6-7 – ATT&CK
     minutes: 10
     mode: form
     context: |
@@ -882,11 +994,11 @@ exercises:
         pattern:
           - '(?=.*(?:州政府|state\s?government)).*'
 
-  - id: ch6-7
+  - id: ch6-8
     kind: challenge
-    title: チャレンジ6-7：urlscan.io
+    title: チャレンジ6-8：urlscan.io
     chapter: "3.2"
-    slide_anchor: チャレンジ6-7 - urlscan.io
+    slide_anchor: チャレンジ6-8 - urlscan.io
     minutes: 10
     mode: form
     context: |
@@ -1044,64 +1156,9 @@ exercises:
   # =========================== 4. 実践ハンズオン ===========================
   - id: ho1
     kind: handson
-    title: ハンズオン1：自社の調査
+    title: ハンズオン1：ClickFix の調査
     chapter: "4"
-    slide_anchor: ハンズオン1：自社の調査
-    minutes: 30
-    mode: form
-    context: |
-      自組織又は子会社が運用する Web サイトが脅威にさらされていないか把握したい。
-      意図しないページやファイルの公開、不要サービスの稼働等の有無など、各種ツールを使用して現在の状況を確認してください。
-      [調査対象]
-      自組織のネットワークリソース（ドメイン、IP アドレス）
-      [調査項目]
-      Q1. 意図しない Web ページの公開の有無
-      Q2. 意図しないファイルの公開の有無（例：社外秘ドキュメントや公開の必要のないファイルの公開等）
-      Q3. 意図しないサービスの稼働の有無
-      Q4. 管理されていない（又は確認が必要な）サブドメインの有無
-      Q5. 過去 Web サイトが検知した経緯等がないか確認
-      ※ このフォームには自社の調査結果そのもの（ドメイン名、IP アドレス、URL、ファイル名、発見した問題の内容など）は入力しないでください。
-      　 使った方法と調査の観点、気づいた点だけを、自社が特定されない書き方で入力してください。調査結果は社内の手順に沿って扱ってください。
-    note: |
-      TLP の考え方から、自社の調査結果そのものはフォームに入力させない方針。設問は調査方法・観点・気づき・対策の提案に限る。
-      結果を確認したい場合は口頭や個別のやり取りにとどめ、フォームのデータに残さない。
-    questions:
-      - id: q1
-        type: long
-        prompt: Q1. 意図しない Web ページの公開を確認するために使った方法（検索クエリ・ツール）と、確認の観点を書いてください
-        answer: Google 検索（例：site:ドメイン intitle:"Index of /"、site:ドメイン intitle:"login||ログイン"）
-        auto_grade: false
-      - id: q2
-        type: long
-        prompt: Q2. 意図しないファイルの公開を確認するために使った方法（検索クエリ・ツール）と、確認の観点を書いてください
-        answer: Google 検索（例：site:ドメイン filetype:doc、site:ドメイン filetype:pdf 社外秘）
-        auto_grade: false
-      - id: q3
-        type: long
-        prompt: Q3. 意図しないサービスの稼働を確認するために使った方法（ツール）と、確認の観点を書いてください
-        answer: Shodan による IP アドレス検索（RDP など、外部に公開する必要のないサービスが稼働していないか）
-        auto_grade: false
-      - id: q4
-        type: long
-        prompt: Q4. 管理されていない（又は確認が必要な）サブドメインを確認するために使った方法（ツール）と、確認の観点を書いてください
-        answer: VirusTotal、SecurityTrails、DNSdumpster、crt.sh の検索結果（管理部門が把握していないサブドメインや、使われなくなったサブドメインがないか）
-        auto_grade: false
-      - id: q5
-        type: long
-        prompt: Q5. 過去に Web サイトが検知された経緯を確認するために使った方法（ツール）と、確認の観点を書いてください
-        answer: VirusTotal によるドメイン検索（検知履歴、関連する通信・ファイル）
-        auto_grade: false
-      - id: q6
-        type: long
-        prompt: 調査で気づいた点と、社内に提案したい対策を書いてください（自社が特定される情報は書かない）
-        auto_grade: false
-        explanation: 例：定期的に同じ観点で確認する仕組み、不要なページ・ファイル・サービスの公開停止、サブドメインの棚卸しと DNS レコードの削除
-
-  - id: ho2
-    kind: handson
-    title: ハンズオン2：ClickFix の調査
-    chapter: "4"
-    slide_anchor: ハンズオン2：ClickFixの調査
+    slide_anchor: ハンズオン1：ClickFixの調査
     minutes: 30
     mode: form
     context: |
@@ -1161,19 +1218,22 @@ exercises:
         answer: ハッシュ値：8986d305ceed84c8dbc430ae7caf31b645f22fe5c4c29bca869eaee9abc46585 ／ 通信先：212.11.64[.]95:56001
         auto_grade: false
 
-  - id: ho3
+  - id: ho2
     kind: handson
-    title: ハンズオン3：不審メールによる感染
+    title: ハンズオン2：不審メールによる感染
     chapter: "4"
-    slide_anchor: ハンズオン3：不審メールによる感染
+    slide_anchor: ハンズオン2：不審メールによる感染
     minutes: 25
     mode: form
     context: |
-      外部からの不審メールを複数人が受信し、一部のユーザが添付ファイルを実行してしまったようだ。
-      受信者の一人から不審メールを転送してもらいファイルのハッシュ値を確認することができたので、本情報を使用して対策を行うため、各項目の調査をしてほしい。
+      取引先を名乗る見積依頼のメールを複数人が受信し、一部のユーザが添付ファイルを実行してしまったようだ。
+      受信者の一人から添付ファイルのハッシュ値を確認できたので、対策のため各項目を調査してほしい。
       [調査対象]
-      eb72147f7d26d3d1fb02554cdc060759
-    note: Triage：https://tria.ge/230309-bzkb8aaa65
+      6f281e898bc55963a4cd5d3fa733f5ab03d5dfeb83105e6eb81e27198f319e3e
+    note: |
+      SHA256：6f281e89…（ZIP、MalwareBazaar 登録）。Phantom Stealer（インフォスティーラー）。2025年11月〜2026年1月に欧州の製造・物流などを狙ったフィッシングで配布が報告されている（Group-IB）。
+      日本語の解説：Proofpoint「Stealerium および Phantom インフォスティーラー」
+      旧ハンズオン3（eb72147f…、Emotet）は検体が古いため差し替え。解答例は講座前に MalwareBazaar・VirusTotal で確認する。
     questions:
       - id: q1
         type: single
@@ -1181,192 +1241,292 @@ exercises:
         options: {A: 不審である, B: 不審ではない}
         answer: A
         auto_grade: true
+        explanation: MalwareBazaar に悪性の検体として登録されている
       - id: q2
         type: long
-        prompt: Q2. 対象ファイルを不審と判断した理由を教えてください
-        answer: VirusTotal で 35社（58件中）の製品が検知している。Triage で Emotet のファイルと判断されている
+        prompt: Q2. 不審と判断した理由（ファミリー名とその根拠）を教えてください
+        answer: |
+          ファミリー名：Phantom Stealer（phantom_stealer）
+          根拠：MalwareBazaar の Vendor Threat Intelligence（Triage：phantom_stealer、スコア 10/10）、YARA Signatures（JPCERT/CC の malware_PhantomStealer など）、VirusTotal の検知
         auto_grade: false
         volatile: true
+        explanation: YARA Signatures の名前と、VirusTotal の検知数は講座前に確認する
       - id: q3
         type: long
-        prompt: Q3. 対象ファイルの通信先および取得したファイル名を特定してください
-        answer: URL：hxxp://www.dnautik[.]com/wp-includes/UmAJjAP/?023553&c=1 ／ ファイル名：BTl65lT.zip
+        prompt: Q3. 送付に使われたメールの送信元・件名・添付ファイル名を確認してください
+        answer: |
+          送信元：M.Bhatia <info@secq8[.]com>（なりすましの可能性）、Received：216.131.77[.]250
+          件名：RFQ SECQ8 PO#_30VB09_Materials&Specification
+          添付ファイル名：PO#_30VB09_Materials&Specification.zip（日時：2025/12/10 13:00:38 -0800）
         auto_grade: false
+        explanation: MalwareBazaar の Reporter のコメント（Malicious email）に、メールの情報が記載されている
       - id: q4
-        type: single
-        prompt: Q4. 対象ファイルは表示しただけで感染しますか？
-        options: {A: 感染する, B: 感染しない}
-        answer: B
-        auto_grade: true
-        explanation: 本ファイルにはマクロが埋め込まれており、マクロを実行した場合に感染することがある（参考：https://tria.ge/230309-bzkb8aaa65/static1）
+        type: long
+        prompt: Q4. 対象ファイルが動作した際の挙動（窃取される情報など）を調査してください
+        answer: 認証情報、ブラウザのデータ（保存パスワード・Cookie）、暗号資産ウォレット、クリップボードなどを窃取する。サンドボックスで永続化（persistence）のタグが付いている
+        auto_grade: false
       - id: q5
         type: long
-        prompt: Q5. 対象ファイルが動作した際の挙動（ファイルの作成、プロセスの起動等）を調査してください
-        answer: |
-          1. "C:\Windows\System32\regsvr32.exe" /s "C:\Users\Admin\AppData\Local\Temp\013546.tmp" が起動される
-          2. "C:\Windows\system32\regsvr32.exe" "C:\Windows\system32\MimyiGFA\eZaVRxrOmRenRvl.dll" が起動される
+        prompt: Q5. 対象ファイルの通信先を特定してください
+        answer: 講座前に確認して記入
         auto_grade: false
+        volatile: true
+        explanation: MalwareBazaar の Intelligence の Behaviour や、サンドボックス（Triage など）の解析結果で確認する
       - id: q6
         type: long
-        prompt: Q6. ファイルダウンロード先の不正通信先の特徴を調査してください
-        answer: IP アドレスとポート番号（80／443／8080 など）を直接指定して通信を行う
+        prompt: Q6. 感染した端末と利用者への対応を検討してください
+        answer: |
+          ・端末の隔離と駆除
+          ・ブラウザに保存していたパスワードの変更
+          ・各サービスのセッションの無効化（Cookie が盗まれるとパスワード変更だけでは不十分）
+          ・通信先のブロック（正規サービスの悪用なら URL 単位）
+          ・同じメールを受信した他の利用者の確認
         auto_grade: false
 
-  - id: ho4
+  - id: ho3
     kind: handson
-    title: ハンズオン4：メールアドレスの調査
+    title: ハンズオン3：アクセス元IPアドレスの調査
     chapter: "4"
-    slide_anchor: ハンズオン4：メールアドレスの調査
+    slide_anchor: ハンズオン3：アクセス元IPアドレスの調査
     minutes: 30
     mode: form
     context: |
-      攻撃者が使用していたと思われるメールアドレスを入手した。メールアドレスを元に攻撃者により悪用されたと考えられるドメインや IP アドレスの調査を行い、ブロックすべき対象の洗い出しを行ってほしい。
+      Web サーバの WAF ログに、短時間に多数のアクセスを行った IP アドレスが記録されていた。
+      各 IP アドレスを調査し、ブロック・監視・対応不要のいずれとするか判断してほしい。
       [調査対象]
-      ethdbnsnmskndjad55[@]protonmail.com
-      参考事案（Salt Typhoon）：https://dti.domaintools.com/inside-salt-typhoon-chinas-state-corporate-advanced-persistent-threat/
-    note: 解答は解答 md の「ハンズオン 7」（md の「ハンズオン4」は APT10 を扱う旧版で、スライドにはない）
+      ① 103.155.27[.]78
+      ② 198.20.69[.]74
+      ③ 108.165.95[.]35
+      ④ 66.249.66[.]1
+      ⑤ 34.9.54[.]183
+      ※ 調査時は [] を削除し、IP アドレスにはアクセスしないでください（各サービスの情報で確認する）
+    note: |
+      旧ハンズオン4（メールアドレスから Whoxy の逆引き Whois で調べる）の置き換え。GreyNoise・AbuseIPDB はアカウントが必要（事前登録を案内）。
+      ねらい：ログに出てきた IP アドレスを複数のサービスで確認し、「すべてブロック」ではなく根拠をもって対応を分ける。基礎講座 2.2 認知バイアス・2.1 情報の鮮度とつなげる。
+      調査対象の想定（2026年12月時点。講座の直前に各サービスで再確認する）
+      ① Web を狙う悪性のスキャン。AbuseIPDB に 2026年11月の報告が多数（WordPress の脆弱性 CVE-2017-5487 を狙うアクセス、Bad Web Bot、Web App Attack）
+      ② Shodan の調査用スキャナ（census*.shodan.io）。GreyNoise では benign の想定
+      ③ URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録（2026年11月）。チャレンジ6-3 と同じホスト
+      ④ Google の検索クローラ（Googlebot）。逆引き crawl-66-249-66-1.googlebot.com と、その正引きが一致する
+      ⑤ Google Cloud の IP アドレス（逆引き *.bc.googleusercontent.com）。AbuseIPDB に 2026年5月の Web App Attack の報告がある
     questions:
       - id: q1
-        type: long
-        prompt: Q1. 対象のメールアドレスを使用して登録されたドメインを確認してください
-        answer: chekoodver[.]com、fessionalwork[.]com、togetheroffway[.]com、gesturefavour[.]com、troublendsef[.]com
+        type: grid_text
+        prompt: Q1. 各 IP アドレスの割り当て組織と国を確認してください
+        rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
+        columns: [割り当て組織, 国]
+        answer: 講座前に確認して記入
         auto_grade: false
         volatile: true
+        explanation: ④ は Google（Googlebot）、⑤ は Google Cloud の IP アドレスの想定。国や組織は IP アドレスの割り当て情報で、利用者とは限らない
       - id: q2
-        type: long
-        prompt: Q2. Q1 の各ドメインを攻撃者が保有していたと思われる時期を確認してください
-        answer: chekoodver：2025/11/10 ／ fessionalwork：2024/04/03 ／ togetheroffway：2024/04/03 ／ gesturefavour：2024/02/23 ／ troublendsef：2024/02/17
+        type: grid_text
+        prompt: Q2. GreyNoise で、無差別なスキャンや正規の業務サービスに該当するか確認してください
+        rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
+        columns: [分類・Actor, 該当するか]
+        answer: 講座前に確認して記入
         auto_grade: false
         volatile: true
+        explanation: ② は Shodan の調査用スキャナ（census*.shodan.io）で、GreyNoise では Benign の想定。観測されていない（noise：false）ことは安全という意味ではない
       - id: q3
-        type: long
-        prompt: Q3. Q2 の時期に割当が確認できる IP アドレスを確認してください
-        answer: |
-          chekoodver：75.2.103[.]23（Amazon.com, Inc.）
-          fessionalwork・togetheroffway：209.99.40[.]222（SWITCH, LTD）
-          gesturefavour：193.239.84[.]207（M247 Europe SRL）
-          troublendsef：193.239.84[.]207（M247 Europe SRL）、209.99.40[.]222（SWITCH, LTD）
+        type: grid_text
+        prompt: Q3. AbuseIPDB で、悪用報告の件数と主な内容を確認してください
+        rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
+        columns: [報告件数, 主な内容]
+        answer: 講座前に確認して記入
         auto_grade: false
         volatile: true
+        explanation: |
+          ① は 2026年11月の報告が多数（WordPress の脆弱性 CVE-2017-5487 を狙うアクセス、Bad Web Bot、Web App Attack）の想定。
+
+          ⑤ は 2026年5月の Web App Attack の報告がある想定。報告の時期も確認する。
       - id: q4
-        type: long
-        prompt: Q4. Q2 のドメインのうちサブドメインが存在するドメインと、攻撃者が保有していた時期に割り当てられていた IP アドレスを確認してください
-        answer: |
-          ww7.fessionalwork[.]com：199.59.243[.]228（2025-12-02 以降のデータ）
-          entelpcs.gesturefavour[.]com：72.52.178[.]23（2025-04-14 以降のデータ）
-          shop.troublendsef[.]com：27.254.164[.]205
+        type: grid_text
+        prompt: Q4. Shodan で、稼働しているポート・サービスを確認してください
+        rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
+        columns: [ポート・サービス]
+        answer: 講座前に確認して記入
         auto_grade: false
         volatile: true
       - id: q5
-        type: long
-        prompt: Q5. 確認した各 IP アドレスで稼働するポートを確認してください
-        answer: 75.2.103[.]23：80/TCP、443/TCP ／ 209.99.40[.]222：情報なし ／ 193.239.84[.]207：情報なし ／ 27.254.164[.]205：22/TCP
+        type: grid_text
+        prompt: Q5. URLhaus・MalwareBazaar で、マルウェアの配布元などの登録を確認してください
+        rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
+        columns: [登録の有無と内容]
+        answer: 講座前に確認して記入
         auto_grade: false
         volatile: true
+        explanation: ③ は URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録（2026年11月）の想定。チャレンジ6-3 と同じホスト
+      - id: q6
+        type: grid_text
+        prompt: Q6. 各 IP アドレスへの対応（ブロック・監視・対応不要）と根拠を記載してください
+        rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
+        columns: [対応, 根拠]
+        answer: |-
+          ① 103.155.27[.]78：ブロック／悪性のスキャン。WAF やファイアウォールでブロックしてよい
+          ② 198.20.69[.]74：対応不要または監視／調査目的のスキャン（Shodan）。自組織の公開状況が調べられていることは把握する
+          ③ 108.165.95[.]35：ブロック／マルウェアの配布元。通信先として自組織のログに出ていないかも確認する
+          ④ 66.249.66[.]1：対応不要／正規の検索クローラ（Googlebot）。ブロックすると検索結果に影響する。User-Agent だけでなく逆引き・正引きで確認する
+          ⑤ 34.9.54[.]183：監視／報告は過去のもので、クラウドの IP アドレスは利用者が入れ替わる。アクセスの内容をログで確認し、継続して観測する
+        auto_grade: false
+        volatile: true
+        explanation: |
+          「すべてブロック」ではなく、根拠をもって対応を分ける。
 
-  - id: ho5
+          ・過去の悪用報告だけで判断しない（基礎講座 2.2 認知バイアス）
+          ・報告の時期と、今も同じ利用者かを確認する（基礎講座 2.1 情報の鮮度）
+
+  - id: ho4
     kind: handson
-    title: ハンズオン5：インシデント情報の活用
+    title: ハンズオン4：インシデント情報の活用
     chapter: "4"
-    slide_anchor: ハンズオン５：インシデント情報の活用
+    slide_anchor: ハンズオン4：インシデント情報の活用
     minutes: 30
     mode: form
     context: |
       日本国内の組織もターゲットにした攻撃者グループのサイバー攻撃に関するレポートを入手した。
-      レポートから攻撃者の目的やターゲット、インフラ等を確認し、自組織が影響を受けるか確認したい。各調査項目の確認を行い、自社への影響の判断をするための情報を作成してほしい。
+      レポートから攻撃者の目的やターゲット、インフラ等を確認したい。情報が今も有効かを含めて各調査項目を確認し、自組織への影響を判断するための情報を作成してほしい。
       [調査対象]
       Kimsuky によるリモート管理ツールを悪用したサイバー攻撃に関する調査レポート
       https://www.enki.co.kr/en/media-center/blog/inside-kimsuky-s-abuse-of-legitimate-remote-control-tools-across-northeast-asia
+    note: |
+      レポート（ENKI WhiteHat、2026年8月20日公開）は旧ハンズオン5 と同じ。
+      Q5 に「現在の状況の確認」（GreyNoise・AbuseIPDB・abuse.ch）を追加し、旧 Q5・Q6 を整理。レポートの IoC が今もブロック対象として有効かを評価する（基礎講座 2.1 情報の鮮度）。
+      Q2：レポートは国ごとのファイルの対応を明記していないため、どのファイルを解答とするか講座前に決めておく。ほかの候補：米国のホルムズ逆封鎖は中国に効いている.lnk（a2191f29f58b9f0cb576b7459ed6680d）、5月9日資料.pdf.lnk（pattern.zip 内、e7da02737751f2f171aed28694b9554e）
     questions:
       - id: q1
         type: long
-        prompt: Q1. 本攻撃者グループが関連する地域及び攻撃対象とする地域及び攻撃発生時期を確認してください
-        answer: 攻撃者の由来する地域：北朝鮮（DPRK）／攻撃対象：日本、韓国／攻撃発生時期：2026年上半期
+        prompt: Q1. 本攻撃者グループが関連する地域、攻撃対象とする地域、攻撃の発生時期を確認してください
+        answer: 北朝鮮に関連する Kimsuky。攻撃対象は韓国・日本。2026年前半に観測
         auto_grade: false
-        explanation: 攻撃発生時期は解答 md の記載。講座前にレポートで確認する
+        explanation: Outlook のメール収集スクリプトは 2026年1月1日以降のメールが対象
       - id: q2
         type: long
-        prompt: Q2. 日本を対象とした攻撃時に悪用されたファイル名とハッシュ値を確認してください（アーカイブを除く）
+        prompt: Q2. 日本を対象とした攻撃で悪用されたファイル名とハッシュ値を確認してください（アーカイブを除く）
         answer: ファイル名：習氏は何をしに平壌に行ったのか.lnk ／ ハッシュ値：cac69a696fc155717dabe641f22db0c9（MD5）
         auto_grade: false
+        explanation: |
+          レポート記載の日本語のファイル（MD5）
+          ・習氏は何をしに平壌に行ったのか.lnk：cac69a696fc155717dabe641f22db0c9
+          ・米国のホルムズ逆封鎖は中国に効いている.lnk：a2191f29f58b9f0cb576b7459ed6680d
+          ・5月9日資料.pdf.lnk（pattern.zip 内）：e7da02737751f2f171aed28694b9554e
+
+          SHA256 は VirusTotal で確認できる。
       - id: q3
         type: long
         prompt: Q3. Q2 で回答したファイルを実行した場合の通信先を確認してください
         answer: hxxp://103.77.242[.]187/JINF.pdf ／ hxxp://103.77.242[.]187/logo.png
         auto_grade: false
+        explanation: レポートと VirusTotal（Relations、Behavior）で確認する。日本語のおとり文書 JINF.pdf は 103.77.242[.]187 から取得される
       - id: q4
         type: long
-        prompt: Q4. Q3 で確認した通信先 IP アドレスに通信を行う、他の日本をターゲットとしたと思われるファイルのファイル名とハッシュ値を解答してください（アーカイブを除く）
+        prompt: Q4. Q3 の通信先と通信する、日本向けと思われる他のファイル名とハッシュ値を確認してください（アーカイブを除く）
         answer: ファイル名：新段階に入った日印の戦略的関係.pdf.lnk ／ ハッシュ値：44dc1939dcaea681f5c39ed6f5f81a80ca5f59e72be7f938ac3afe5adb484042
         auto_grade: false
         volatile: true
+        explanation: VirusTotal で Q3 の IP アドレスの Relations（Communicating Files）を確認する
       - id: q5
         type: long
-        prompt: Q5. 調査レポート内で当該セキュリティ事業者が確認した不正通信先の IP アドレス及び割当地域を確認してください（Q3 で確認した内容を含む）
-        answer: 103.77.242[.]187（VN）、160.187.147[.]119（VN）、84.247.145[.]65（DE）、210.183.177[.]217（KR）、103.249.117[.]183（VN）
+        prompt: Q5. レポートの不正な通信先の割り当て地域と、GreyNoise・AbuseIPDB・abuse.ch での現状を確認してください
+        answer: |
+          レポート記載の IP アドレス：103.77.242[.]187（VN）、160.187.147[.]119（VN）、84.247.145[.]65（DE）、210.183.177[.]217（KR、侵害された正規のサーバ）、103.249.117[.]183（VN）
+          ほかに Gmail の拡張機能の通信先 sweet-iki-4263.holy[.]jp（日本の無料ホスティングサービス）
+          GreyNoise・AbuseIPDB・abuse.ch での現状は講座の直前に確認する
         auto_grade: false
+        volatile: true
+        explanation: |
+          ・GreyNoise：C2 サーバは自分からスキャンしないため、観測されていない（noise：false）ことが多い。「観測なし＝安全」ではない
+          ・AbuseIPDB・abuse.ch：報告や登録の有無と時期を確認する
+
+          割り当て地域は講座前に確認する（基礎講座の Whois・IP アドレスの調べ方）。
       - id: q6
         type: long
-        prompt: Q6. 上記調査状況を踏まえ、対応方針を検討してください
+        prompt: Q6. 上記を踏まえ、通信先のブロックや自組織のログの確認など、対応方針を検討してください
+        answer: |
+          ・レポートの IP アドレス・ドメインへの通信を、2026年1月以降のプロキシ・ファイアウォールのログで確認する
+          ・210.183.177[.]217 は侵害された正規サーバのため、ブロックの影響を確認してから判断する
+          ・holy[.]jp は無料ホスティングのため、ドメイン全体ではなくサブドメイン単位でブロックする
+          ・AnyDesk・Chrome リモートデスクトップの導入状況、スケジュールタスク名（Chrome_Update など）を端末で確認する
+          ・現在も悪用が報告されている IoC を優先してブロックする
         auto_grade: false
-        explanation: |
-          例）通信先：当該通信先への通信が発生していないかプロキシサーバのログで調査し、業務影響がなければブラックリストに追加する
-          ファイル：資産管理ソフトウェアや EDR で対象ファイルのハッシュ値が組織内端末に存在しないか確認し、EPP/EDR の検知対象に追加する
 
-  - id: ho6
+  - id: ho5
     kind: handson
-    title: ハンズオン6：ランサムウェア攻撃者の追跡
+    title: ハンズオン5：ランサムウェア攻撃者の追跡
     chapter: "4"
-    slide_anchor: ハンズオン6：ランサムウェア攻撃者の追跡
+    slide_anchor: ハンズオン5：ランサムウェア攻撃者の追跡
     minutes: 30
     mode: form
     context: |
-      ランサムウェア攻撃者のマルウェアやインフラ等の分析情報が掲載されたレポートが公開された。
-      レポートから攻撃者の使用するインフラ等を洗い出し、攻撃者の攻撃手口を把握して対策について検討したい。各調査項目の確認を行い、攻撃の有無を判断をするための情報を作成してほしい。
+      ランサムウェア攻撃者に関する注意喚起（#StopRansomware）が公開された。
+      注意喚起と被害公開情報から攻撃者の手口とインフラを把握し、対策を検討したい。各調査項目を確認し、優先して実施する対策を判断するための情報を作成してほしい。
       [調査対象]
-      Phobos Ransomware
-      https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-060a
-      https://www.cisa.gov/sites/default/files/2024-02/aa24-060a-stopransomware-phobos-ransomware_1.pdf
-    note: 参考：https://medium.com/@Intel_Ops/phobos-ransomware-analysing-associated-infrastructure-used-by-8base-646560302a8d
+      Gunra Ransomware（#StopRansomware：AA26-222A、2026年8月）
+      https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a
+      https://www.ic3.gov/CSA/2026/260810.pdf
+    note: |
+      旧ハンズオン6（Phobos、2024年2月の注意喚起）を、2026年8月公開の Gunra の注意喚起に差し替え。
+      旧 Q2・Q4・Q6（ドメインの作成日、逆引き Whois、メールサービスの種類）は Whoxy などの Whois 調査が前提のため削除し、ransomware.live・GreyNoise・AbuseIPDB を使う問いにした。
+      解答例は 2026年12月18日時点。講座前に再確認する。
     questions:
       - id: q1
-        type: short
-        prompt: Q1. 対象のランサムウェア攻撃者の攻撃開始時期について確認してください
-        answer: 2019年5月
-        accept: [2019年05月, 2019/05, 2019/5, 2019-05]
-        auto_grade: true
+        type: long
+        prompt: Q1. Gunra の観測開始時期と、攻撃の手口（提供形態・恐喝の方法）を確認してください
+        answer: |
+          2025年4月に FBI が初観測。2022年に流出した Conti のソースコードを基にしている。2026年初めから RaaS（アフィリエイトプログラム）として提供
+          二重恐喝（データを窃取してから暗号化し、リークサイトで公開すると脅す。データの販売も行う）。身代金要求文を各フォルダに置き、5〜7日以内に qTox で連絡するよう求める
+        auto_grade: false
+        explanation: AhnLab などが北朝鮮の Lazarus との関連を指摘している
       - id: q2
         type: long
-        prompt: Q2. 関連ドメインの作成日を確認してください
-        answer: adstat477d[.]xyz、demstat577d[.]xyz、serverxlogs21[.]xyz：いずれも 2023年7月12日
+        prompt: Q2. ransomware.live で、被害組織の件数・国・業種の傾向と最後の被害公開日を確認してください
+        answer: |
+          被害組織 54件、28か国。上位は韓国 6、ブラジル 6、スペイン 4、ウルグアイ・タイ・香港 各3（日本は上位10か国に入っていない）
+          業種は製造 13、専門サービス 9、医療 8、テクノロジー 6
+          最初の被害 2025-04-07、最後の被害公開 2026-09-04（その後は公開なし）
         auto_grade: false
+        volatile: true
+        explanation: |
+          https://www.ransomware.live/group/gunra
+
+          リークサイトに公開された被害のみが載る。身代金を支払った組織などは載らない点に注意（基礎講座：事実と推測を分ける）。
       - id: q3
         type: long
-        prompt: Q3. 関連ドメインに割り当てられていた IP アドレスを確認してください（2023年当時）
-        answer: adstat477d[.]xyz：45.138.48[.]20 ／ demstat577d[.]xyz：45.131.66[.]34 ／ serverxlogs21[.]xyz：45.131.66[.]120
+        prompt: Q3. 初期侵入で悪用された脆弱性（CVE）と対象製品、自組織で確認すべき点を整理してください
+        answer: |
+          CVE-2024-55591、CVE-2025-24472（いずれも FortiOS・FortiProxy の認証回避）。悪用後に super-user 権限のアカウント「forticloud-sync」が作成される
+          自組織で確認すべき点：FortiGate などのバージョン、管理画面がインターネットに公開されていないか（Shodan で自組織の IP アドレスを確認）、身に覚えのない管理者アカウント、SSL-VPN の初期パスワード・ロックアウト設定
         auto_grade: false
-        volatile: true
+        explanation: GreyNoise で cve:CVE-2024-55591 を検索すると、今も脆弱性を狙う通信が観測されているかを確認できる
       - id: q4
         type: long
-        prompt: Q4. 各 IP アドレスに割り当てられていたドメインのうち、攻撃に関連があると思われるドメインを確認してください
-        answer: |
-          45.138.48[.]20：adstat277xm、adstat477d、xemtex534、kmsox815、moplex355、mentran450（いずれも .xyz）
-          45.131.66[.]34：kmstat355mx、demstat577d、demstat377xm（いずれも .xyz）
-          45.131.66[.]120：servermlogs27、blogxstat38、serverxlogs21、dexblog45（いずれも .xyz）
+        prompt: Q4. IP アドレス（2025年11〜12月）の割り当て国と、GreyNoise・AbuseIPDB での現状を確認してください
+        answer: 講座前に確認して記入（割り当て国、GreyNoise の分類、AbuseIPDB の報告件数・最終報告日）
         auto_grade: false
         volatile: true
+        explanation: |
+          2025年11月〜12月の IP アドレス：103.125.234[.]14、70.36.99[.]82、211.21.210[.]181、123.184.143[.]105、182.204.21[.]240、182.204.16[.]112、123.244.187[.]144、182.204.39[.]118、67.43.53[.]10、123.246.37[.]108、91.201.66[.]146
+
+          注意喚起にも「過去の IP アドレスの可能性があるため、ブロックする前に確認する」とある。
       - id: q5
         type: long
-        prompt: Q5. 通信先ドメインや関連 IP アドレスの特徴を記載してください
-        answer: .xyz ドメインを好んで使用する。DeninServerHost のネットワーク（45.138.48.0/23、45.89.124.0/23）を使用
+        prompt: Q5. ハッシュ値を VirusTotal・MalwareBazaar で検索し、検知状況と初観測日を確認してください
+        answer: 講座前に確認して記入（VirusTotal の検知数・初観測日、MalwareBazaar の登録の有無）
         auto_grade: false
+        volatile: true
+        explanation: |
+          SHA256（注意喚起の Table 4）
+          ・main.exe（OneDrive／SharePoint からの持ち出し）：2dc70a12d158d437e45a55b1d52f3d61c6082a1e1667573302ba3b62813e2751
+          ・main.exe（同上）：834efe9b392c6c000877ea5613a079445affc16fe8af5997d68c55cafc95e5d1
+          ・cryptor.exe：91f8fc7a3290611e28a35a403fd815554d9d856006cc2ee91ccdb64057ae53b0
+          ・msmp.exe：a82e496b7b5279cb6b93393ec167dd3f50aff1557366784b25f9e51cb23689d9
       - id: q6
         type: long
-        prompt: Q6. 攻撃者が使用している電子メールのサービス種別を確認してください
+        prompt: Q6. 上記を踏まえ、自組織で優先して実施する対策を検討してください
         answer: |
-          protonmail.com・tuta.io（tutanota.com、keemail.me）・msgsafe.io：E2EE の暗号化電子メールサービス
-          onionmail.org・countermail.com：Tor を使用した暗号化電子メールサービス
-          outlook.com・aol.com・gmx.com：大手のフリーメールサービス
-          cock.li：寄付で運営されるメールサービス
-          fobos.one・techie.com・inboxhub.net：独自のメールサービスの可能性
+          1. Fortinet 製品の修正プログラム適用と、管理者アカウントの棚卸し（forticloud-sync の有無）
+          2. VPN・Web メール・重要システムの多要素認証、初期パスワードの変更
+          3. オフラインで書き換えできないバックアップと復元の確認
+          4. 正規ツール（RClone、AnyDesk、Google リモートデスクトップ、MobaXterm など）の想定外の利用の監視
+          5. 現在も悪用が確認できる IP アドレスのみブロック（古い IoC をそのまま登録しない）
         auto_grade: false
