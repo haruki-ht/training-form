@@ -23,15 +23,21 @@ exercises:
       CVE-2025-53770（Microsoft SharePoint Server、通称 ToolShell）の公開情報を調査し、以下を確認してください。
       ※ PoC はページの閲覧のみとし、ダウンロード・実行はしないでください（PoC を装ったマルウェアも存在します）
     note: |
-      検索例："CVE-2025-53770" site:jvndb.jvn.jp ／ site:msrc.microsoft.com ／ site:cisa.gov ／ site:github.com before:2025-07-31
-      学習ポイント：Pwn2Own（2025年5月）→ 7月の月例パッチ（CVE-2025-49704/49706）→ 修正の回避による悪用開始（7/18）→ Microsoft の公表（7/19）→ KEV 追加（7/20）→ PoC 公開（7/21頃）の時系列を並べ、対応に使える時間を考える。
-      修正済みでも回避されて新たな CVE になることがある。公的機関の注意喚起がなくても JVN iPedia 等で国内向け情報を確認できる。
+      検索例："CVE-2025-53770" "Eye Security" ／ "CVE-2025-53770" site:msrc.microsoft.com ／ site:cisa.gov ／ site:github.com before:2025-07-31
+      学習ポイント：Pwn2Own（2025年5月）→ 7月の月例パッチ（CVE-2025-49704/49706）→ 修正の回避による悪用開始と Eye Security の報告（7/18）→ Microsoft の公表（7/19）→ KEV 追加（7/20）→ PoC 公開（7/21頃）の時系列を並べ、対応に使える時間を考える。
+      修正済みでも回避されて新たな CVE になることがある。パッチ適用後もアップデート情報の追跡が必要。
+      最初の報告は、ベンダや公的機関ではなくセキュリティ企業のブログであることが多い。ニュース記事から元の報告（一次情報）までたどる。
+      国内のデータベース（JVN iPedia）が休止していても、MSRC、CISA KEV、NVD、セキュリティ企業の一次情報から同じ情報を確認できる。代わりの情報源を把握しておく。
+      旧 q1「JVN iPedia に登録された識別番号」は JVN iPedia の休止に伴い 2026-12-23 に差し替え（参考：JVNDB-2025-009668）。
     questions:
       - id: q1
         type: short
-        prompt: JVN iPedia に登録された識別番号（JVNDB-）
-        answer: JVNDB-2025-009668
+        prompt: 悪用を最初に報告した組織と、その報告日
+        answer: Eye Security（オランダのセキュリティ企業）／2025年7月18日
         auto_grade: true
+        explanation: 7月18日の夕方（現地）に大規模な悪用を確認し、ブログの公開は7月19日（UTC）。どちらの日付でも正解とする
+        pattern:
+          - '(?=.*eye\s?security)(?=.*(?:(?<!\d)0?7\s?[/月.-]\s?1[89](?!\d)|july?\s?1[89](?!\d)|(?<!\d)1[89]\s?july?)).*'
       - id: q2
         type: long
         prompt: CVSS スコアと影響を受ける製品の範囲
