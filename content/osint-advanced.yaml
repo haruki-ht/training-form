@@ -254,6 +254,8 @@ exercises:
         auto_grade: false
         review: true
         volatile: true
+        accept:
+          - ntdll.dll,TempSKg43.exe
       - id: q4
         type: short
         prompt: 実行時に作成されるファイル名
@@ -309,6 +311,8 @@ exercises:
         answer: 403（動的解析では 200）
         auto_grade: false
         volatile: true
+        accept:
+          - '200'
       - id: q6
         type: short
         prompt: 作成されたファイル（スクリプトファイル）
