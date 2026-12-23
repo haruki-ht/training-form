@@ -139,6 +139,8 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
         _set_text(m, "explanation", d["explanation"], q.explanation)
     if "placeholder" in d:
         _set_text(m, "placeholder", d["placeholder"], q.placeholder)
+    if "input_hint" in d:
+        _set_text(m, "input_hint", d["input_hint"], q.input_hint)
     if "volatile" in d:
         _set_bool(m, "volatile", d["volatile"], q.volatile)
     if q.type == "short":

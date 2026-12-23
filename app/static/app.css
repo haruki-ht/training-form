@@ -479,6 +479,7 @@ code.rx{background:var(--accent-soft);color:var(--accent-ink)}
 .grade-test input{min-width:20rem}
 .grade-test .try-res{align-self:center}
 textarea.short-ml{min-height:4.2rem}
+.input-hint{margin-top:6px;font-size:13px;line-height:1.6;color:var(--sub)}
 .grade-test textarea.try{min-width:20rem;width:auto;min-height:0;flex:0 1 28rem}
 .edit-jump{position:sticky;top:56px;z-index:6;background:var(--ground);display:flex;gap:6px;align-items:center;flex-wrap:wrap;
   padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:16px}

@@ -85,7 +85,8 @@
     {% if q.reviewable %}<label class="chk"><input type="checkbox" name="review" {{ 'checked' if q.id in review }}> 要採点（講師が ○／× を付ける）</label>{% endif %}
     <label class="chk"><input type="checkbox" name="volatile" {{ 'checked' if q.volatile }}> 講座前に確認（実データ依存）</label>
   </div>
-  {% if q.type in ('short', 'long', 'grid_text') %}<label>入力欄の薄い表示<input type="text" name="placeholder" value="{{ q.placeholder }}"></label>{% endif %}
+  {% if q.type in ('short', 'long', 'grid_text') %}<label>入力欄の薄い表示<input type="text" name="placeholder" value="{{ q.placeholder }}"></label>
+  <label>入力欄の下の案内（区切り方など。常に表示。答えは書かない）<input type="text" name="input_hint" value="{{ q.input_hint }}"{% if q.items %} placeholder="空なら標準の文（カンマ区切り・順不同・改行でも可）"{% endif %}></label>{% endif %}
 </section>
 {% endfor %}
 

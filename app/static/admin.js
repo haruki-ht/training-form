@@ -410,7 +410,7 @@ function initEdit() {
     d.hints = [...f.querySelectorAll("[data-hint]")].map(h => ({title: v(h, "h-title"), body: v(h, "h-body"), volatile: v(h, "h-vol")}));
     for (const s of f.querySelectorAll(".q-edit")) {
       const q = {prompt: v(s, "prompt"), explanation: v(s, "explanation")}, t = s.dataset.type, id = s.dataset.q;
-      for (const k of ["auto_grade", "review", "volatile", "placeholder", "multiline", "items"]) { const x = v(s, k); if (x !== undefined) q[k] = x; }
+      for (const k of ["auto_grade", "review", "volatile", "placeholder", "input_hint", "multiline", "items"]) { const x = v(s, k); if (x !== undefined) q[k] = x; }
       if (t === "single") q.answer = (s.querySelector(`[name="ans-${id}"]:checked`) || {}).value || null;
       else if (t === "multi") q.answer = [...s.querySelectorAll(`[name="ans-${id}"]:checked`)].map(x => x.value);
       else if (t === "grid") { q.answer = {}; s.querySelectorAll('[name="grid"]').forEach(x => q.answer[x.dataset.row] = x.value); }

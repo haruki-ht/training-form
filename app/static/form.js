@@ -97,7 +97,7 @@ function renderExercise(root, data, onChange) {
       }
       box.append(t);
     } else if (q.type === "short" && q.multiline) {
-      const ta = el("textarea", {class: "short-ml", disabled, placeholder: q.placeholder || "1行に1つずつ入力", rows: 3,
+      const ta = el("textarea", {class: "short-ml", disabled, placeholder: q.placeholder || (q.input_hint ? "" : "1行に1つずつ入力"), rows: 3,
         spellcheck: "false", oninput: () => { values[q.id] = ta.value; changed(); }});
       ta.value = v || "";
       box.append(ta);
@@ -110,6 +110,11 @@ function renderExercise(root, data, onChange) {
         oninput: () => { values[q.id] = ta.value; changed(); }});
       ta.value = v || "";
       box.append(ta);
+    }
+    if (q.input_hint) {
+      const hid = `${name}_hint`;
+      box.append(el("div", {class: "input-hint", id: hid, text: q.input_hint}));
+      box.querySelectorAll("input,textarea").forEach(x => x.setAttribute("aria-describedby", hid));
     }
     const fb = data.feedback && data.feedback[q.id];
     if (fb && (fb.correct !== null || fb.answer_text || fb.explanation)) {

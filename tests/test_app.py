@@ -386,3 +386,30 @@ def test_answers_pdf(admin):
         return
     r = admin.get(f"/admin/answers.pdf?ev={eid}&course=osint-basic-v2&scope=revealed&explanation=1")
     assert r.headers["content-type"] == "application/pdf" and r.content[:5] == b"%PDF-"
+
+
+def test_input_hint():
+    from pathlib import Path
+    from app.content import ITEMS_HINT, ContentStore, grade
+    st = ContentStore(Path("content"))
+    if not st.courses:
+        st.reload()
+
+    def q(course, ex, qid):
+        e = next(e for e in st.courses[course].exercises if e.id == ex)
+        return next(x for x in e.questions if x.id == qid)
+
+    a = q("osint-advanced", "ch1-1", "q1")
+    assert "カンマ" in a.public()["input_hint"]
+    assert grade(a, "Eye Security, 2025/7/18") is True
+    ns = q("osint-basic", "ch1-3", "q2")  # items は未設定でも標準の文
+    assert ns.public()["input_hint"] == ITEMS_HINT
+    for sep in (", ", " ", "\n", "、"):
+        assert grade(ns, sep.join(["poppy.ns.cloudflare.com", "emerson.ns.cloudflare.com"])) is True
+    assert "input_hint" not in q("osint-advanced", "ch1-1", "q3").public()
+    # 案内の例をそのまま入れても正解にならない（答えが漏れていない）
+    for c in st.courses.values():
+        for e in c.exercises:
+            for x in e.questions:
+                if "例：" in x.input_hint:
+                    assert grade(x, x.input_hint.split("例：")[1]) is not True

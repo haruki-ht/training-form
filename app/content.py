@@ -46,6 +46,9 @@ def _opts(raw: Any) -> list[dict]:
     raise ContentError(f"options/columns はリストか辞書で書いてください: {raw!r}")
 
 
+ITEMS_HINT = "複数ある場合はカンマ（,）で区切って入力（順不同、改行でも可）"
+
+
 @dataclass
 class Question:
     id: str
@@ -63,6 +66,7 @@ class Question:
     explanation: str = ""
     volatile: bool = False
     placeholder: str = ""
+    input_hint: str = ""  # 入力欄の下に常に出す書き方の案内（区切り方など）。items は未設定でも標準の文を出す
     gradable: bool = False  # 検証の結果、自動採点できるか
     review: bool = False  # 講師が ○／× を付ける設問（要採点）。管理画面から変更できる
 
@@ -82,6 +86,9 @@ class Question:
             d["columns"] = self.columns
         if self.placeholder:
             d["placeholder"] = self.placeholder
+        hint = self.input_hint or (ITEMS_HINT if self.items else "")
+        if hint:
+            d["input_hint"] = hint
         if self.type == "short" and (self.multiline or self.items):
             d["multiline"] = True
         d["graded"] = self.gradable
@@ -171,7 +178,7 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         raise ContentError(f"{where}: type は {sorted(QUESTION_TYPES)} のいずれか: {qtype!r}")
     unknown = set(raw) - {"id", "type", "prompt", "options", "rows", "columns", "answer", "accept",
                           "auto_grade", "explanation", "volatile", "placeholder", "note", "review", "pattern",
-                          "multiline", "items"}
+                          "multiline", "items", "input_hint"}
     if unknown:
         warns.append(f"{where}: 不明な項目 {sorted(unknown)}（無視します）")
     q = Question(
@@ -183,6 +190,7 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         multiline=bool(raw.get("multiline", False)), items=bool(raw.get("items", False)),
         auto_grade=bool(raw.get("auto_grade", False)), explanation=str(raw.get("explanation") or "").strip(),
         volatile=bool(raw.get("volatile", False)), placeholder=str(raw.get("placeholder") or ""),
+        input_hint=str(raw.get("input_hint") or "").strip(),
     )
     if not q.prompt:
         raise ContentError(f"{where}: prompt がありません")
