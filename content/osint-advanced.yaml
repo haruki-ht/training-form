@@ -528,49 +528,76 @@ exercises:
           ・現在の割り当て先を攻撃者のインフラと決めつけない。現在の IP アドレスをブロックリストに入れると、無関係の利用者に影響するおそれがある
           ・Passive DNS で「いつ」「どこに」割り当てられていたかを確認し、攻撃に使われた時期と現在を分けて判断する
 
-  # =========================== 3.1 基本ツール：DNS History ===========================
+  # =========================== 3.1 基本ツール：Robtex ===========================
   - id: ch4-1
     kind: challenge
-    title: チャレンジ4-1：DNS History
+    title: チャレンジ4-1：Robtex
     chapter: "3.1"
-    slide_anchor: チャレンジ4-1 – DNS History
+    slide_anchor: チャレンジ4-1 – Robtex
     minutes: 10
     mode: form
     context: |
-      以下のドメインを検索して、指定する情報を確認してください。
+      以下のドメインを検索して、以下の内容を確認してください。
       [調査対象]
-      docomokouza[.]jp
-      ※ 検索時は [] を削除してください
-      [関連情報]
-      ドコモ口座ドメイン名流出の背景　企業・政府におけるドメイン運用の課題
-      https://www.watch.impress.co.jp/docs/series/suzukij/1534421.html
-    note: 関連事例：2024年7月のドロップキャッチ事案（lightup-nara.jp、sapjp[.]com）
+      iuqerfsodp9ifjaposdfjhgosurijfaewrwergwea[.]com
+      ※ 検索時は [] を削除。ドメインにはアクセスしない（Q3 は Google 検索も使用）
+    note: |
+      2026-12-23 に差し替え（旧：DNS History で docomokouza[.]jp。DNS History は休止中で、Robtex には 2018〜2025年の記録がないため）。
+      調査対象は WannaCry のキルスイッチドメイン。Q4 の答えになるので、設問には書いていない。
+      Q1 の割り当て組織は、4つの IP アドレスとも登録情報で OVH と確認（2026-12-23）。4つのうち1つ以上を答えていれば正解にしている。
+      Robtex の記録（2026-12-23）：A レコードは 144.217.254.3 と 144.217.74.156（2017/5/12〜5/16）、217.182.172.139 と 79.137.66.14（5/12）、52.57.88.48 と 54.153.0.145（5/14〜5/16）、144.217.254.90〜92（5/16）、104.17.37.137〜104.17.41.137（2017/5/18〜2019/1/16）、104.16.173.80 と 104.17.244.81（2019/2/20〜2022/1/5）、104.16.166.228 と 104.16.167.228（2026/2/15〜）。
+      講座前に確認：Robtex の記録は観測に基づくため、件数や日付が変わることがある。
     questions:
       - id: q1
-        type: long
-        prompt: 割り当てられていた IP アドレスの変遷を確認してください
-        answer: |
-          2021-05-11 → 2021-11-14 211.14.74.204
-          2021-12-13 → 2023-07-28 211.14.74.250
-          2023-09-01 → 2023-09-01 150.95.255.38
-          2023-09-06 → 2023-09-22 157.7.94.93
-        auto_grade: false
+        type: fields
+        prompt: 最初に観測された A レコード（2017年5月12日）と割り当て組織
+        fields:
+          - id: ip
+            label: A レコード
+            items: true
+            answer: 144.217.254[.]3、144.217.74[.]156、217.182.172[.]139、79.137.66[.]14
+            pattern: '(?=.*(?<!\d)(?:144\.217\.254\.3|144\.217\.74\.156|217\.182\.172\.139|79\.137\.66\.14)(?!\d)).*'
+          - id: org
+            label: 割り当て組織
+            answer: OVH
+            pattern: '(?=.*ovh).*'
+        auto_grade: true
         volatile: true
+        explanation: A レコードの IP アドレスをクリックすると、割り当て組織（AS）を確認できる
       - id: q2
         type: long
-        prompt: 本ドメインを管理する DNS サーバの変遷を確認してください
+        prompt: NS レコード（DNS サーバ）の変遷
         answer: |
-          2021-05-11 → 2023-05-23 ns1/ns2.dcmp.jp
-          2023-05-28 → 2023-07-28 *.akam.net（Akamai）
-          2023-09-01 → 2023-09-01 dns1/dns2.onamae.com
-          2023-09-06 → 2023-09-22 01〜04.dnsv.jp
+          2017/5/12〜5/15：AWS Route 53（ns-237.awsdns-29.com など）
+          2017/5/16〜：自ドメインの ns1〜ns4
+          2026/2/15〜：Cloudflare（bruce／sara.ns.cloudflare.com）
         auto_grade: false
         volatile: true
+        explanation: 登録直後の数日間に、IP アドレスと DNS サーバが何度も変わっている。急いで基盤を整えた様子が DNS の記録から読み取れる
       - id: q3
+        type: fields
+        prompt: 2017年5月18日以降の A レコードの変化と、その理由
+        fields:
+          - id: change
+            label: 変化
+            answer: Cloudflare の IP アドレス（104.17.37.137〜104.17.41.137 など）に変わった
+            pattern: '(?=.*(?:cloud\s?flare|クラウド\s?フレア|(?<!\d)104\.1[67]\.)).*'
+          - id: reason
+            label: 理由
+            answer: Mirai ボットネットの DDoS 攻撃からキルスイッチを守るため
+            auto_grade: false
+        auto_grade: true
+        volatile: true
+        explanation: 理由は Robtex だけでは分からない。DNS の変化を手がかりに、報道や一次情報（Kryptos Logic のブログなど）で確認する
+      - id: q4
         type: long
-        prompt: ドメインの所有者が変更された時期の確認とその根拠を解答してください
-        answer: 2023/09/01 頃。割り当てられていた IP アドレスが、ドコモ保有（211.14.64.0/20）から GMO 保有（150.95.255.38）に変わり、DNS サーバも *.akam.net から *.onamae.com に移っている
+        prompt: このドメインへの通信がログにあった場合に疑うこと
+        answer: WannaCry に感染した端末がある可能性（キルスイッチへの通信が止まると、暗号化が再開するおそれ）
         auto_grade: false
+        explanation: |
+          このドメインは、ランサムウェア WannaCry のキルスイッチ（応答があると暗号化を止める仕組み）。
+          ・2017年5月12日にセキュリティ研究者の MalwareTech（Marcus Hutchins）が登録し、感染拡大が止まった
+          ・ログに通信がある端末を特定し、SMBv1 の脆弱性（MS17-010）の修正状況も確認する
 
   # =========================== 3.1 基本ツール：Shodan ===========================
   - id: ch5-1

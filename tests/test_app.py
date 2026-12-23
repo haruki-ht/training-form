@@ -414,6 +414,8 @@ def test_input_hint():
 
 
 FIELD_ANSWERS = {  # 講座, 演習, 設問 → 正解になる回答
+    ("osint-advanced", "ch4-1", "q1"): {"ip": "144.217.254.3, 144.217.74.156", "org": "OVH SAS"},
+    ("osint-advanced", "ch4-1", "q3"): {"change": "Cloudflareへ移行", "reason": "DDoS 対策"},
     ("osint-advanced", "ch3-1", "q2"): {"region": "Japan", "org": "GMO Internet Group"},
     ("osint-advanced", "ch3-2", "q1"): {"ip": "160.16.200.77", "region": "JP"},
     ("osint-advanced", "ch3-2", "q4"): {"group": "SaltTyphoon", "period": "2024年"},
@@ -440,7 +442,7 @@ def test_fields_content():
     store.reload()
     found = {(c.id, e.id, q.id): q for c in store.courses.values() for e in c.exercises for q in e.questions
              if q.type == "fields"}
-    assert len(found) == 21 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
+    assert len(found) == 23 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
     for k, good in FIELD_ANSWERS.items():
         q = found[k]
         assert grade(q, good) is True, k
@@ -701,3 +703,15 @@ def test_ch3_otx():
         (b.question("q4"), {"group": "BlackTech", "period": "2025/03"}, False)]:
         assert grade(x, v) is want, (x.id, v)
     assert b.question("q2").review and not b.question("q2").gradable
+
+
+def test_ch4_1_robtex():
+    """実践 ch4-1（Robtex に差し替え）：判定と、設問に Q4 の答え（WannaCry）を出さないこと。"""
+    store.reload()
+    e = store.courses["osint-advanced"].exercise("ch4-1")
+    ip, org = e.question("q1").fields
+    assert grade(ip, "79.137.66[.]14") is True and grade(ip, "144.217.254.90") is False and grade(ip, "144.217.254.33") is False
+    assert grade(org, "ovh hosting, inc.") is True and grade(org, "Cloudflare") is False
+    ch = e.question("q3").fields[0]
+    assert grade(ch, "104.17.38.137 など") is True and grade(ch, "AWS") is False
+    assert "wannacry" not in (e.title + e.context + "".join(str(q.public()) for q in e.questions)).lower()

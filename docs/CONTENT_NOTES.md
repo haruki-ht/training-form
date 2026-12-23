@@ -198,6 +198,8 @@
 | ch3-2 q1 | IP アドレスと割り当て地域（2026年） | 欄ごとの正規表現 | 160.16.200[.]77 ＋ 日本 | 160.16.200.7 | ○ |
 | ch3-2 q3 | ドメインを管理する DNS サーバ（現在） | 正規表現（1つ以上） | ns1.value-domain.com | ns1.changeip.com | ○ |
 | ch3-2 q4 | 攻撃者グループと悪用時期（時期は採点しない） | 欄ごとの正規表現 | Salt Typhoon ／ GhostEmperor ／ Earth Estries | BlackTech | ○ |
+| ch4-1 q1 | 最初に観測された A レコードと割り当て組織 | 欄ごとの正規表現（IP は4つのうち1つ以上） | 144.217.254[.]3 ＋ OVH | 144.217.254.90 | ○ |
+| ch4-1 q3 | A レコードの変化と理由（理由は採点しない） | 欄ごとの正規表現 | Cloudflare ／ 104.17.37.137 | AWS | ○ |
 | ch6-1 q1 | 権威 DNS サーバを運用する組織を確認してください | 正規表現 | CLOUDFLARENET（Cloudflare） ／ Cloudflare | Microsoft | ○ |
 | ch6-1 q2 | メールサーバを運用する組織を確認してください | 正規表現 | MICROSOFT-CORP-MSN-AS-BLOCK ／ Microsoft | Cloudflare | ○ |
 | ch6-1 q4 | 153.127.48.250 の稼働ポートを確認してください | 正規表現 | 22/TCP、80/TCP、443/TCP ／ 22 ⏎ 80 ⏎ 443 | 80, 443 | ○ |
