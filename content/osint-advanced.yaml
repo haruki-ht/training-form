@@ -457,8 +457,8 @@ exercises:
     note: |
       2026-12-23 に調査対象を差し替え（旧 tftpupdate.ftpserver[.]biz は OTX の Passive DNS が得られなくなったため）。
       同日に確認できたこと：A レコード 160.16.200.77（APNIC の登録は SAKURA Internet Inc.、日本）、NS は value-domain.com（DNS の応答は ns1・ns2、レジストリの登録は ns11〜ns13）。
-      Q2：レジストリの登録情報（RDAP）では、現在の登録は 2026-01-22、レジストラは GMO Internet Group, Inc. d/b/a Onamae.com。スライドの解答例の2社（PublicDomainRegistry、NameBright）はどちらも過去のものとして載せた。OTX の Whois が古い情報のままなら、現在を NameBright とした回答も ○ の目安。講座前に OTX の表示を確認。
-      Q4 の悪用時期：未確定。OTX の Passive DNS（ログインが必要）で、2026年より前の割り当て期間を確認して記入する。参考：サブドメイン imap.dateupdata[.]com は、2024年7月の Pulse（The Return of Ghost Emperor's Demodex）と、Trend Micro の Earth Estries のレポート（2024年11月）に載っている。
+      Q2：レジストリの登録情報（RDAP）では、現在の登録は 2026-01-22、レジストラは GMO Internet Group, Inc. d/b/a Onamae.com。過去が PDR（PublicDomainRegistry.com）であることは OTX で確認済み。TurnCommerce（NameBright.com）は、PDR と GMO の間に登録されていた可能性がある（時期は未確認）。過去に NameBright を挙げた回答も ○ の目安。OTX の Whois が古い情報のままなら、現在を NameBright とした回答も ○ の目安。講座前に OTX の表示を確認。
+      Q4 の悪用時期：DomainTools の「Inside Salt Typhoon」（2025年9月24日）が参照する時期として 2025/03 としている。記事の 2025年3月は米司法省の起訴と財務省の制裁の時期で、このドメインを使った時期の記載はない。質問が出たときの参考：サブドメイン imap.dateupdata[.]com は、2024年7月の Pulse（The Return of Ghost Emperor's Demodex）と、Trend Micro の Earth Estries のレポート（2024年11月）に載っているため、それより前から使われていたと考えられる。別の時期を根拠とともに答えた回答も ○ の目安。
       関連 Pulse は11件（2026年12月）。DomainTools の「Inside Salt Typhoon」、Silent Push のレポートなど。
     questions:
       - id: q1
@@ -481,14 +481,14 @@ exercises:
         fields:
           - id: past
             label: 過去
-            answer: PDR Ltd. d/b/a PublicDomainRegistry.com、TurnCommerce, Inc. DBA NameBright.com
+            answer: PDR Ltd. d/b/a PublicDomainRegistry.com
           - id: current
             label: 現在
             answer: GMO Internet Group, Inc. d/b/a Onamae.com（お名前.com）
         auto_grade: false
         review: true
         volatile: true
-        explanation: 現在の登録は2026年1月22日から（レジストリの登録情報）。TurnCommerce（NameBright）は、期限切れドメインの再取得・販売を行う事業者として知られている
+        explanation: 現在の登録は2026年1月22日から（レジストリの登録情報）。過去の情報には TurnCommerce, Inc. DBA NameBright.com が出ることもある。TurnCommerce（NameBright）は、期限切れドメインの再取得・販売を行う事業者として知られている
       - id: q3
         type: short
         prompt: ドメインを管理する DNS サーバ（現在）
@@ -509,7 +509,7 @@ exercises:
             pattern: '(?=.*(?:salt\s?typhoon|ghost\s?emperor|earth\s?estries|famous\s?sparrow|unc2286|ソルト\s?タイフーン)).*'
           - id: period
             label: 悪用時期
-            answer: 講座前に確認して記入
+            answer: 2025/03（DomainTools のレポートが参照する時期）
             auto_grade: false
         auto_grade: true
         volatile: true
@@ -517,6 +517,7 @@ exercises:
           Salt Typhoon は中国の国家支援型とされる攻撃者グループで、通信事業者などを狙う。
           ・正規の技術・通信サービスに見せかけたドメインを使っていた
           ・C2 として報告されているのはサブドメイン（imap.dateupdata[.]com）。サブドメインも検索すると、関連する情報が増えることがある
+          ・時期の参照元：DomainTools「Inside Salt Typhoon: China's State-Corporate Advanced Persistent Threat」（2025年9月24日）
       - id: q5
         type: long
         prompt: 攻撃に使われていた時期と現在で、割り当て先がどう変わったか
