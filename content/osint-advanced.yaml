@@ -826,7 +826,7 @@ exercises:
       [調査対象]
       armoris.co[.]jp
       URL：https://crt.sh/?q=%.armoris.co.jp&output=json
-    note: q3・q4 の時刻は解答 md と解答 PDF で 04:32:14 と 05:32:14 が入れ替わっている。講座前に crt.sh で確認する（証明書の開始日時は CT ログ登録より前に設定されることが多い）
+    note: 2026-12-23 に crt.sh で確認。chat の最初の証明書は crt.sh ID 3394977864（プレ証明書）と 3394977404。www の最新の証明書の発行者は CN=WR3（以前は GTS CA 1D4）。crt.sh は応答しないこと（502）があるため、画面の控えを用意しておく。
     questions:
       - id: q1
         type: short
@@ -837,23 +837,25 @@ exercises:
       - id: q2
         type: short
         prompt: ホスト「www」の発行者（Issuer）を確認してください
-        answer: C=US, O=Google Trust Services LLC, CN=GTS CA 1D4
+        answer: C=US, O=Google Trust Services, CN=WR3（以前の証明書は CN=GTS CA 1D4 など）
         auto_grade: true
         volatile: true
         pattern:
-          - '(?=.*(?:gts\s?ca\s?1d4|google\s?trust\s?services)).*'
+          - '(?=.*(?:gts\s?ca\s?1d[24]|wr3|google\s?trust\s?services)).*'
       - id: q3
         type: short
         prompt: ホスト「chat」に最初に発行された証明書の発行日時を確認してください
-        answer: Sep 18 04:32:14 2020 GMT（解答 md では 05:32:14、講座前に確認）
-        auto_grade: false
-        volatile: true
+        answer: 2020-09-18 04:32:14 UTC
+        auto_grade: true
+        pattern: '(?=.*(?:2020\D?0?9\D?0?18|(?:sep[a-z]*\.?\s?18|18\s?sep[a-z]*).*2020))(?=.*(?<!\d)(?:0?4:32|13:32)).*'
+        explanation: 証明書の Not Before（有効期間の開始）の日時。日本時間では 13:32:14
       - id: q4
         type: short
         prompt: 「3.」がログサーバに登録されたタイミングを確認してください
-        answer: 2020-09-18 05:32:14 UTC（解答 md では 04:32:14、講座前に確認）
-        auto_grade: false
-        volatile: true
+        answer: 2020-09-18 05:32:14 UTC
+        auto_grade: true
+        pattern: '(?=.*(?:2020\D?0?9\D?0?18|(?:sep[a-z]*\.?\s?18|18\s?sep[a-z]*).*2020))(?=.*(?<!\d)(?:0?5:32|14:32)).*'
+        explanation: crt.sh の ID を開き、Certificate Transparency の Timestamp で確認する（日本時間では 14:32:14）。Not Before より約1時間あとになっているのは、認証局（Let's Encrypt）が開始日時を発行より前に設定しているため
 
   - id: ch6-3
     kind: challenge
@@ -1174,12 +1176,15 @@ exercises:
       解答 md・PDF は旧調査対象（mufgyd[.]com）の値。スライドの解答欄も「実施前に確認・記入」のまま。
       参考：https://urlscan.io/result/01a175d8-fc48-7608-b8c9-678048c36642/ 、https://crt.sh/json?cn=tik-tok-18.com
       外部サービスの値は変化するため、確認時のスクリーンショットを予備として保存する
+      q1：同じ親ドメインの別のサブドメインが「大人の TikTok を装った Android マルウェア」と報告されている（2026-11-15）。
+      q2・q3：上の urlscan の結果はログインしないと見られないため未記入。スキャン ID から分かるスキャン日時は 2026-10-26 01:35 UTC。このとき有効だった tik-tok-18.com の証明書は、2026-09-18（Let's Encrypt）と 2026-09-20（SSL Corporation／Cloudflare）に発行されたもの。どちらかを urlscan の結果で確認して記入する
     questions:
       - id: q1
         type: short
         prompt: 騙られていたサービスについて確認してください
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: TikTok（大人向けの TikTok を装ったサイト）
+        auto_grade: true
+        pattern: '(?=.*(?:tik\s?-?\s?tok|ティック\s?トック)).*'
         volatile: true
       - id: q2
         type: short
@@ -1469,8 +1474,10 @@ exercises:
       調査対象の想定（2026年12月時点。講座の直前に各サービスで再確認する）
       ① Web を狙う悪性のスキャン。AbuseIPDB に 2026年11月の報告が多数（WordPress の脆弱性 CVE-2017-5487 を狙うアクセス、Bad Web Bot、Web App Attack）
       ② Shodan の調査用スキャナ（census*.shodan.io）。GreyNoise では benign の想定
+         → 【要差し替え】2026-12-23 時点では Shodan のスキャナではない。逆引きは 74.69.20.198.unassigned.ord.singlehop.net、GreyNoise は観測なし。Q6 の ② の答えとも合わない。差し替え候補：71.6.165[.]200（census12.shodan.io。逆引きと正引きが一致）
       ③ URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録（2026年11月）。チャレンジ6-3 と同じホスト
       ④ Google の検索クローラ（Googlebot）。逆引き crawl-66-249-66-1.googlebot.com と、その正引きが一致する
+      Q1（Whois）・Q2（GreyNoise）・Q4（Shodan）は 2026-12-23 に確認した値。Q3（AbuseIPDB）・Q5（URLhaus・MalwareBazaar）は未確認。
       ⑤ Google Cloud の IP アドレス（逆引き *.bc.googleusercontent.com）。AbuseIPDB に 2026年5月の Web App Attack の報告がある
     questions:
       - id: q1
@@ -1478,19 +1485,29 @@ exercises:
         prompt: Q1. 各 IP アドレスの割り当て組織と国を確認してください
         rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [割り当て組織, 国]
-        answer: 講座前に確認して記入
+        answer: |-
+          ① 103.155.27[.]78：Speed Net／バングラデシュ
+          ② 198.20.69[.]74：Internap Holding LLC（SingleHop）／米国
+          ③ 108.165.95[.]35：Ace Data Centers, Inc.（Nodestop LLC）／米国
+          ④ 66.249.66[.]1：Google LLC／米国
+          ⑤ 34.9.54[.]183：Google LLC（Google Cloud）／米国
         auto_grade: false
         volatile: true
-        explanation: ④ は Google（Googlebot）、⑤ は Google Cloud の IP アドレスの想定。国や組織は IP アドレスの割り当て情報で、利用者とは限らない
+        explanation: ④ は Google の検索クローラ（逆引き crawl-66-249-66-1.googlebot.com）、⑤ は Google Cloud（逆引き *.bc.googleusercontent.com）。国や組織は IP アドレスの割り当て情報で、利用者とは限らない
       - id: q2
         type: grid_text
         prompt: Q2. GreyNoise で、無差別なスキャンや正規の業務サービスに該当するか確認してください
         rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [分類・Actor, 該当するか]
-        answer: 講座前に確認して記入
+        answer: |-
+          ① 103.155.27[.]78：観測なし／該当する記録なし
+          ② 198.20.69[.]74：観測なし／該当する記録なし
+          ③ 108.165.95[.]35：観測なし／該当する記録なし
+          ④ 66.249.66[.]1：Benign・GoogleBot／正規の業務サービス（検索クローラ）
+          ⑤ 34.9.54[.]183：観測なし／該当する記録なし
         auto_grade: false
         volatile: true
-        explanation: ② は Shodan の調査用スキャナ（census*.shodan.io）で、GreyNoise では Benign の想定。観測されていない（noise：false）ことは安全という意味ではない
+        explanation: 観測されていない（noise：false）ことは安全という意味ではない。GreyNoise のセンサーに届いていないだけで、特定の相手だけを狙っている可能性もある
       - id: q3
         type: grid_text
         prompt: Q3. AbuseIPDB で、悪用報告の件数と主な内容を確認してください
@@ -1508,7 +1525,12 @@ exercises:
         prompt: Q4. Shodan で、稼働しているポート・サービスを確認してください
         rows: ["① 103.155.27[.]78", "② 198.20.69[.]74", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [ポート・サービス]
-        answer: 講座前に確認して記入
+        answer: |-
+          ① 103.155.27[.]78：登録なし
+          ② 198.20.69[.]74：登録なし
+          ③ 108.165.95[.]35：22（SSH）、23、443、8080 など18のポート。nginx 1.18.0・1.24.0
+          ④ 66.249.66[.]1：登録なし
+          ⑤ 34.9.54[.]183：22（OpenSSH 10.0）、443
         auto_grade: false
         volatile: true
       - id: q5
@@ -1636,7 +1658,7 @@ exercises:
     note: |
       旧ハンズオン6（Phobos、2024年2月の注意喚起）を、2026年8月公開の Gunra の注意喚起に差し替え。
       旧 Q2・Q4・Q6（ドメインの作成日、逆引き Whois、メールサービスの種類）は Whoxy などの Whois 調査が前提のため削除し、ransomware.live・GreyNoise・AbuseIPDB を使う問いにした。
-      解答例は 2026年12月18日時点。講座前に再確認する。
+      解答例は 2026年12月18日時点（Q4 の割り当て国と GreyNoise は 12月23日）。講座前に再確認する。
     questions:
       - id: q1
         type: long
@@ -1670,7 +1692,15 @@ exercises:
       - id: q4
         type: long
         prompt: Q4. IP アドレス（2025年11〜12月）の割り当て国と、GreyNoise・AbuseIPDB での現状を確認してください
-        answer: 講座前に確認して記入（割り当て国、GreyNoise の分類、AbuseIPDB の報告件数・最終報告日）
+        answer: |
+          割り当て国（組織）
+          ・日本：103.125.234[.]14（Owl Limited）
+          ・米国：70.36.99[.]82（Perfect International）、67.43.53[.]10（ColoGuys）
+          ・台湾：211.21.210[.]181（中華電信 HiNet）
+          ・中国：123.184.143[.]105、182.204.21[.]240、182.204.16[.]112、123.244.187[.]144、182.204.39[.]118、123.246.37[.]108（いずれも China Telecom 遼寧省）
+          ・イタリア：91.201.66[.]146（Melbikomas UAB。登録上の国で、組織はリトアニアの企業）
+          GreyNoise：103.125.234[.]14 と 70.36.99[.]82 は観測なし。ほかは講座前に確認して記入
+          AbuseIPDB：報告件数・最終報告日は講座前に確認して記入
         auto_grade: false
         volatile: true
         explanation: |

@@ -735,3 +735,20 @@ def test_ch5_shodan():
             assert grade(x, a) is True, (ex, q, a)
         for a in ng:
             assert grade(x, a) is False, (ex, q, a)
+
+
+def test_ch6_checked():
+    """実践 ch6-2（crt.sh）・ch6-8 q1 の判定。"""
+    store.reload()
+    c = store.courses["osint-advanced"]
+    e = c.exercise("ch6-2")
+    for q, ok, ng in [
+        (e.question("q2"), ["CN=WR3", "Google Trust Services", "GTS CA 1D4"], ["Let's Encrypt"]),
+        (e.question("q3"), ["2020-09-18T04:32:14", "Sep 18 04:32:14 2020 GMT", "2020/9/18 13:32:14 JST"], ["2020-09-18 05:32:14", "2020-11-17T05:44:22"]),
+        (e.question("q4"), ["2020-09-18 05:32:14 UTC", "2020年9月18日 14:32"], ["2020-09-18 04:32:14"]),
+        (c.exercise("ch6-8").question("q1"), ["TikTok", "tik tok"], ["Amazon"])]:
+        assert q.gradable and grade(q, q.answer) is True, q.id
+        for a in ok:
+            assert grade(q, a) is True, (q.id, a)
+        for a in ng:
+            assert grade(q, a) is False, (q.id, a)
