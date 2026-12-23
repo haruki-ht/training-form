@@ -415,6 +415,7 @@ def test_input_hint():
 
 FIELD_ANSWERS = {  # 講座, 演習, 設問 → 正解になる回答
     ("osint-advanced", "ch1-1", "q1"): {"org": "EyeSecurity", "date": "2025/7/19"},
+    ("osint-advanced", "ch1-1", "q2"): {"cvss": "9.8", "product": "Microsoft SharePoint Server 2019,2016,サブスクリプション エディション"},
     ("osint-advanced", "ch1-2", "q3"): {"route": "ＶＰＮ機器", "rate": "50％"},
     ("osint-advanced", "ch1-3", "q1"): {"product": "FortiGate", "screen": "SSL VPN"},
     ("osint-basic", "ch2", "q1"): {"from": "from-addr@armoris.jp", "to": "to-addr[@]yahoo.co.jp".replace("[@]", "@")},
@@ -463,7 +464,7 @@ def test_fields_flow(admin):
     s = admin.get(f"/api/a/events/{eid}/ex/osint-advanced/ch1-1").json()["questions"]
     assert [(f["correct"], f["graded"]) for f in s[0]["fields"]] == [(1, 1), (0, 1)]
     assert s[0]["fields"][1]["top"] == [{"text": "2025/7/20", "count": 1}] and s[0]["correct"] == 0
-    assert s[1]["reviewable"] and s[1]["texts"][0]["text"] == "CVSS スコア：9.8\n影響を受ける製品：（未入力）"
+    assert [(f["correct"], f["graded"]) for f in s[1]["fields"]] == [(1, 1), (0, 1)] and s[1]["texts"][0]["text"] == "CVSS スコア：9.8\n影響を受ける製品：（未入力）"
     pid = s[0]["texts"][0]["participant_id"]
     page = admin.get(f"/admin/events/{eid}/participants/{pid}").text
     assert '<b class="fm ok">○</b> 組織名：Eye Security' in page and '<b class="fm ng">×</b> 報告日：2025/7/20' in page
@@ -471,7 +472,7 @@ def test_fields_flow(admin):
     admin.post(f"/api/a/events/{eid}/ex/osint-advanced/ch1-1/state", json={"revealed": True}, headers=H)
     fb = p.get(url).json()["feedback"]
     assert fb["q1"]["correct"] is False and fb["q1"]["fields"] == {"org": True, "date": False}
-    assert fb["q1"]["answer_text"].startswith("組織名：Eye Security") and fb["q2"]["fields"] is None
+    assert fb["q1"]["answer_text"].startswith("組織名：Eye Security") and fb["q2"]["fields"] == {"cvss": True, "product": False}
     assert "報告日：2025年7月18日" in p.get("/p/download").text
     # 講師が ○ にしたら設問は正解。欄ごとの × は出さない
     admin.post(f"/api/a/events/{eid}/manual", headers=H, json={"participant_id": pid, "course": "osint-advanced",
@@ -520,3 +521,31 @@ def test_fields_edit_and_errors(tmp_path):
         with pytest.raises(ContentError):
             parse_course({"course": "x", "exercises": [{"id": "e", "kind": "mini", "questions": [
                 {"id": "q", "type": "fields", "prompt": "p", "fields": bad}]}]})
+
+
+def test_ch1_1_auto_grade():
+    """実践 ch1-1 Q2 の製品・Q4 の時期：表記の揺れと誤答。"""
+    store.reload()
+    e = store.courses["osint-advanced"].exercise("ch1-1")
+    cvss, prod = e.question("q2").fields
+    q4 = e.question("q4")
+    S = "Microsoft SharePoint Server "
+    for q, ok, ng in [
+        (cvss, ["9.8", "CVSS v3.1: 9.8 (Critical)", "９．８"], ["9.80001", "19.8", "9", "8.8"]),
+        (prod, [f"{S}2016, {S}2019, {S}Subscription Edition", "SharePoint Server SE、2019、2016",
+                "オンプレミスの SharePoint Server（Subscription Edition、2019、2016）※SharePoint Online は影響なし"],
+         [f"{S}2019,{S}2016", "SharePoint Server", "2016, 2019, Subscription Edition, SharePoint Online"]),
+        (q4, ["2025/07/21", "2025-07-21", "2025年7月21日頃", "7/21", "20250721", "July 21, 2025", "21st July 2025", "2025年7月下旬"],
+         ["2025/7/20", "2025年7月", "2025/7/2", "2024/7/21", "2025/7/211"])]:
+        for a in ok:
+            assert grade(q, a) is True, a
+        for a in ng:
+            assert grade(q, a) is False, a
+
+
+def test_explanation_has_no_instructor_notes():
+    """解説は受講者に表示されるので、講師向けの「講座前に確認」を書かない（講師メモ note に書く）。"""
+    for c in store.courses.values():
+        for e in c.exercises:
+            for q in e.questions:
+                assert not re.search("講座前|受講者", q.explanation), (c.id, e.id, q.id)

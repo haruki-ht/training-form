@@ -29,6 +29,7 @@ exercises:
       最初の報告は、ベンダや公的機関ではなくセキュリティ企業のブログであることが多い。ニュース記事から元の報告（一次情報）までたどる。
       国内のデータベース（JVN iPedia）が休止していても、MSRC、CISA KEV、NVD、セキュリティ企業の一次情報から同じ情報を確認できる。代わりの情報源を把握しておく。
       旧 q1「JVN iPedia に登録された識別番号」は JVN iPedia の休止に伴い 2026-12-23 に差し替え（参考：JVNDB-2025-009668）。
+      Q4：講座前に GitHub の公開日を確認する。2026-12-23 に GitHub の検索（created: で絞り込み）で確認した最も古いものは 2025-07-21 04:41 UTC、説明に POC とあるものは同日 06:39 UTC。削除されたリポジトリは確認できないため、根拠のある別の日付は講師が ○ にする。
     questions:
       - id: q1
         type: fields
@@ -51,12 +52,15 @@ exercises:
           - id: cvss
             label: CVSS スコア
             answer: "9.8（Critical、Microsoft 評価）"
+            pattern: '.*(?<![\d.])9\.8(?!\d).*'
           - id: product
             label: 影響を受ける製品
             answer: "オンプレミスの SharePoint Server（Subscription Edition、2019、2016）"
+            # 3製品がすべてあれば正解。SharePoint Online を影響ありと書いた回答は不正解（「影響なし」などの断りがあればよい）
+            pattern: '(?!.*(?:online|オンライン)(?!.*(?:なし|ない|対象外|除)))(?=.*2016)(?=.*2019)(?=.*(?:subscription|サブスクリプション|(?<![a-z])se(?![a-z]))).*'
             input_hint: '複数ある場合はカンマ（,）で区切って入力'
-        auto_grade: false
-        explanation: Microsoft 365 の SharePoint Online は影響なし
+        auto_grade: true
+        explanation: 影響を受けるのはオンプレミスの3製品（Subscription Edition、2019、2016）すべて。Microsoft 365 の SharePoint Online は影響なし
       - id: q3
         type: short
         prompt: CISA の KEV カタログに追加された日付
@@ -66,10 +70,12 @@ exercises:
       - id: q4
         type: short
         prompt: GitHub で最初に PoC が公開された時期
-        answer: 2025年7月21日頃（Microsoft の修正公開直後）
-        auto_grade: false
+        answer: 2025年7月21日（Microsoft の修正公開直後）
+        auto_grade: true
         volatile: true
-        explanation: 講座前に GitHub の公開日を確認する
+        explanation: CVE 番号の付いたリポジトリは、2025年7月21日から GitHub で公開され始めた（現在も残っているものを作成日で確認）。脆弱性の公表（7月19日）から2日ほどしかたっていない
+        pattern:
+          - '(?!.*20(?:2[0-4]|2[6-9]))(?:.*(?:(?<!\d)0?7\s?[/月.-]\s?21(?!\d)|20250721|july?\s?21(?!\d)|(?<!\d)21(?:st)?\s?july?|7月下旬).*)'
 
   - id: ch1-2
     kind: challenge
@@ -85,6 +91,7 @@ exercises:
     note: |
       検索例：site:npa.go.jp filetype:pdf "脅威の情勢" 令和8年
       学習ポイント：ニュース記事の数字ではなく、発表元の一次資料で数値を確認する。年次版（令和7年）と上半期版を取り違えないよう注意。
+      Q1：PDF の URL は講座前に確認する。
     questions:
       - id: q1
         type: short
@@ -92,7 +99,6 @@ exercises:
         answer: https://www.npa.go.jp/publications/statistics/cybersecurity/data/R8kami/R08_kami_cyber_jousei.pdf
         auto_grade: false
         volatile: true
-        explanation: PDF の URL は講座前に確認する
       - id: q2
         type: short
         prompt: 令和8年上半期のランサムウェア被害の報告件数
@@ -577,6 +583,7 @@ exercises:
       以下の情報を検索して、指定する情報を確認してください。
       [調査対象]
       http.favicon.hash:945408572
+    note: Q4：受講者が見た IP アドレスとの組で確認する。
     questions:
       - id: q1
         type: short
@@ -602,7 +609,7 @@ exercises:
         answer: 例：88.117.232.178 の場合 FGT30E5619056973
         auto_grade: false
         volatile: true
-        explanation: 検索結果の並びは変わるため、受講者が見た IP アドレスとの組で確認する
+        explanation: 検索結果の並びは変わるため、シリアル番号は調べた IP アドレスによって異なる
 
   - id: ch5-4
     kind: challenge
@@ -1271,7 +1278,7 @@ exercises:
     note: |
       SHA256：6f281e89…（ZIP、MalwareBazaar 登録）。Phantom Stealer（インフォスティーラー）。2025年11月〜2026年1月に欧州の製造・物流などを狙ったフィッシングで配布が報告されている（Group-IB）。
       日本語の解説：Proofpoint「Stealerium および Phantom インフォスティーラー」
-      旧ハンズオン3（eb72147f…、Emotet）は検体が古いため差し替え。解答例は講座前に MalwareBazaar・VirusTotal で確認する。
+      旧ハンズオン3（eb72147f…、Emotet）は検体が古いため差し替え。解答例は講座前に MalwareBazaar・VirusTotal で確認する（Q2 の YARA Signatures の名前と VirusTotal の検知数を含む）。
     questions:
       - id: q1
         type: single
@@ -1288,7 +1295,6 @@ exercises:
           根拠：MalwareBazaar の Vendor Threat Intelligence（Triage：phantom_stealer、スコア 10/10）、YARA Signatures（JPCERT/CC の malware_PhantomStealer など）、VirusTotal の検知
         auto_grade: false
         volatile: true
-        explanation: YARA Signatures の名前と、VirusTotal の検知数は講座前に確認する
       - id: q3
         type: long
         prompt: Q3. 送付に使われたメールの送信元・件名・添付ファイル名を確認してください
@@ -1431,6 +1437,7 @@ exercises:
       レポート（ENKI WhiteHat、2026年8月20日公開）は旧ハンズオン5 と同じ。
       Q5 に「現在の状況の確認」（GreyNoise・AbuseIPDB・abuse.ch）を追加し、旧 Q5・Q6 を整理。レポートの IoC が今もブロック対象として有効かを評価する（基礎講座 2.1 情報の鮮度）。
       Q2：レポートは国ごとのファイルの対応を明記していないため、どのファイルを解答とするか講座前に決めておく。ほかの候補：米国のホルムズ逆封鎖は中国に効いている.lnk（a2191f29f58b9f0cb576b7459ed6680d）、5月9日資料.pdf.lnk（pattern.zip 内、e7da02737751f2f171aed28694b9554e）
+      Q5：割り当て地域は講座前に確認する（基礎講座の Whois・IP アドレスの調べ方）。
     questions:
       - id: q1
         type: long
@@ -1482,8 +1489,6 @@ exercises:
         explanation: |
           ・GreyNoise：C2 サーバは自分からスキャンしないため、観測されていない（noise：false）ことが多い。「観測なし＝安全」ではない
           ・AbuseIPDB・abuse.ch：報告や登録の有無と時期を確認する
-
-          割り当て地域は講座前に確認する（基礎講座の Whois・IP アドレスの調べ方）。
       - id: q6
         type: long
         prompt: Q6. 上記を踏まえ、通信先のブロックや自組織のログの確認など、対応方針を検討してください
