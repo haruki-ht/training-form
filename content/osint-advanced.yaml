@@ -460,6 +460,8 @@ exercises:
       Q2：レジストリの登録情報（RDAP）では、現在の登録は 2026-01-22、レジストラは GMO Internet Group, Inc. d/b/a Onamae.com。過去が PDR（PublicDomainRegistry.com）であることは OTX で確認済み。TurnCommerce（NameBright.com）は、PDR と GMO の間に登録されていた可能性がある（時期は未確認）。過去に NameBright を挙げた回答も ○ の目安。OTX の Whois が古い情報のままなら、現在を NameBright とした回答も ○ の目安。講座前に OTX の表示を確認。
       Q4 の悪用時期：DomainTools の「Inside Salt Typhoon」（2025年9月24日）が参照する時期として 2025/03 としている。記事の 2025年3月は米司法省の起訴と財務省の制裁の時期で、このドメインを使った時期の記載はない。質問が出たときの参考：サブドメイン imap.dateupdata[.]com は、2024年7月の Pulse（The Return of Ghost Emperor's Demodex）と、Trend Micro の Earth Estries のレポート（2024年11月）に載っているため、それより前から使われていたと考えられる。別の時期を根拠とともに答えた回答も ○ の目安。
       関連 Pulse は11件（2026年12月）。DomainTools の「Inside Salt Typhoon」、Silent Push のレポートなど。
+      解説の補足：Salt Typhoon については、2025年8月に CISA など13か国の機関が共同で注意喚起している。
+      解説の補足：Trend Micro の Earth Estries のレポート（2024年11月）では、imap.dateupdata[.]com が DEMODEX ルートキットの C2 として記載されている。東南アジアの通信事業者などへの長期の攻撃（Campaign Beta）で使われた。レポートにこのドメインの使用時期の記載はない。
     questions:
       - id: q1
         type: fields
@@ -548,6 +550,7 @@ exercises:
       Q1 の割り当て組織は、4つの IP アドレスとも登録情報で OVH と確認（2026-12-23）。4つのうち1つ以上を答えていれば正解にしている。
       Robtex の記録（2026-12-23）：A レコードは 144.217.254.3 と 144.217.74.156（2017/5/12〜5/16）、217.182.172.139 と 79.137.66.14（5/12）、52.57.88.48 と 54.153.0.145（5/14〜5/16）、144.217.254.90〜92（5/16）、104.17.37.137〜104.17.41.137（2017/5/18〜2019/1/16）、104.16.173.80 と 104.17.244.81（2019/2/20〜2022/1/5）、104.16.166.228 と 104.16.167.228（2026/2/15〜）。
       講座前に確認：Robtex の記録は観測に基づくため、件数や日付が変わることがある。
+      解説の補足（Q3）：2017年5月12日の登録で WannaCry の感染拡大が止まったあと、すぐに Mirai ボットネットがキルスイッチに DDoS 攻撃を始めた（キルスイッチを落とし、WannaCry を再び動かす狙い）。その後、キルスイッチは Cloudflare に移された。
     questions:
       - id: q1
         type: fields

@@ -68,6 +68,7 @@
 ## OSINT実践（`content/osint-advanced.yaml`、course: osint-advanced）
 
 - 元資料：`02_osint_advanced.pptx`（2026-12-22 更新版。スライド 359 以降は非表示の解答例のため対象外。ただしチャレンジ6-4・6-5 の解答例はそこから採った）、`02_material/old/02_osint_advanced_*_answer.md`、`02_material/old/answer/`（この2つは Google フォーム時代の解答例。2026-12-23 に old へ移動し、今後は更新しない）、claude.ai で改訂した `questions_advanced.yaml`（チャレンジ1-1〜1-3）
+- **解答の正はこのフォームの設問データ**（2026-12-23 決定）。スライドのノートの解答例と非表示の解答例スライドは削除予定。スライドとは問題文・調査対象だけをそろえる
 - 収録：チャレンジ 27（1-1〜8-2）、ハンズオン 5。計 32 演習・131 問
 - 2026-12-22 の資料更新で組み替え（実践講座の開催回はまだないため、演習 ID も新しい番号に合わせた）
   - 章6：Whoxy（旧6-3）・WhatsMyName（旧6-4）を削除し、6-3 abuse.ch・6-4 GreyNoise・6-5 AbuseIPDB を追加。Triage は 6-6（ch6-6-1・6-6-2）、ATT&CK は 6-7、urlscan.io は 6-8 に繰り下げ
