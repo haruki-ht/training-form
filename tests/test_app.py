@@ -414,6 +414,9 @@ def test_input_hint():
 
 
 FIELD_ANSWERS = {  # 講座, 演習, 設問 → 正解になる回答
+    ("osint-advanced", "ch3-1", "q2"): {"region": "Japan", "org": "GMO Internet Group"},
+    ("osint-advanced", "ch3-2", "q1"): {"ip": "160.16.200.77", "region": "JP"},
+    ("osint-advanced", "ch3-2", "q4"): {"group": "SaltTyphoon", "period": "2024年"},
     ("osint-advanced", "ch1-1", "q1"): {"org": "EyeSecurity", "date": "2025/7/19"},
     ("osint-advanced", "ch1-1", "q2"): {"cvss": "9.8", "product": "Microsoft SharePoint Server 2019,2016,サブスクリプション エディション"},
     ("osint-advanced", "ch1-2", "q3"): {"route": "ＶＰＮ機器", "rate": "18件"},
@@ -437,7 +440,7 @@ def test_fields_content():
     store.reload()
     found = {(c.id, e.id, q.id): q for c in store.courses.values() for e in c.exercises for q in e.questions
              if q.type == "fields"}
-    assert len(found) == 17 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
+    assert len(found) == 21 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
     for k, good in FIELD_ANSWERS.items():
         q = found[k]
         assert grade(q, good) is True, k
@@ -679,3 +682,22 @@ def test_filename_review(admin):
     fb = p.get(u).json()["feedback"]["q5"]
     assert fb["correct"] is True and not fb["pending"] and admin.get(a).json()["pending"] == 0
     admin.post(f"/admin/events/{eid}/delete", data={"confirm": "要採点"})
+
+
+def test_ch3_otx():
+    """実践 ch3-1・ch3-2（2026-12-23 差し替え）の判定。"""
+    store.reload()
+    c = store.courses["osint-advanced"]
+    a, b = c.exercise("ch3-1"), c.exercise("ch3-2")
+    assert "sweet-iki-4263.holy[.]jp" in a.context and "dateupdata[.]com" in b.context
+    for x, v, want in [
+        (a.question("q1"), "118.27.125.235", True), (a.question("q1"), "118.27.125.23", False),
+        (a.question("q2"), {"region": "JP", "org": "GMO Internet Group"}, True), (a.question("q2"), {"region": "日本", "org": "さくら"}, False),
+        (a.question("q3"), "dns2.lolipop.jp\nsv.madame.jp", True), (a.question("q3"), "dns2.lolipop.jp", False),
+        (a.question("q5"), "Kimsuky、APT37", True), (a.question("q5"), "BlackTech", False),
+        (b.question("q1"), {"ip": "160.16.200[.]77", "region": "Japan"}, True), (b.question("q1"), {"ip": "160.16.200.7", "region": "Japan"}, False),
+        (b.question("q3"), "NS1.VALUE-DOMAIN.COM, NS2.VALUE-DOMAIN.COM", True), (b.question("q3"), "ns1.changeip.com", False),
+        (b.question("q4"), {"group": "Salt Typhoon", "period": "2024"}, True), (b.question("q4"), {"group": "GhostEmperor"}, True),
+        (b.question("q4"), {"group": "BlackTech", "period": "2025/03"}, False)]:
+        assert grade(x, v) is want, (x.id, v)
+    assert b.question("q2").review and not b.question("q2").gradable

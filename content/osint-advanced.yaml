@@ -384,44 +384,64 @@ exercises:
     context: |
       以下のドメインを検索して、指定する情報を確認してください。
       [調査対象]
-      web.casacam[.]net
+      sweet-iki-4263.holy[.]jp
+    note: |
+      2026-12-23 に調査対象を差し替え（旧 web.casacam[.]net は OTX の Passive DNS が得られなくなったため）。
+      同日に確認できたこと：A レコード 118.27.125.235（APNIC の登録は GMO Internet Group, Inc.、日本）、holy.jp の NS は sv.madame.jp と dns2.lolipop.jp、MX は mx01.lolipop.jp。
+      講座前に確認：OTX の Passive DNS（ログインが必要）にほかの IP アドレスがあれば Q1 に追記。「holy.jp ロリポップ」で検索して Q4 の裏付けを確認。
+      Q5：Pulse の adversary 欄は空。タグに Kimsuky と APT37 があり、Pulse 名は「Kimsuky Uses Fake PDF Shortcut Lures to Deploy AnyDesk Remote Access Against Japanese Targets」。
+      ハンズオン5（ENKI のレポート）でも出てくるドメイン。
     questions:
       - id: q1
         type: short
         prompt: ドメインに割り当てられていた IP アドレス
-        answer: 162.210.102[.]230
+        answer: 118.27.125[.]235
         auto_grade: true
         volatile: true
         pattern:
-          - '(?=.*162\.210\.102\.230).*'
+          - '(?=.*(?<!\d)118\.27\.125\.235(?!\d)).*'
       - id: q2
-        type: short
-        prompt: IP アドレスの割り当て地域
-        answer: United States
+        type: fields
+        prompt: IP アドレスの割り当て地域と組織
+        fields:
+          - id: region
+            label: 地域
+            answer: 日本
+            pattern: '(?=.*(?:japan|(?<![a-z])jp(?![a-z])|日本)).*'
+          - id: org
+            label: 組織
+            answer: GMO Internet Group, Inc.（GMO インターネットグループ）
+            pattern: '(?=.*(?:gmo|interq)).*'
         auto_grade: true
         volatile: true
-        pattern:
-          - '(?=.*(?:united\s?states|(?<![a-z])usa?(?![a-z])|アメリカ|米国)).*'
       - id: q3
         type: short
-        prompt: ドメインの登録レジストラ
-        answer: TLDS, LLC DBA SRSPLUS
+        prompt: 親ドメイン（holy.jp）を管理する DNS サーバ
+        items: true
+        answer: sv.madame.jp、dns2.lolipop.jp
         auto_grade: true
         volatile: true
         pattern:
-          - '(?=.*(?:tlds|srsplus)).*'
+          - '(?=.*sv\.madame\.jp)(?=.*dns2\.lolipop\.jp).*'
       - id: q4
-        type: short
-        prompt: ドメインを管理する DNS サーバ
-        items: true
-        answer: NS1.DYNU.COM 〜 NS6.DYNU.COM
-        auto_grade: false
-        volatile: true
-      - id: q5
         type: long
         prompt: ドメインの性質（Google 検索も使用）
-        answer: ダイナミック DNS サービスに紐づけられるドメインである
+        answer: レンタルサーバ「ロリポップ！」の利用者向けのサブドメイン（独自ドメインがなくても使える共有ドメイン）
         auto_grade: false
+        volatile: true
+        explanation: |
+          攻撃者が日本の正規のレンタルサーバを使っていた例。
+          ・ドメイン全体（holy.jp）をブロックすると、ほかの正規の利用者にも影響する
+          ・OTX の Validation に「Whitelisted domain holy.jp」と表示される。親ドメインが正規でも、サブドメインは悪用されていることがある
+      - id: q5
+        type: short
+        prompt: Pulse から分かる、関連する攻撃者グループ
+        answer: Kimsuky
+        auto_grade: true
+        volatile: true
+        explanation: Pulse の攻撃者（Adversary）の欄が空でも、タグや Pulse 名から攻撃者グループが分かることがある。複数の Pulse や元のレポートで確認する
+        pattern:
+          - '(?=.*(?:kimsuky|キムスキー)).*'
 
   - id: ch3-2
     kind: challenge
@@ -433,48 +453,80 @@ exercises:
     context: |
       以下のドメインを検索して、指定する情報を確認してください。
       [調査対象]
-      tftpupdate.ftpserver[.]biz
+      dateupdata[.]com
+    note: |
+      2026-12-23 に調査対象を差し替え（旧 tftpupdate.ftpserver[.]biz は OTX の Passive DNS が得られなくなったため）。
+      同日に確認できたこと：A レコード 160.16.200.77（APNIC の登録は SAKURA Internet Inc.、日本）、NS は value-domain.com（DNS の応答は ns1・ns2、レジストリの登録は ns11〜ns13）。
+      Q2：レジストリの登録情報（RDAP）では、現在の登録は 2026-01-22、レジストラは GMO Internet Group, Inc. d/b/a Onamae.com。スライドの解答例の2社（PublicDomainRegistry、NameBright）はどちらも過去のものとして載せた。OTX の Whois が古い情報のままなら、現在を NameBright とした回答も ○ の目安。講座前に OTX の表示を確認。
+      Q4 の悪用時期：未確定。OTX の Passive DNS（ログインが必要）で、2026年より前の割り当て期間を確認して記入する。参考：サブドメイン imap.dateupdata[.]com は、2024年7月の Pulse（The Return of Ghost Emperor's Demodex）と、Trend Micro の Earth Estries のレポート（2024年11月）に載っている。
+      関連 Pulse は11件（2026年12月）。DomainTools の「Inside Salt Typhoon」、Silent Push のレポートなど。
     questions:
       - id: q1
-        type: short
-        prompt: ドメインに割り当てられていた IP アドレス
-        answer: 108.61.163[.]36
+        type: fields
+        prompt: ドメインに割り当てられていた IP アドレスと割り当て地域（2026年）
+        fields:
+          - id: ip
+            label: IP アドレス
+            answer: 160.16.200[.]77
+            pattern: '(?=.*(?<!\d)160\.16\.200\.77(?!\d)).*'
+          - id: region
+            label: 割り当て地域
+            answer: 日本
+            pattern: '(?=.*(?:japan|(?<![a-z])jp(?![a-z])|日本)).*'
         auto_grade: true
         volatile: true
-        pattern:
-          - '(?=.*108\.61\.163\.36).*'
       - id: q2
-        type: short
-        prompt: IP アドレスの割り当て地域
-        answer: Japan
-        auto_grade: true
+        type: fields
+        prompt: ドメインの登録レジストラ（過去・現在）
+        fields:
+          - id: past
+            label: 過去
+            answer: PDR Ltd. d/b/a PublicDomainRegistry.com、TurnCommerce, Inc. DBA NameBright.com
+          - id: current
+            label: 現在
+            answer: GMO Internet Group, Inc. d/b/a Onamae.com（お名前.com）
+        auto_grade: false
+        review: true
         volatile: true
-        pattern:
-          - '(?=.*(?:japan|(?<![a-z])jp(?![a-z])|日本)).*'
+        explanation: 現在の登録は2026年1月22日から（レジストリの登録情報）。TurnCommerce（NameBright）は、期限切れドメインの再取得・販売を行う事業者として知られている
       - id: q3
         type: short
-        prompt: ドメインの登録レジストラ
-        answer: RETHEM HOSTING LLC
+        prompt: ドメインを管理する DNS サーバ（現在）
+        items: true
+        answer: ns1・ns2・ns11・ns12・ns13.value-domain.com
         auto_grade: true
         volatile: true
+        explanation: value-domain.com の DNS サーバを1つ以上確認できていれば正解
         pattern:
-          - '(?=.*rethem).*'
+          - '(?=.*value-domain\.com).*'
       - id: q4
-        type: short
-        prompt: ドメインを管理する DNS サーバ
-        items: true
-        answer: NS1.CHANGEIP.COM 〜 NS5.CHANGEIP.COM
+        type: fields
+        prompt: 関連する攻撃者グループと、当該ドメインの攻撃への悪用時期
+        fields:
+          - id: group
+            label: 攻撃者グループ
+            answer: Salt Typhoon（GhostEmperor、Earth Estries などとも呼ばれる）
+            pattern: '(?=.*(?:salt\s?typhoon|ghost\s?emperor|earth\s?estries|famous\s?sparrow|unc2286|ソルト\s?タイフーン)).*'
+          - id: period
+            label: 悪用時期
+            answer: 講座前に確認して記入
+            auto_grade: false
+        auto_grade: true
+        volatile: true
+        explanation: |
+          Salt Typhoon は中国の国家支援型とされる攻撃者グループで、通信事業者などを狙う。
+          ・正規の技術・通信サービスに見せかけたドメインを使っていた
+          ・C2 として報告されているのはサブドメイン（imap.dateupdata[.]com）。サブドメインも検索すると、関連する情報が増えることがある
+      - id: q5
+        type: long
+        prompt: 攻撃に使われていた時期と現在で、割り当て先がどう変わったか
+        answer: 現在は日本のサービス（value-domain.com の DNS、日本の IP アドレス）に変わっている。レジストラも変わっている
         auto_grade: false
         volatile: true
-      - id: q5
-        type: short
-        prompt: 関連する攻撃者グループ
-        answer: BlackTech
-        auto_grade: true
-        volatile: true
-        explanation: Pulse の情報から確認する
-        pattern:
-          - '(?=.*(?:black\s?tech|ブラックテック)).*'
+        explanation: |
+          有効期限が切れたあと、別の人が取り直した可能性がある（推測）。Q2 のレジストラの変化も根拠の一つになる。
+          ・現在の割り当て先を攻撃者のインフラと決めつけない。現在の IP アドレスをブロックリストに入れると、無関係の利用者に影響するおそれがある
+          ・Passive DNS で「いつ」「どこに」割り当てられていたかを確認し、攻撃に使われた時期と現在を分けて判断する
 
   # =========================== 3.1 基本ツール：DNS History ===========================
   - id: ch4-1

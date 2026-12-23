@@ -95,6 +95,7 @@
 - ch6-3 全4問（検体の登録内容をスライドに記入する前提。ファミリー名は Gafgyt の想定）、ch6-4 q3（Tags）
 - ho2 q5（通信先）、ho3 q1〜q5（各サービスの値。ノートの想定は explanation に記載）、ho5 q4・q5
 - ch8-2 q2・q3：旧解答の NoName057(16) と Telegram の URL を仮置き
+- ch3-2 q2・q4：2026-12-23 に調査対象を差し替え。現在のレジストラは RDAP（GMO／Onamae.com、2026-01-22 登録）の値。q4 の悪用時期は未確定（OTX の Passive DNS で確認して記入）
 
 ### 判断した箇所
 - ho1（ClickFix）：スライドの BASE64 のコードは載せず、復号後のコードをマスクして context に掲載。q4 は SHA-256 で回答・自動採点
@@ -190,13 +191,13 @@
 | ch2-4 q1 | 割当てられていた IP アドレス | 正規表現 | 108.160.132[.]108 | 108.160.132.10 | ○ |
 | ch2-4 q2 | ドメインのレジストラ | 正規表現 | PDR Ltd. d/b/a PublicDomainRegistry.com ／ PublicDomainRegistry | GoDaddy | ○ |
 | ch2-4 q3 | 「1.」の IP アドレスの割当先組織 | 正規表現 | AS-CHOOPA ／ Choopa, LLC | Vultr | ○ |
-| ch3-1 q1 | ドメインに割り当てられていた IP アドレス | 正規表現 | 162.210.102[.]230 | 162.210.102.23 | ○ |
-| ch3-1 q2 | IP アドレスの割り当て地域 | 正規表現 | United States ／ US ／ アメリカ | Japan | ○ |
-| ch3-1 q3 | ドメインの登録レジストラ | 正規表現 | TLDS, LLC DBA SRSPLUS | GoDaddy | ○ |
-| ch3-2 q1 | ドメインに割り当てられていた IP アドレス | 正規表現 | 108.61.163[.]36 | 108.61.163.3 | ○ |
-| ch3-2 q2 | IP アドレスの割り当て地域 | 正規表現 | Japan ／ JP ／ 日本 | United States | ○ |
-| ch3-2 q3 | ドメインの登録レジストラ | 正規表現 | RETHEM HOSTING LLC | TLDS | ○ |
-| ch3-2 q5 | 関連する攻撃者グループ | 正規表現 | BlackTech ／ Black Tech | APT41 | ○ |
+| ch3-1 q1 | ドメインに割り当てられていた IP アドレス | 正規表現 | 118.27.125[.]235 | 118.27.125.23 | ○ |
+| ch3-1 q2 | IP アドレスの割り当て地域と組織 | 欄ごとの正規表現 | 日本 ／ JP ＋ GMO Internet | United States | ○ |
+| ch3-1 q3 | 親ドメインを管理する DNS サーバ | 正規表現（2つとも必要） | sv.madame.jp、dns2.lolipop.jp | 片方だけ | ○ |
+| ch3-1 q5 | 関連する攻撃者グループ | 正規表現 | Kimsuky | BlackTech | ○ |
+| ch3-2 q1 | IP アドレスと割り当て地域（2026年） | 欄ごとの正規表現 | 160.16.200[.]77 ＋ 日本 | 160.16.200.7 | ○ |
+| ch3-2 q3 | ドメインを管理する DNS サーバ（現在） | 正規表現（1つ以上） | ns1.value-domain.com | ns1.changeip.com | ○ |
+| ch3-2 q4 | 攻撃者グループと悪用時期（時期は採点しない） | 欄ごとの正規表現 | Salt Typhoon ／ GhostEmperor ／ Earth Estries | BlackTech | ○ |
 | ch6-1 q1 | 権威 DNS サーバを運用する組織を確認してください | 正規表現 | CLOUDFLARENET（Cloudflare） ／ Cloudflare | Microsoft | ○ |
 | ch6-1 q2 | メールサーバを運用する組織を確認してください | 正規表現 | MICROSOFT-CORP-MSN-AS-BLOCK ／ Microsoft | Cloudflare | ○ |
 | ch6-1 q4 | 153.127.48.250 の稼働ポートを確認してください | 正規表現 | 22/TCP、80/TCP、443/TCP ／ 22 ⏎ 80 ⏎ 443 | 80, 443 | ○ |
