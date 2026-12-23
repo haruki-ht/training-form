@@ -256,7 +256,6 @@ function initExercise(eventId, course, exId, minutes, screen) {
   if (!screen) {
     document.querySelectorAll("#ctrl .toggle").forEach(t => t.addEventListener("click", () => {
       const k = t.dataset.k, v = !state[k];
-      if (k === "revealed" && v && !confirm("解答・解説を受講者に公開します（回答の変更はできなくなります）。よろしいですか？")) return;
       setState({[k]: v});
     }));
     document.querySelectorAll("#hints .toggle").forEach(t => t.addEventListener("click", () => {
