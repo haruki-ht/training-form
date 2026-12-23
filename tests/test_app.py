@@ -605,3 +605,51 @@ def test_ch1_3_loose():
             assert grade(f, a) is True, a
         for a in ng:
             assert grade(f, a) is False, a
+
+
+def test_refang():
+    """マスクの書き方の違い・かっこの打ち間違いをそろえる。"""
+    store.reload()
+    q = store.courses["osint-advanced"].exercise("ch2-1").question("q6")
+    for a in ["http[:]//news-medias[.:ru/report.exe", "hxxp://news-medias[.]ru/report.exe", "http://news-medias.ru/report.exe",
+              "h**p://news-medias{.}ru/report[.]exe", "hxxp[://]news-medias[dot]ru/report.exe", "http[://news-medias[.ru/report.exe",
+              "http:]//news-medias.]ru/report.exe", "hxxp[:]//news-medias(.)ru/report.exe", "http[:]//news-medias[ . ]ru/report.exe"]:
+        assert grade(q, a) is True, a
+    for a in ["http://news-media.ru/report.exe", "http://news-medias[.]com/report.exe", "news-medias"]:
+        assert grade(q, a) is False, a
+    assert normalize("user[at]example[.]com") == normalize("user(@)example.com") == "user@example.com"
+    assert normalize("Foxmail 6, 13, 102, 15 [cn]") == "foxmail6,13,102,15[cn]"
+    assert normalize("[::1]") == "[::1]" and normalize("C:\\n23qtiHmE.README.txt") == "c:\\n23qtihme.readme.txt"
+
+
+def test_soft_miss(admin):
+    """受講者には、文字の不一致・未回答を「不正解」と出さない。講師の集計と、選択式の誤答・講師の × は変えない。"""
+    r = admin.post("/admin/events", data={"name": "不一致", "courses": ["osint-advanced"], "default_visible": "1"})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    admin.post(f"/admin/events/{eid}/participants", data={"lines": "sm01"})
+    p = TestClient(app)
+    p.post("/login", data={"user_id": "sm01"})
+    def go(ex, vals):
+        u = f"/api/p/ex/osint-advanced/{ex}"
+        p.put(u, json={"values": vals, "submit": True}, headers=H)
+        assert p.get(u).json()["status"] == "submitted"  # 公開前は正誤を出さない
+        admin.post(f"/api/a/events/{eid}/ex/osint-advanced/{ex}/state", json={"revealed": True}, headers=H)
+        return p.get(u).json()
+    d = go("ch1-1", {"q1": {"org": "Eye Security", "date": "x"}, "q3": "2025/7/2"})
+    assert d["status"] == "checked" and d["score"] == 0
+    assert {k: v["soft"] for k, v in d["feedback"].items()} == {"q1": "unmatched", "q2": "unanswered", "q3": "unmatched", "q4": "unanswered"}
+    item = next(e for e in p.get("/api/p/state").json()["courses"][0]["exercises"] if e["id"] == "ch1-1")
+    assert (item["status"], item["label"]) == ("checked", "確認済み")
+    row = admin.get(f"/api/a/events/{eid}/board?course=osint-advanced").json()["rows"][0]
+    assert row["cells"]["ch1-1"]["status"] == "wrong"
+    html = p.get("/p/download").text
+    assert "一致しませんでした" in html and "class='ng'" not in html
+    # 講師が × を付けたら不正解
+    admin.post(f"/api/a/events/{eid}/manual", headers=H, json={"participant_id": row["participant_id"] if "participant_id" in row else row["id"],
+                                                              "course": "osint-advanced", "exercise_id": "ch1-1", "question_id": "q3", "value": 0})
+    d = p.get("/api/p/ex/osint-advanced/ch1-1").json()
+    assert d["status"] == "wrong" and d["feedback"]["q3"]["soft"] == ""
+    # 選択式の誤答は不正解
+    d = go("ho2", {"q1": "B"})
+    assert d["status"] == "wrong" and d["feedback"]["q1"]["correct"] is False and d["feedback"]["q1"]["soft"] == ""
+    admin.post(f"/admin/events/{eid}/delete", data={"confirm": "不一致"})

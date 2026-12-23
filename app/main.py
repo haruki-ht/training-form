@@ -230,7 +230,7 @@ def p_state(request: Request):
                 continue
             res = svc.ex_result(e, ans.get((c.id, e.id), {}), subs.get((c.id, e.id)))
             show = st["revealed"] or (ev["instant_feedback"] and res["status"] not in ("none", "draft"))
-            status = res["status"] if show or res["status"] in ("none", "draft") else "submitted"
+            status = res["p_status"] if show or res["status"] in ("none", "draft") else "submitted"
             exs.append({"id": e.id, "kind": e.kind, "title": e.title, "chapter": e.chapter, "minutes": e.minutes,
                         "mode": e.mode, "accepting": st["accepting"], "revealed": st["revealed"],
                         "hints": len(st["hints"]), "status": status, "label": STATUS_LABEL[status],
@@ -269,14 +269,14 @@ def p_exercise(request: Request, course: str, ex_id: str):
         "hints": [h for i, h in enumerate(e.hints) if i in st["hints"]],
         "questions": [q.public() for q in e.questions],
         "values": {qid: a["value"] for qid, a in ans.items()},
-        "status": res["status"], "submitted": bool(sub and sub["status"] == "submitted"),
+        "status": res["p_status"] if show or res["status"] in ("none", "draft") else "submitted", "submitted": bool(sub and sub["status"] == "submitted"),
         "submitted_at": fmt_time(sub["submitted_at"]) if sub else "",
         "editable": st["accepting"] and not st["revealed"], "accepting": st["accepting"],
         "revealed": st["revealed"], "feedback": None,
     }
     if show:
         rv = svc.review_set(c)[e.id]  # 要採点で、講師がまだ ○／× を付けていない回答は「採点待ち」と表示する
-        data["feedback"] = {q.id: {"correct": res["marks"][q.id], "pending": bool(
+        data["feedback"] = {q.id: {"correct": res["marks"][q.id], "soft": res["soft"].get(q.id, ""), "pending": bool(
                                 q.id in rv and res["marks"][q.id] is None and is_answered((ans.get(q.id) or {}).get("value"))), "fields": field_marks(q, ans.get(q.id)), **q.key()}
                             for q in e.questions}
         data["score"], data["total"] = res["score"], res["total"]
@@ -362,8 +362,8 @@ async def demo_grade(request: Request):
         raise HTTPException(400, "bad request")
     ans = {q.id: {"value": sanitize_value(q, values[q.id]), "manual": None} for q in e.questions if q.id in values}
     res = svc.ex_result(e, ans, {"status": "submitted", "submit_count": 1, "submitted_at": now()})
-    return {"status": res["status"], "label": STATUS_LABEL[res["status"]], "score": res["score"], "total": res["total"],
-            "feedback": {q.id: {"correct": res["marks"][q.id], "fields": field_marks(q, ans.get(q.id)), **q.key()}
+    return {"status": res["p_status"], "label": STATUS_LABEL[res["p_status"]], "score": res["score"], "total": res["total"],
+            "feedback": {q.id: {"correct": res["marks"][q.id], "soft": res["soft"].get(q.id, ""), "fields": field_marks(q, ans.get(q.id)), **q.key()}
                          for q in e.questions},
             "submitted_at": fmt_time(now())}
 

@@ -127,9 +127,9 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
             sub = subs.get((c.id, e.id))
             res = svc.ex_result(e, ans.get((c.id, e.id), {}), sub)
             show = st["revealed"] or (ev["instant_feedback"] and sub and sub["status"] == "submitted")
-            score = f"　{res['score']}/{res['total']} 問正解" if show and res["total"] else ""
+            score = f"　正解を確認できた設問 {res['score']}/{res['total']}" if show and res["total"] else ""
             parts.append(f"<h3>{h(e.title)}<span class='badge'>{h(c.kind_label(e.kind))}</span>"
-                         f"<span class='badge'>{h(STATUS_LABEL[res['status']] if show else ('提出済' if sub and sub['status'] == 'submitted' else '未提出'))}</span></h3>")
+                         f"<span class='badge'>{h(STATUS_LABEL[res['p_status']] if show else ('提出済' if sub and sub['status'] == 'submitted' else '未提出'))}</span></h3>")
             if sub and sub["submitted_at"]:
                 parts.append(f"<p class='meta'>提出：{h(fmt_time(sub['submitted_at']))}{h(score)}</p>")
             if e.context:
@@ -141,7 +141,10 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
                 cell = f"<div class='ans'>{h(v) if v else '<span class=meta>（未回答）</span>'}</div>"
                 if show:
                     m = res["marks"][q.id]
-                    if m is not None:
+                    if q.id in res["soft"]:  # 文字の不一致は「不正解」と言い切らない。未回答は回答欄に出ている
+                        if res["soft"][q.id] == "unmatched":
+                            cell = "<span class='meta'>（自動判定では一致しませんでした。答えと見比べてください）</span> " + cell
+                    elif m is not None:
                         cell = (f"<span class='{'ok' if m else 'ng'}'>{'○' if m else '×'}</span> ") + cell
                     elif not q.gradable:
                         cell = "<span class='meta'>（自動採点の対象外）</span> " + cell

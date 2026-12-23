@@ -18,7 +18,7 @@
     if (st && st.submitted) return st.result.status;
     return st && Object.values(st.values || {}).some(answered) ? "draft" : "none";
   }
-  const LABEL = {none: "未着手", draft: "入力中", submitted: "提出済", correct: "正解", partial: "一部正解", wrong: "不正解", pending: "採点待ち"};
+  const LABEL = {none: "未着手", draft: "入力中", submitted: "提出済", correct: "正解", partial: "一部正解", wrong: "不正解", pending: "採点待ち", checked: "確認済み"};
 
   async function handle(method, url, body) {
     if (!course) course = await serverApi("GET", "/api/demo/course");

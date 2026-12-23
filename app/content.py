@@ -371,14 +371,28 @@ class ContentStore:
 
 # ------------------------------------------------------------------ 採点
 
-_DEFANG = [("[.]", "."), ("(.)", "."), ("[:]", ":"), ("hxxps", "https"), ("hxxp", "http"), ("[at]", "@")]
+# マスク表記を元に戻す規則。[.] だけでなく、書き方の違い（{.}・[dot]・h**p）と、かっこの打ち間違い（[.:・[.・.]）も戻す
+_DEFANG = [(re.compile(p), r) for p, r in [
+    (r"h(?:xx|\*\*)p", "http"),
+    (r"[\[({<]\s*(?:\.|dot)\s*[\])}>]", "."),
+    (r"\[\s*\.\s*[:;,]?", "."),
+    (r"(?<=[a-z0-9])\.\s*\]", "."),
+    (r"[\[({<]\s*(:(?://)?|//?)\s*[\])}>]", r"\1"),
+    (r"\[\s*:(?=\s*//)|:\s*\](?=\s*//)", ":"),
+    (r"[\[({<]\s*(?:@|at)\s*[\])}>]", "@"),
+]]
+
+
+def refang(t: str) -> str:
+    for p, r in _DEFANG:
+        t = p.sub(r, t)
+    return t
 
 
 def normalize(s: Any) -> str:
     """短文の比較用：全角半角・大文字小文字・空白・末尾のドット・マスク表記の揺れをそろえる。"""
     t = unicodedata.normalize("NFKC", str(s or "")).strip().lower()
-    for a, b in _DEFANG:
-        t = t.replace(a, b)
+    t = refang(t)
     t = re.sub(r"\s+", "", t)
     return t.rstrip(".。")
 
@@ -395,8 +409,7 @@ def split_items(s: Any) -> frozenset[str]:
 def normalize_light(s: Any) -> str:
     """normalize と同じだが、空白は消さずに1つにそろえる（正規表現で単語の区切りを使えるように）。"""
     t = unicodedata.normalize("NFKC", str(s or "")).strip().lower()
-    for a, b in _DEFANG:
-        t = t.replace(a, b)
+    t = refang(t)
     t = re.sub(r"\s+", " ", t)
     return t.rstrip(".。")
 
@@ -442,6 +455,17 @@ def field_marks(q: Question, ans: dict | None) -> dict[str, bool | None] | None:
     v = (ans or {}).get("value")
     v = v if isinstance(v, dict) else {}
     return {f.id: bool(grade(f, v.get(f.id))) if f.gradable else None for f in q.fields}
+
+
+def soft_miss(q: Question, ans: dict | None, mark: bool | None) -> str:
+    """自動採点の × のうち、受講者に「不正解」と言い切らないもの。
+    unanswered：未回答 ／ unmatched：入力した文字が一致しない（打ち間違いや書き方の違いかもしれない）。
+    選択式の誤答と、講師が付けた × は対象外（空文字を返す）。"""
+    if mark is not False or (ans and ans.get("manual") is not None):
+        return ""
+    if not is_answered((ans or {}).get("value")):
+        return "unanswered"
+    return "unmatched" if q.type in ("short", "fields") else ""
 
 
 def answer_text(q: Question) -> str:

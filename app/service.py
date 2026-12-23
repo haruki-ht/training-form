@@ -6,12 +6,13 @@ from collections import Counter
 from datetime import datetime
 from typing import Any
 
-from .content import ContentStore, Course, Exercise, Question, field_marks, grade, is_answered, normalize, value_text
+from .content import ContentStore, Course, Exercise, Question, field_marks, grade, is_answered, normalize, soft_miss, value_text
 from .db import DB, now
 
 STATUS_LABEL = {
     "none": "未着手", "draft": "入力中", "submitted": "提出済",
     "correct": "正解", "partial": "一部正解", "wrong": "不正解", "pending": "採点待ち",
+    "checked": "確認済み",  # 受講者向け：正解はないが、不正解と言い切れるものもない（soft_miss だけ）
 }
 
 
@@ -212,7 +213,10 @@ class Service:
             status = "wrong"
         else:
             status = "partial"
+        soft = {q.id: s for q in ex.questions if (s := soft_miss(q, answers.get(q.id), marks[q.id]))}
+        hard = any(m is False and qid not in soft for qid, m in marks.items())
         return {"status": status, "label": STATUS_LABEL[status], "score": score, "total": total,
+                "soft": soft, "p_status": "checked" if status == "wrong" and not hard else status,
                 "answered": answered, "questions": len(ex.questions), "marks": marks,
                 "resubmitted": bool(sub and sub["submit_count"] > 1), "pending": pending, "unchecked": unchecked,
                 "submitted_at": sub["submitted_at"] if sub else None}

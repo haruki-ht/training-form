@@ -18,7 +18,7 @@ function el(tag, attrs, ...children) {
   return e;
 }
 
-const STATUS = {none: "未着手", draft: "入力中", submitted: "提出済", correct: "正解", partial: "一部正解", wrong: "不正解"};
+const STATUS = {none: "未着手", draft: "入力中", submitted: "提出済", correct: "正解", partial: "一部正解", wrong: "不正解", checked: "確認済み"};
 function badge(status, text) { return el("span", {class: `badge b-${status}`, text: text || STATUS[status] || status}); }
 
 // data: /api/p/ex の応答。onChange(values) は入力のたびに呼ばれる。
@@ -38,7 +38,7 @@ function renderExercise(root, data, onChange) {
   for (const src of data.images || []) root.append(el("p", {}, el("img", {src: "/content-assets/" + src, alt: "", style: "max-width:100%"})));
   for (const h of data.hints || []) root.append(el("div", {class: "hint"}, el("b", {text: h.title}), el("pre", {text: h.body})));
   if (data.feedback && data.total) {
-    root.append(el("p", {class: "flash"}, `採点結果：${data.score} / ${data.total} 問正解（自動採点・講師判定の対象のみ）`));
+    root.append(el("p", {class: "flash"}, `正解を確認できた設問：${data.score} / ${data.total} 問（自動採点・講師判定の対象のみ）`));
   }
 
   data.questions.forEach((q, i) => {
@@ -112,8 +112,9 @@ function renderExercise(root, data, onChange) {
         inp.value = cur[f.id] || "";
         list.append(el("div", {class: "fld"}, el("label", {for: fid, text: f.label}),
           el("div", {class: "fld-in"}, inp, hid ? el("div", {class: "input-hint", id: hid, text: f.input_hint}) : null),
-          m === true || m === false ? el("span", {class: "fm " + (m ? "ok" : "ng"), text: m ? "○" : "×", "aria-label": m ? "正解" : "不正解"})
-            : m === null ? el("span", {class: "fm na", text: "－", title: "自動採点の対象外", "aria-label": "自動採点の対象外"}) : null));
+          m === true ? el("span", {class: "fm ok", text: "○", "aria-label": "正解"})
+            : m === undefined ? null : (t => el("span", {class: "fm na", text: "－", title: t, "aria-label": t}))(
+              m === null ? "自動採点の対象外" : "自動判定では一致しませんでした")));
       }
       box.append(list);
     } else if (q.type === "short" && q.multiline) {
@@ -138,13 +139,18 @@ function renderExercise(root, data, onChange) {
     }
     const fb = data.feedback && data.feedback[q.id];
     // 自動採点しない設問は、不正解と見間違えないように「対象外」と書く（要採点なら「講師の採点待ち」）
-    const nograde = fb && fb.correct === null && !q.graded
-      ? (fb.pending ? "講師の採点待ちです" : `自動採点の対象外です${fb.answer_text ? "（答えと見比べてください）" : ""}`) : "";
+    // 入力した文字が一致しないだけのものは「不正解」と言い切らない（打ち間違い・書き方の違いかもしれない）
+    const see = fb && fb.answer_text ? "（答えと見比べてください）" : "";
+    const miss = fb && q.fields && fb.fields ? q.fields.filter(f => fb.fields[f.id] === false).map(f => f.label) : [];
+    const nograde = fb && fb.soft === "unanswered" ? "未回答です"
+      : fb && fb.soft === "unmatched" ? (miss.length ? `自動判定では一致しない欄があります：${miss.join("、")}${see}` : `自動判定では一致しませんでした${see}`)
+      : fb && fb.correct === null && !q.graded
+      ? (fb.pending ? "講師の採点待ちです" : `自動採点の対象外です${see}`) : "";
     if (fb && (fb.correct !== null || nograde || fb.answer_text || fb.explanation)) {
-      const cls = fb.correct === true ? "fb ok" : fb.correct === false ? "fb ng" : "fb";
+      const cls = fb.correct === true ? "fb ok" : fb.correct === false && !fb.soft ? "fb ng" : "fb";
       box.append(el("div", {class: cls},
         nograde ? el("div", {class: "nograde", text: nograde}) : null,
-        fb.correct === null ? null : el("div", {class: "mark", text: fb.correct ? "○ 正解" : "× 不正解"}),
+        fb.correct === null || fb.soft ? null : el("div", {class: "mark", text: fb.correct ? "○ 正解" : "× 不正解"}),
         fb.answer_text ? el("div", {class: "fb-sec"}, el("div", {class: "fb-l", text: "答え"}), fbTable(q, fb.answer_text) || fbText(fb.answer_text)) : null,
         fb.explanation ? el("div", {class: "fb-sec"}, el("div", {class: "fb-l", text: "解説"}), fbText(fb.explanation)) : null));
     }
