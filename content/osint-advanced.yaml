@@ -173,6 +173,7 @@ exercises:
       以下のハッシュ値を検索して、指定する情報を確認してください。
       [調査対象]
       ba1fd6dd130d91182f9d0eb9e0c542b0982b87b4213bed08d0ccbd7827074f5c
+    note: Q5（登録時のファイル名）は、VirusTotal に複数の名前が並び、後から増えることもあるため要採点にしている。2.js が含まれていれば ○ の目安。
     questions:
       - id: q1
         type: short
@@ -206,7 +207,9 @@ exercises:
         type: short
         prompt: 登録時のファイル名
         answer: 2.js
-        auto_grade: true
+        auto_grade: false
+        review: true
+        volatile: true
       - id: q6
         type: short
         prompt: ファイルのダウンロード先 URL
@@ -226,6 +229,7 @@ exercises:
       以下のハッシュ値を検索して、指定する情報を確認してください。
       [調査対象]
       84a469121b3178ce52b18421e26efe685eac3b04c7306dfed433ed496c155c6d
+    note: Q3（登録時のファイル名）は、VirusTotal に複数の名前が並び、後から増えることもあるため要採点にしている。TempSKg43.exe が含まれていれば ○ の目安。
     questions:
       - id: q1
         type: short
@@ -245,7 +249,9 @@ exercises:
         type: short
         prompt: 登録時のファイル名
         answer: TempSKg43.exe
-        auto_grade: true
+        auto_grade: false
+        review: true
+        volatile: true
       - id: q4
         type: short
         prompt: 実行時に作成されるファイル名
@@ -265,6 +271,7 @@ exercises:
       以下のハッシュ値を検索して、指定する情報を確認してください。
       [調査対象]
       790d82dbc8879020d03baca37bfb81476bedbbdcdf4edc99b5193b02e241ee2a
+    note: Q2（登録時のファイル名）は、VirusTotal に複数の名前が並び、後から増えることもあるため要採点にしている。Report.xls が含まれていれば ○ の目安。
     questions:
       - id: q1
         type: short
@@ -277,7 +284,9 @@ exercises:
         type: short
         prompt: 登録時のファイル名
         answer: Report.xls
-        auto_grade: true
+        auto_grade: false
+        review: true
+        volatile: true
       - id: q3
         type: short
         prompt: ファイル作成日

@@ -653,3 +653,29 @@ def test_soft_miss(admin):
     d = go("ho2", {"q1": "B"})
     assert d["status"] == "wrong" and d["feedback"]["q1"]["correct"] is False and d["feedback"]["q1"]["soft"] == ""
     admin.post(f"/admin/events/{eid}/delete", data={"confirm": "不一致"})
+
+
+def test_filename_review(admin):
+    """「登録時のファイル名」は要採点：講師が付けるまで採点待ち、付けたら正誤に反映。"""
+    store.reload()
+    c = store.courses["osint-advanced"]
+    for ex, q in [("ch2-1", "q5"), ("ch2-2", "q3"), ("ch2-3", "q2")]:
+        x = c.exercise(ex).question(q)
+        assert x.prompt == "登録時のファイル名" and x.review and not x.gradable
+    r = admin.post("/admin/events", data={"name": "要採点", "courses": ["osint-advanced"], "default_visible": "1"})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    admin.post(f"/admin/events/{eid}/participants", data={"lines": "rv01"})
+    p = TestClient(app)
+    p.post("/login", data={"user_id": "rv01"})
+    u, a = "/api/p/ex/osint-advanced/ch2-1", f"/api/a/events/{eid}/ex/osint-advanced/ch2-1"
+    p.put(u, json={"values": {"q5": "ntdll.dll,2.js"}, "submit": True}, headers=H)
+    admin.post(a + "/state", json={"revealed": True}, headers=H)
+    assert p.get(u).json()["feedback"]["q5"]["pending"] is True
+    s = admin.get(a).json()
+    assert s["pending"] == 1
+    pid = next(q for q in s["questions"] if q["id"] == "q5")["texts"][0]["participant_id"]
+    admin.post(f"/api/a/events/{eid}/manual", headers=H, json={"participant_id": pid, "course": "osint-advanced",
+                                                              "exercise_id": "ch2-1", "question_id": "q5", "value": 1})
+    fb = p.get(u).json()["feedback"]["q5"]
+    assert fb["correct"] is True and not fb["pending"] and admin.get(a).json()["pending"] == 0
+    admin.post(f"/admin/events/{eid}/delete", data={"confirm": "要採点"})
