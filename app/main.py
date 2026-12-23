@@ -260,6 +260,7 @@ def p_exercise(request: Request, course: str, ex_id: str):
     ans = svc.answers_of(p["id"], course).get((course, ex_id), {})
     sub = svc.submissions_of(p["id"]).get((course, ex_id))
     res = svc.ex_result(e, ans, sub)
+    from .content import field_marks
     show = st["revealed"] or bool(ev["instant_feedback"] and sub and sub["status"] == "submitted")
     data: dict[str, Any] = {
         "course": c.id, "id": e.id, "kind": e.kind, "kind_label": c.kind_label(e.kind), "title": e.title,
@@ -274,7 +275,8 @@ def p_exercise(request: Request, course: str, ex_id: str):
         "revealed": st["revealed"], "feedback": None,
     }
     if show:
-        data["feedback"] = {q.id: {"correct": res["marks"][q.id], **q.key()} for q in e.questions}
+        data["feedback"] = {q.id: {"correct": res["marks"][q.id], "fields": field_marks(q, ans.get(q.id)), **q.key()}
+                            for q in e.questions}
         data["score"], data["total"] = res["score"], res["total"]
     for h in data["hints"]:
         h.pop("volatile", None)
@@ -350,7 +352,7 @@ def demo_course():
 async def demo_grade(request: Request):
     """体験ページの提出：本番と同じ判定で採点して返す（何も記録しない）。"""
     require_json_header(request)
-    from .content import sanitize_value
+    from .content import field_marks, sanitize_value
     body = await request.json()
     e = _demo_course().exercise(str(body.get("exercise_id") or ""))
     values = body.get("values") or {}
@@ -359,7 +361,8 @@ async def demo_grade(request: Request):
     ans = {q.id: {"value": sanitize_value(q, values[q.id]), "manual": None} for q in e.questions if q.id in values}
     res = svc.ex_result(e, ans, {"status": "submitted", "submit_count": 1, "submitted_at": now()})
     return {"status": res["status"], "label": STATUS_LABEL[res["status"]], "score": res["score"], "total": res["total"],
-            "feedback": {q.id: {"correct": res["marks"][q.id], **q.key()} for q in e.questions},
+            "feedback": {q.id: {"correct": res["marks"][q.id], "fields": field_marks(q, ans.get(q.id)), **q.key()}
+                         for q in e.questions},
             "submitted_at": fmt_time(now())}
 
 
@@ -557,10 +560,20 @@ def admin_participant(request: Request, eid: int, pid: int):
             res = svc.ex_result(e, a_ex, sub, review[e.id])
             blocks.append({"course": c, "ex": e, "res": res, "sub": sub,
                            "rows": [{"q": q, "text": value_text(q, (a_ex.get(q.id) or {}).get("value")),
+                                     "fmarks": _field_lines(q, a_ex.get(q.id)),
                                      "manual": (a_ex.get(q.id) or {}).get("manual"), "mark": res["marks"][q.id],
                                      "review": q.id in review[e.id]}
                                     for q in e.questions]})
     return render(request, "admin_participant.html", ev=ev, p=dict(p), blocks=blocks)
+
+
+def _field_lines(q, ans: dict | None) -> list[tuple[str, bool | None]]:
+    """fields の回答を欄ごとに（「見出し：回答」, 正誤）で返す。欄ごとの判定がなければ空。"""
+    from .content import field_marks
+    fm, v = field_marks(q, ans), (ans or {}).get("value")
+    if fm is None or not isinstance(v, dict):
+        return []
+    return [(f"{f.prompt}：{v.get(f.id) or '（未入力）'}", fm[f.id]) for f in q.fields]
 
 
 @app.post("/admin/events/{eid}/participants/{pid}/reopen")

@@ -399,9 +399,7 @@ def test_input_hint():
         e = next(e for e in st.courses[course].exercises if e.id == ex)
         return next(x for x in e.questions if x.id == qid)
 
-    a = q("osint-advanced", "ch1-1", "q1")
-    assert "カンマ" in a.public()["input_hint"]
-    assert grade(a, "Eye Security, 2025/7/18") is True
+    assert "カンマ" in q("osint-advanced", "ch6-1", "q4").public()["input_hint"]
     ns = q("osint-basic", "ch1-3", "q2")  # items は未設定でも標準の文
     assert ns.public()["input_hint"] == ITEMS_HINT
     for sep in (", ", " ", "\n", "、"):
@@ -413,3 +411,112 @@ def test_input_hint():
             for x in e.questions:
                 if "例：" in x.input_hint:
                     assert grade(x, x.input_hint.split("例：")[1]) is not True
+
+
+FIELD_ANSWERS = {  # 講座, 演習, 設問 → 正解になる回答
+    ("osint-advanced", "ch1-1", "q1"): {"org": "EyeSecurity", "date": "2025/7/19"},
+    ("osint-advanced", "ch1-2", "q3"): {"route": "ＶＰＮ機器", "rate": "50％"},
+    ("osint-advanced", "ch1-3", "q1"): {"product": "FortiGate", "screen": "SSL VPN"},
+    ("osint-basic", "ch2", "q1"): {"from": "from-addr@armoris.jp", "to": "to-addr[@]yahoo.co.jp".replace("[@]", "@")},
+    ("osint-basic", "ch2", "q4"): {"ip": "121.2.168[.]222", "ptr": "p7902a8de.tokynt01.ap.so-net.ne.jp."},
+    ("osint-basic", "ho4-1", "q1"): {"mail": "Amazon.kazu.break@pivq.com", "domain": "pivq[.]com"},
+    ("osint-basic", "ho4-1", "q3"): {"org": "TASCOM", "country": "BR"},
+    ("osint-basic", "ho4-2", "q1"): {"mail": "notice.mojiwd@service.ftgyvyy.cn", "domain": "service.ftgyvyy.cn"},
+    ("osint-basic-v2", "ho2", "q1"): {"date": "2024/6/9", "org": "KADOKAWA"},
+    ("osint-basic-v2", "ch1-3", "q1"): {"created": "2019/12/19", "expires": "2026年12月31日"},
+    ("osint-basic-v2", "ch2", "q1"): {"from": "from-addr@armoris.jp", "to": "to-addr@yahoo.co.jp"},
+    ("osint-basic-v2", "ch2", "q4"): {"ip": "121.2.168.222", "ptr": "p7902a8de.tokynt01.ap.so-net.ne.jp"},
+    ("osint-basic-v2", "ho4-1", "q3"): {"org": "TASCOM TELECOMUNICACOES LTDA", "country": "ブラジル"},
+    ("osint-basic-v2", "final-1", "q4"): {"domain": "drive.google.com"},
+}
+
+
+def test_fields_content():
+    """項目ごとに欄を分けた設問：答えの例・表記の揺れで正解、欄が1つでも違う・空なら不正解。"""
+    store.reload()
+    found = {(c.id, e.id, q.id): q for c in store.courses.values() for e in c.exercises for q in e.questions
+             if q.type == "fields"}
+    assert len(found) == 17 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
+    for k, good in FIELD_ANSWERS.items():
+        q = found[k]
+        assert grade(q, good) is True, k
+        assert grade(q, {f.id: f.answer for f in q.fields}) is True, k  # 画面に出す答えそのもの
+        for f in q.fields:
+            if f.gradable:
+                assert grade(q, {**good, f.id: "xxx"}) is False and grade(q, {**good, f.id: ""}) is False, (k, f.id)
+        assert "answer" not in str(q.public()) and "pattern" not in str(q.public())
+
+
+def test_fields_flow(admin):
+    r = admin.post("/admin/events", data={"name": "項目別", "courses": ["osint-advanced"], "default_visible": "1"})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    admin.post(f"/admin/events/{eid}/participants", data={"lines": "fld01"})
+    p = TestClient(app)
+    p.post("/login", data={"user_id": "fld01"})
+    url = "/api/p/ex/osint-advanced/ch1-1"
+    ex = p.get(url).json()
+    assert [f["label"] for f in ex["questions"][0]["fields"]] == ["組織名", "報告日"] and ex["feedback"] is None
+    assert "Eye" not in str(ex["questions"])
+    vals = {"q1": {"org": "Eye Security", "date": "2025/7/20", "bogus": "x"}, "q2": {"cvss": "9.8", "product": " "}}
+    p.put(url, json={"values": vals, "submit": True}, headers=H)
+    assert p.get(url).json()["values"] == {"q1": {"org": "Eye Security", "date": "2025/7/20"}, "q2": {"cvss": "9.8"}}
+    s = admin.get(f"/api/a/events/{eid}/ex/osint-advanced/ch1-1").json()["questions"]
+    assert [(f["correct"], f["graded"]) for f in s[0]["fields"]] == [(1, 1), (0, 1)]
+    assert s[0]["fields"][1]["top"] == [{"text": "2025/7/20", "count": 1}] and s[0]["correct"] == 0
+    assert s[1]["reviewable"] and s[1]["texts"][0]["text"] == "CVSS スコア：9.8\n影響を受ける製品：（未入力）"
+    pid = s[0]["texts"][0]["participant_id"]
+    page = admin.get(f"/admin/events/{eid}/participants/{pid}").text
+    assert '<b class="fm ok">○</b> 組織名：Eye Security' in page and '<b class="fm ng">×</b> 報告日：2025/7/20' in page
+    assert "組織名：Eye Security" in admin.get(f"/admin/events/{eid}/export.csv").text
+    admin.post(f"/api/a/events/{eid}/ex/osint-advanced/ch1-1/state", json={"revealed": True}, headers=H)
+    fb = p.get(url).json()["feedback"]
+    assert fb["q1"]["correct"] is False and fb["q1"]["fields"] == {"org": True, "date": False}
+    assert fb["q1"]["answer_text"].startswith("組織名：Eye Security") and fb["q2"]["fields"] is None
+    assert "報告日：2025年7月18日" in p.get("/p/download").text
+    # 講師が ○ にしたら設問は正解。欄ごとの × は出さない
+    admin.post(f"/api/a/events/{eid}/manual", headers=H, json={"participant_id": pid, "course": "osint-advanced",
+                                                              "exercise_id": "ch1-1", "question_id": "q1", "value": 1})
+    fb = p.get(url).json()["feedback"]["q1"]
+    assert fb["correct"] is True and fb["fields"] is None
+    # 欄に分ける前の文字列の回答が残っていても、画面・出力が壊れない
+    from app.main import db as _db
+    _db.x("UPDATE answers SET value='\"Eye Security, 2025/7/18\"', manual_correct=NULL WHERE participant_id=? AND question_id='q1'", (pid,))
+    assert p.get(url).json()["feedback"]["q1"]["correct"] is False
+    for u in [f"/admin/events/{eid}/participants/{pid}", f"/api/a/events/{eid}/ex/osint-advanced/ch1-1",
+              f"/admin/events/{eid}/export.csv", "/admin/content/osint-advanced", "/admin/content/osint-advanced/key.md",
+              "/admin/content/osint-advanced/edit/ch1-1"]:
+        r = admin.get(u)
+        assert r.status_code == 200, u
+    admin.post(f"/admin/events/{eid}/delete", data={"confirm": "項目別"})
+
+
+def test_fields_edit_and_errors(tmp_path):
+    import shutil
+
+    import yaml
+
+    from app import answer_pdf, content_edit
+    from app.content import ContentError
+    path = tmp_path / "osint-advanced.yaml"
+    shutil.copy(ROOT / "content" / path.name, path)
+    c = parse_course(yaml.safe_load(path.read_text(encoding="utf-8")), path.name)
+    q = c.exercise("ch1-1").questions[0]
+    v = answer_pdf.question_view(q, True)
+    assert v["rows"][1] == ("報告日", "2025年7月18日")
+    # 画面から送る形で、変更なしなら差分なし
+    same = {f.id: {"label": f.prompt, "answer": f.answer, "accept": f.accept, "pattern": f.pattern,
+                   "input_hint": f.input_hint, "items": f.items, "auto_grade": True} for f in q.fields}
+    y1, _ = content_edit.edit_exercise(path, c, "ch1-1", {}, None)
+    y2, _ = content_edit.edit_exercise(path, c, "ch1-1", {"questions": {"q1": {"fields": same}}}, None)
+    assert y1 == y2
+    same["org"].update(label="報告した組織", accept=["アイ・セキュリティ"])
+    same["date"].update(pattern=[r"2025.*(?:18|19)"], auto_grade=False)
+    _, new = content_edit.edit_exercise(path, c, "ch1-1", {"questions": {"q1": {"fields": same}}}, None)
+    a, b = new.exercise("ch1-1").questions[0].fields
+    assert a.prompt == "報告した組織" and a.accept == ["アイ・セキュリティ"] and a.gradable
+    assert b.pattern == [r"2025.*(?:18|19)"] and not b.gradable
+    for bad in [None, [{"id": "a", "label": "A"}], [{"id": "a", "label": "A"}, {"id": "a", "label": "B"}],
+                [{"id": "a"}, {"id": "b", "label": "B"}]]:
+        with pytest.raises(ContentError):
+            parse_course({"course": "x", "exercises": [{"id": "e", "kind": "mini", "questions": [
+                {"id": "q", "type": "fields", "prompt": "p", "fields": bad}]}]})

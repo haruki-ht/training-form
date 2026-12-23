@@ -41,6 +41,12 @@ def question_view(q: Question, with_accept: bool) -> dict[str, Any]:
         v["rows"] = rows
     elif q.type == "grid_text" and isinstance(a, dict):
         v["rows"] = [(r, " ／ ".join(f"{c['label']}：{(a.get(r) or {}).get(c['key'], '')}" for c in q.columns)) for r in q.rows if r in a]
+    elif q.type == "fields":
+        for f in q.fields:
+            t = "講師の説明を参照" if PLACEHOLDER in str(f.answer or "") else str(f.answer or "—")
+            if with_accept and f.accept and PLACEHOLDER not in str(f.answer or ""):
+                t += "（別解：" + "　／　".join(f.accept) + "）"
+            v["rows"].append((f.prompt, t))
     elif q.type == "short":
         v["answer"] = "" if a is None else str(a)
         v["accept"] = list(q.accept) if with_accept else []
@@ -55,7 +61,8 @@ def question_view(q: Question, with_accept: bool) -> dict[str, Any]:
 
 def pending_questions(exs: list[Exercise]) -> list[tuple[Exercise, int, Question]]:
     """答えが決まっていない（講座前に確認のまま）設問。PDF では「—」になる。"""
-    return [(e, i, q) for e in exs for i, q in enumerate(e.questions, 1) if PLACEHOLDER in str(q.answer or "")]
+    return [(e, i, q) for e in exs for i, q in enumerate(e.questions, 1) 
+            if any(PLACEHOLDER in str(x.answer or "") for x in [q, *q.fields])]
 
 
 def build_html(env, course: Course, exs: list[Exercise], *, title: str, subtitle: str, generated: str,

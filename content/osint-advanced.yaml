@@ -31,19 +31,30 @@ exercises:
       旧 q1「JVN iPedia に登録された識別番号」は JVN iPedia の休止に伴い 2026-12-23 に差し替え（参考：JVNDB-2025-009668）。
     questions:
       - id: q1
-        type: short
+        type: fields
         prompt: 悪用を最初に報告した組織と、その報告日
-        input_hint: 'カンマ（,）で区切って入力。例：組織名, 2025/1/1'
-        answer: Eye Security（オランダのセキュリティ企業）／2025年7月18日
+        fields:
+          - id: org
+            label: 組織名
+            answer: "Eye Security（オランダのセキュリティ企業）"
+            pattern: '.*eye\s?security.*'
+          - id: date
+            label: 報告日
+            answer: "2025年7月18日"
+            pattern: '.*(?:(?<!\d)0?7\s?[/月.-]\s?1[89](?!\d)|2025071[89]|july?\s?1[89](?!\d)|(?<!\d)1[89]\s?july?).*'
         auto_grade: true
         explanation: 7月18日の夕方（現地）に大規模な悪用を確認し、ブログの公開は7月19日（UTC）。どちらの日付でも正解とする
-        pattern:
-          - '(?=.*eye\s?security)(?=.*(?:(?<!\d)0?7\s?[/月.-]\s?1[89](?!\d)|july?\s?1[89](?!\d)|(?<!\d)1[89]\s?july?)).*'
       - id: q2
-        type: short
+        type: fields
         prompt: CVSS スコアと影響を受ける製品の範囲
-        input_hint: 'カンマ（,）で区切って入力。例：5.0, 製品名A, 製品名B'
-        answer: 9.8（Critical、Microsoft 評価）／オンプレミスの SharePoint Server（Subscription Edition、2019、2016）
+        fields:
+          - id: cvss
+            label: CVSS スコア
+            answer: "9.8（Critical、Microsoft 評価）"
+          - id: product
+            label: 影響を受ける製品
+            answer: "オンプレミスの SharePoint Server（Subscription Edition、2019、2016）"
+            input_hint: '複数ある場合はカンマ（,）で区切って入力'
         auto_grade: false
         explanation: Microsoft 365 の SharePoint Online は影響なし
       - id: q3
@@ -89,13 +100,18 @@ exercises:
         accept: ["123"]
         auto_grade: true
       - id: q3
-        type: short
+        type: fields
         prompt: ランサムウェアの感染経路で最も多いものとその割合
-        input_hint: 'カンマ（,）で区切って入力。例：経路の名前, 10%'
-        answer: VPN 機器：18件（感染経路の有効回答36件中、50%）
+        fields:
+          - id: route
+            label: 感染経路
+            answer: "VPN 機器"
+            pattern: '.*vpn.*'
+          - id: rate
+            label: 割合
+            answer: "50%（有効回答36件中18件）"
+            pattern: '.*(?:(?<!\d)50(?!\d)|(?<!\d)18(?!\d)).*'
         auto_grade: true
-        pattern:
-          - '(?=.*vpn)(?=.*(?:50\s?%|18)).*'
 
   - id: ch1-3
     kind: challenge
@@ -114,14 +130,19 @@ exercises:
       チャレンジ1-2 の「感染経路の最多は VPN 機器」とつながる。
     questions:
       - id: q1
-        type: short
+        type: fields
         prompt: 製品名と、何のログイン画面か
-        input_hint: 'カンマ（,）で区切って入力。例：製品名, 画面の種類'
-        answer: Fortinet FortiGate（FortiOS）の SSL-VPN ログイン画面
+        fields:
+          - id: product
+            label: 製品名
+            answer: "Fortinet FortiGate（FortiOS）"
+            pattern: '.*forti.*'
+          - id: screen
+            label: 画面の種類
+            answer: "SSL-VPN のログイン画面"
+            pattern: '.*vpn.*'
         auto_grade: true
         explanation: ロゴだけではベンダーまでしか分からない点がポイント
-        pattern:
-          - '(?=.*forti)(?=.*vpn).*'
       - id: q2
         type: short
         prompt: 悪用が確認されている脆弱性（CISA KEV 登録済み）を1件
@@ -1418,10 +1439,15 @@ exercises:
         auto_grade: false
         explanation: Outlook のメール収集スクリプトは 2026年1月1日以降のメールが対象
       - id: q2
-        type: short
+        type: fields
         prompt: Q2. 日本を対象とした攻撃で悪用されたファイル名とハッシュ値を確認してください（アーカイブを除く）
-        input_hint: 'カンマ（,）で区切って入力。例：sample.txt, ハッシュ値'
-        answer: ファイル名：習氏は何をしに平壌に行ったのか.lnk ／ ハッシュ値：cac69a696fc155717dabe641f22db0c9（MD5）
+        fields:
+          - id: file
+            label: ファイル名
+            answer: "習氏は何をしに平壌に行ったのか.lnk"
+          - id: hash
+            label: ハッシュ値
+            answer: "cac69a696fc155717dabe641f22db0c9（MD5）"
         auto_grade: false
         explanation: |
           レポート記載の日本語のファイル（MD5）

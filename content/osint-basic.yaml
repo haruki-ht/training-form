@@ -92,10 +92,15 @@ exercises:
     note: スライドのノートの解答（DNSサーバ 01.dnsv.jp）は Cloudflare 移行前の古い値。解答例 PDF の値を採用
     questions:
       - id: q1
-        type: short
+        type: fields
         prompt: 登録日/有効期限の確認
-        input_hint: 'カンマ（,）で区切って入力。例：2025/1/1, 2025/12/31'
-        answer: 登録日 2019/12/19／有効期限 2025/12/31（解答例PDF時点）
+        fields:
+          - id: created
+            label: 登録日
+            answer: "2019/12/19"
+          - id: expires
+            label: 有効期限
+            answer: "2025/12/31（解答例PDF時点）"
         auto_grade: false
         volatile: true
         explanation: "コマンド例：whois armoris.co.jp。有効期限は更新されるため講座時点の値を確認する"
@@ -243,13 +248,18 @@ exercises:
       調査対象：/home/user/training/challenge/sample-mail-header-1.txt
     questions:
       - id: q1
-        type: short
+        type: fields
         prompt: 送信元/送信先メールアドレスを確認してください
-        input_hint: 'カンマ（,）で区切って入力。例：送信元@example.com, 送信先@example.net'
-        answer: 送信元 from-addr@armoris.jp／送信先 to-addr@yahoo.co.jp
+        fields:
+          - id: from
+            label: 送信元
+            answer: "from-addr@armoris.jp"
+            pattern: '.*from-addr@armoris\.jp.*'
+          - id: to
+            label: 送信先
+            answer: "to-addr@yahoo.co.jp"
+            pattern: '.*to-addr@yahoo\.co\.jp.*'
         auto_grade: true
-        pattern:
-          - '(?=.*from-addr@armoris\.jp)(?=.*to-addr@yahoo\.co\.jp).*'
       - id: q2
         type: short
         prompt: 送信日時とタイムゾーンを確認してください
@@ -266,15 +276,20 @@ exercises:
         auto_grade: true
         explanation: User-Agent ヘッダで確認する
       - id: q4
-        type: short
+        type: fields
         prompt: 送信元IPアドレスと逆引き結果を確認してください
-        input_hint: 'カンマ（,）で区切って入力。例：192.0.2.1, host.example.com'
-        answer: 送信元IPアドレス 121.2.168.222／逆引き結果 p7902a8de.tokynt01.ap.so-net.ne.jp
+        fields:
+          - id: ip
+            label: 送信元IPアドレス
+            answer: "121.2.168.222"
+            pattern: '.*(?<!\d)121\.2\.168\.222(?!\d).*'
+          - id: ptr
+            label: 逆引き結果
+            answer: "p7902a8de.tokynt01.ap.so-net.ne.jp"
+            pattern: '.*p7902a8de\.tokynt01\.ap\.so-net\.ne\.jp.*'
         auto_grade: true
         volatile: true
         explanation: 送信者の自社ネットワーク（So-net）から送信されている
-        pattern:
-          - '(?=.*121\.2\.168\.222)(?=.*p7902a8de\.tokynt01\.ap\.so-net\.ne\.jp).*'
 
   # =========================== 3.3 ハッシュ値 ===========================
   - id: ch3
@@ -503,14 +518,19 @@ exercises:
       ※ メール本文内の URL にはアクセスしないでください
     questions:
       - id: q1
-        type: short
+        type: fields
         prompt: 送信元メールアドレスおよびドメインを確認してください
-        input_hint: 'カンマ（,）で区切って入力。例：user@example.com, example.com'
-        answer: メールアドレス Amazon.kazu.break@pivq[.]com／ドメイン pivq[.]com
+        fields:
+          - id: mail
+            label: メールアドレス
+            answer: "Amazon.kazu.break@pivq[.]com"
+            pattern: '.*amazon\.kazu\.break@pivq\.com.*'
+          - id: domain
+            label: ドメイン
+            answer: "pivq[.]com"
+            pattern: '.*pivq\.com.*'
         auto_grade: true
         explanation: "From: \"Amazon.co.jp\" <Amazon.kazu.break@pivq[.]com>。表示名は Amazon だが、ドメインは Amazon と無関係"
-        pattern:
-          - '(?=.*amazon\.kazu\.break@pivq\.com).*'
       - id: q2
         type: short
         prompt: 送信日時とタイムゾーンを確認してください
@@ -521,15 +541,20 @@ exercises:
           - '(?=.*(?:2025\D0?5\D0?23(?!\d)|(?<!\d)0?23(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?23(?:st|nd|rd|th)?,?\s?2025))(?=.*23:16)(?=.*(?:\+0000|utc|gmt)).*'
           - '(?=.*(?:2025\D0?5\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?may[a-z]*\.?,?\s?2025|may[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025))(?=.*(?<!\d)0?8:16).*'
       - id: q3
-        type: short
+        type: fields
         prompt: 送信元IPアドレスの割り当て組織/地域を確認してください
-        input_hint: 'カンマ（,）で区切って入力。例：組織名, 国名'
-        answer: 組織 TASCOM TELECOMUNICAÇÕES LTDA／地域 ブラジル（177.136.37.232）
+        fields:
+          - id: org
+            label: 組織
+            answer: "TASCOM TELECOMUNICAÇÕES LTDA（177.136.37.232）"
+            pattern: '.*tascom.*'
+          - id: country
+            label: 地域
+            answer: "ブラジル"
+            pattern: '.*(?:ブラジル|brazil|(?<![a-z])br(?![a-z])).*'
         auto_grade: true
         volatile: true
         explanation: "whois 177.136.37.232 → inetnum 177.136.32.0/21、AS52871、owner TASCOM TELECOMUNICAÇÕES LTDA。文字化けする場合は tascom.com.br の whois でも確認できる"
-        pattern:
-          - '(?=.*tascom)(?=.*(?:ブラジル|brazil|(?<![a-z])br(?![a-z]))).*'
       - id: q4
         type: short
         prompt: メール本文内のフィッシングURLを確認してください
@@ -550,14 +575,19 @@ exercises:
       調査対象：/home/user/training/handson/ph-sample-2.eml
     questions:
       - id: q1
-        type: short
+        type: fields
         prompt: 送信元メールアドレスおよびドメインを確認してください
-        input_hint: 'カンマ（,）で区切って入力。例：user@example.com, example.com'
-        answer: メールアドレス 佐川急便株式会社 <notice.mojiwd@service.ftgyvyy[.]cn>／ドメイン service.ftgyvyy[.]cn
+        fields:
+          - id: mail
+            label: メールアドレス
+            answer: "佐川急便株式会社 <notice.mojiwd@service.ftgyvyy[.]cn>"
+            pattern: '.*notice\.mojiwd@service\.ftgyvyy\.cn.*'
+          - id: domain
+            label: ドメイン
+            answer: "service.ftgyvyy[.]cn"
+            pattern: '.*ftgyvyy\.cn.*'
         auto_grade: true
         explanation: "From: =?utf-8?B?5L2Q5bed5oCl5L6/5qCq5byP5Lya56S+?= <notice.mojiwd@service.ftgyvyy[.]cn>。表示名は Base64 でエンコードされており、デコードすると「佐川急便株式会社」"
-        pattern:
-          - '(?=.*notice\.mojiwd@service\.ftgyvyy\.cn).*'
       - id: q2
         type: short
         prompt: 送信日時とタイムゾーンを確認してください

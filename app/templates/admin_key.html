@@ -52,6 +52,7 @@
       {% if q.options %}<div class="muted small">{% for o in q.options %}{{ o.key }}{% if o.key != o.label %}：{{ o.label }}{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>{% endif %}</th>
       <td><div class="ans">{{ q.key().answer_text or '—' }}</div>
         {% if q.pattern %}<div class="small">正規表現：{% for x in q.pattern %}<code class="rx">{{ x }}</code>{% if not loop.last %}　{% endif %}{% endfor %}</div>{% endif %}
+        {% for f in q.fields if f.pattern %}<div class="small">正規表現（{{ f.prompt }}）：{% for x in f.pattern %}<code class="rx">{{ x }}</code>{% if not loop.last %}　{% endif %}{% endfor %}</div>{% endfor %}
         {% if q.explanation %}<div class="muted small" style="white-space:pre-wrap">{{ q.explanation }}</div>{% endif %}</td></tr>
   {% endif %}{% endfor %}
   </table>

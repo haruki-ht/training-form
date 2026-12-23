@@ -168,12 +168,17 @@
   }
 
   async function submit() {
+    // 見出し付きの欄（fields）：一部の欄だけ空の設問は「入力していない欄がある」として別に数える
+    const filled = q => { const v = (S.values || {})[q.id] || {}; return q.fields.filter(f => String(v[f.id] || "").trim()).length; };
+    const part = S.data.questions.filter(q => q.fields && filled(q) > 0 && filled(q) < q.fields.length).length;
     const unanswered = S.data.questions.filter(q => {
+      if (q.fields) return !filled(q);
       const v = (S.values || {})[q.id];
       return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) ||
         (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
     }).length;
-    if (unanswered && !confirm(`未回答の設問が ${unanswered} 問あります。このまま提出しますか？`)) return;
+    const warn = [unanswered ? `未回答の設問が ${unanswered} 問` : "", part ? `入力していない欄がある設問が ${part} 問` : ""].filter(Boolean).join("、");
+    if (warn && !confirm(`${warn}あります。このまま提出しますか？`)) return;
     if (await save(true)) { await loadState(); await openExercise(S.ex, true); }
   }
 

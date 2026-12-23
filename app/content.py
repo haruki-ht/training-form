@@ -23,7 +23,7 @@ DEFAULT_KINDS = [
     {"id": "handson", "label": "ハンズオン"},
     {"id": "final", "label": "総合演習"},
 ]
-QUESTION_TYPES = {"single", "multi", "grid", "grid_text", "short", "long"}
+QUESTION_TYPES = {"single", "multi", "grid", "grid_text", "short", "long", "fields"}
 MODES = {"form": "フォームで回答", "self_check": "解答スライドで自己確認", "demo": "講師デモ（回答は任意）"}
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
@@ -57,6 +57,7 @@ class Question:
     options: list[dict] = field(default_factory=list)  # single/multi
     rows: list[str] = field(default_factory=list)  # grid/grid_text
     columns: list[dict] = field(default_factory=list)  # grid/grid_text
+    fields: list["Question"] = field(default_factory=list)  # fields：見出し付きの欄（それぞれ short の設問として扱う）
     answer: Any = None
     accept: list[str] = field(default_factory=list)  # short の別解
     pattern: list[str] = field(default_factory=list)  # short の正規表現（回答全体と一致すれば正解）
@@ -73,7 +74,7 @@ class Question:
     @property
     def reviewable(self) -> bool:
         """講師の採点（要採点）の対象にできるか：自動採点しない記述式。"""
-        return not self.gradable and self.type in ("short", "long", "grid_text")
+        return not self.gradable and self.type in ("short", "long", "grid_text", "fields")
 
     def public(self) -> dict:
         """受講者に送ってよい情報（正解・解説は含めない）。"""
@@ -91,6 +92,8 @@ class Question:
             d["input_hint"] = hint
         if self.type == "short" and (self.multiline or self.items):
             d["multiline"] = True
+        if self.fields:
+            d["fields"] = [{**f.public(), "label": f.prompt} for f in self.fields]
         d["graded"] = self.gradable
         return d
 
@@ -178,7 +181,7 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         raise ContentError(f"{where}: type は {sorted(QUESTION_TYPES)} のいずれか: {qtype!r}")
     unknown = set(raw) - {"id", "type", "prompt", "options", "rows", "columns", "answer", "accept",
                           "auto_grade", "explanation", "volatile", "placeholder", "note", "review", "pattern",
-                          "multiline", "items", "input_hint"}
+                          "multiline", "items", "input_hint", "fields"}
     if unknown:
         warns.append(f"{where}: 不明な項目 {sorted(unknown)}（無視します）")
     q = Question(
@@ -200,6 +203,13 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
     if (q.multiline or q.items) and qtype != "short":
         warns.append(f"{where}: multiline・items は short だけで使えます（無視します）")
         q.multiline = q.items = False
+    if qtype == "fields":
+        q.fields = _parse_fields(raw.get("fields"), q.auto_grade, where, warns)
+        if raw.get("answer") is not None or raw.get("accept"):
+            warns.append(f"{where}: fields の answer・accept は欄ごとに書いてください（設問の分は無視します）")
+        q.answer, q.accept = None, []
+    elif raw.get("fields"):
+        warns.append(f"{where}: fields は type: fields だけで使えます（無視します）")
     if qtype in ("single", "multi") and len(q.options) < 2:
         raise ContentError(f"{where}: {qtype} には options が2つ以上必要です")
     if qtype in ("grid", "grid_text") and (not q.rows or not q.columns):
@@ -225,6 +235,8 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         elif qtype == "short":
             ok = (q.answer is not None and str(q.answer).strip() != "") or bool(q.pattern)
             why = "answer も pattern もありません"
+        elif qtype == "fields":
+            ok, why = any(f.gradable for f in q.fields), "採点できる欄がありません"
         else:
             ok, why = False, f"{qtype} は自動採点できません"
         if ok:
@@ -235,8 +247,25 @@ def _parse_question(raw: dict, where: str, warns: list[str]) -> Question:
         if q.reviewable:
             q.review = True
         else:
-            warns.append(f"{where}: review: true は自動採点しない記述式（short/long/grid_text）だけに付けられます（無視します）")
+            warns.append(f"{where}: review: true は自動採点しない記述式（short/long/grid_text/fields）だけに付けられます（無視します）")
     return q
+
+
+def _parse_fields(raw: Any, auto: bool, where: str, warns: list[str]) -> list[Question]:
+    """fields の欄。書き方は short と同じで、設問文の代わりに label を書く。
+    設問が auto_grade: true なら各欄も採点する（欄に auto_grade: false を書くと、その欄は採点しない）。"""
+    if not isinstance(raw, list) or len(raw) < 2:
+        raise ContentError(f"{where}: fields には欄を2つ以上書いてください")
+    out = []
+    for f in raw:
+        if not isinstance(f, dict) or not str(f.get("label") or "").strip():
+            raise ContentError(f"{where}: fields の各欄には id と label が必要です")
+        rest = {k: v for k, v in f.items() if k not in ("label", "type", "prompt")}
+        out.append(_parse_question({**rest, "type": "short", "prompt": f["label"],
+                                    "auto_grade": auto and bool(f.get("auto_grade", True))}, where, warns))
+    if len({f.id for f in out}) != len(out):
+        raise ContentError(f"{where}: fields の id が重複しています")
+    return out
 
 
 def _parse_exercise(raw: dict, course_id: str, kinds: set[str], order: int, warns: list[str]) -> Exercise:
@@ -384,6 +413,9 @@ def grade(q: Question, value: Any) -> bool | None:
         if not isinstance(value, dict):
             return False
         return all(str(value.get(r, "")) == str(q.answer[r]) for r in q.rows)
+    if q.type == "fields":
+        # 採点する欄がすべて正解なら正解
+        return isinstance(value, dict) and all(grade(f, value.get(f.id)) for f in q.fields if f.gradable)
     if q.type == "short":
         # 複数行の回答は、行をカンマでつないだ1行として扱う（「a\nb」→「a,b」）
         lines = [ln.strip() for ln in str(value).splitlines() if ln.strip()]
@@ -403,8 +435,19 @@ def grade(q: Question, value: Any) -> bool | None:
     return None
 
 
+def field_marks(q: Question, ans: dict | None) -> dict[str, bool | None] | None:
+    """fields の欄ごとの正誤（採点しない欄は None）。講師が手動で判定した設問・fields 以外は None。"""
+    if q.type != "fields" or not q.gradable or (ans and ans.get("manual") is not None):
+        return None
+    v = (ans or {}).get("value")
+    v = v if isinstance(v, dict) else {}
+    return {f.id: bool(grade(f, v.get(f.id))) if f.gradable else None for f in q.fields}
+
+
 def answer_text(q: Question) -> str:
     """正解を人が読める文にする（講師用一覧・公開後の表示用）。"""
+    if q.type == "fields":
+        return "\n".join(f"{f.prompt}：{t}" for f in q.fields if (t := answer_text(f)))
     a = q.answer
     if a is None:
         return ""
@@ -432,6 +475,8 @@ def value_text(q: Question, value: Any) -> str:
         return f"{k}：{lab[k]}" if k in lab and lab[k] != k else k
     if q.type == "multi" and isinstance(value, list):
         return "、".join(f"{k}：{lab.get(k, k)}" if lab.get(k, k) != k else k for k in map(str, value))
+    if q.type == "fields" and isinstance(value, dict):
+        return "\n".join(f"{f.prompt}：{value.get(f.id) or '（未入力）'}" for f in q.fields) if is_answered(value) else ""
     if q.type in ("grid", "grid_text") and isinstance(value, dict):
         if q.type == "grid":
             return " ／ ".join(f"{r} → {value.get(r, '')}" for r in q.rows if value.get(r))
@@ -470,6 +515,10 @@ def sanitize_value(q: Question, value: Any) -> Any:
             if isinstance(cells, dict):
                 out[r] = {c["key"]: str(cells.get(c["key"]) or "")[:2000] for c in q.columns}
         return out
+    if q.type == "fields":
+        if not isinstance(value, dict):
+            return {}
+        return {f.id: str(value[f.id])[:2000] for f in q.fields if str(value.get(f.id) or "").strip()}
     return str(value)[:limit]
 
 

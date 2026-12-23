@@ -96,6 +96,25 @@ function renderExercise(root, data, onChange) {
         t.append(tr);
       }
       box.append(t);
+    } else if (q.type === "fields") {
+      // 見出し付きの欄を並べる。値は {欄の id: 文字列}
+      const cur = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+      const marks = (data.feedback && data.feedback[q.id] && data.feedback[q.id].fields) || {};
+      const list = el("div", {class: "flds"});
+      for (const f of q.fields) {
+        const fid = `${name}_${f.id}`, hid = f.input_hint ? `${fid}_hint` : null, m = marks[f.id];
+        const inp = el(f.multiline ? "textarea" : "input", {type: f.multiline ? null : "text", class: f.multiline ? "short-ml" : "full", id: fid, disabled,
+          placeholder: f.placeholder || "", autocomplete: "off", spellcheck: "false", "aria-describedby": hid,
+          oninput: () => {
+            const old = values[q.id];
+            values[q.id] = Object.assign({}, old && typeof old === "object" ? old : {}, {[f.id]: inp.value}); changed();
+          }});
+        inp.value = cur[f.id] || "";
+        list.append(el("div", {class: "fld"}, el("label", {for: fid, text: f.label}),
+          el("div", {class: "fld-in"}, inp, hid ? el("div", {class: "input-hint", id: hid, text: f.input_hint}) : null),
+          m === true || m === false ? el("span", {class: "fm " + (m ? "ok" : "ng"), text: m ? "○" : "×", "aria-label": m ? "正解" : "不正解"}) : null));
+      }
+      box.append(list);
     } else if (q.type === "short" && q.multiline) {
       const ta = el("textarea", {class: "short-ml", disabled, placeholder: q.placeholder || (q.input_hint ? "" : "1行に1つずつ入力"), rows: 3,
         spellcheck: "false", oninput: () => { values[q.id] = ta.value; changed(); }});
@@ -114,7 +133,7 @@ function renderExercise(root, data, onChange) {
     if (q.input_hint) {
       const hid = `${name}_hint`;
       box.append(el("div", {class: "input-hint", id: hid, text: q.input_hint}));
-      box.querySelectorAll("input,textarea").forEach(x => x.setAttribute("aria-describedby", hid));
+      box.querySelectorAll("input,textarea").forEach(x => x.hasAttribute("aria-describedby") || x.setAttribute("aria-describedby", hid));
     }
     const fb = data.feedback && data.feedback[q.id];
     if (fb && (fb.correct !== null || fb.answer_text || fb.explanation)) {

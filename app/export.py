@@ -78,9 +78,12 @@ def answer_key_md(c: Course, only_volatile: bool = False) -> str:
                                                           else o["key"] for o in q.options))
                 k = q.key()
                 if k["answer_text"]:
-                    out.append(f"    - 答え：{k['answer_text']}")
+                    out.append("    - 答え：" + k["answer_text"].replace("\n", " ／ "))
                 if q.pattern:
                     out.append("    - 正規表現：" + "　".join(f"`{x}`" for x in q.pattern))
+                for f in q.fields:
+                    if f.pattern:
+                        out.append(f"    - 正規表現（{f.prompt}）：" + "　".join(f"`{x}`" for x in f.pattern))
                 if q.explanation:
                     out.append(f"    - 解説：{q.explanation}")
             out.append("")
@@ -96,7 +99,7 @@ padding-left:.5rem}.meta{color:#555;font-size:.9rem}.ctx{white-space:pre-wrap;ba
 border-radius:6px;font-size:.92rem;word-break:break-all}table{border-collapse:collapse;width:100%;margin:.4rem 0}
 td,th{border:1px solid #ccc;padding:.35rem .5rem;vertical-align:top;font-size:.92rem}th{background:#f6f6f6;
 text-align:left;width:32%}.ans{white-space:pre-wrap;word-break:break-all}.ok{color:#197a4b;font-weight:bold}
-.ng{color:#c0151b;font-weight:bold}.key{color:#0017c1}.exp{color:#333;font-size:.88rem}.badge{display:inline-block;
+.ng{color:#c0151b;font-weight:bold}.key{color:#0017c1;white-space:pre-wrap}.exp{color:#333;font-size:.88rem}.badge{display:inline-block;
 font-size:.8rem;padding:0 .5rem;border-radius:9px;background:#eee;margin-left:.4rem}
 @media print{h2{break-before:page}}
 """

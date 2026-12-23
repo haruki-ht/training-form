@@ -350,8 +350,11 @@ function initExercise(eventId, course, exId, minutes, screen) {
         q.wrong_top.map(w => `${w.text}（${w.count}）`).join("、")));
       else if (q.top && q.top.length && !q.gradable && !screen) box.append(el("div", {class: "wrongs"}, el("b", {text: "多い回答："}),
         q.top.map(w => `${w.text}（${w.count}）`).join("、")));
+      if (!screen && q.fields && q.answered) for (const f of q.fields) box.append(el("div", {class: "wrongs"}, el("b", {text: f.label}),
+        f.graded ? `　正答率 ${Math.round(100 * f.correct / f.graded)}%（${f.correct} / ${f.graded}）` : "",
+        f.top.length ? `　${f.gradable ? "よくある誤答" : "多い回答"}：${f.top.map(w => `${w.text}（${w.count}）`).join("、")}` : ""));
       if (showAns && (q.answer_text || q.explanation)) box.append(el("div", {class: "fb"},
-        q.answer_text ? el("div", {}, el("b", {text: "答え："}), q.answer_text) : null,
+        q.answer_text ? el("div", {style: q.fields ? "white-space:pre-wrap" : null}, el("b", {text: "答え："}), q.answer_text) : null,
         q.explanation ? el("div", {}, el("b", {text: "解説："}), q.explanation) : null));
       if (!screen && q.texts) {
         const det = el("details", {class: "texts", "data-q": q.id},
@@ -414,6 +417,12 @@ function initEdit() {
       if (t === "single") q.answer = (s.querySelector(`[name="ans-${id}"]:checked`) || {}).value || null;
       else if (t === "multi") q.answer = [...s.querySelectorAll(`[name="ans-${id}"]:checked`)].map(x => x.value);
       else if (t === "grid") { q.answer = {}; s.querySelectorAll('[name="grid"]').forEach(x => q.answer[x.dataset.row] = x.value); }
+      else if (t === "fields") {
+        q.fields = {};
+        s.querySelectorAll(".f-edit").forEach(x => q.fields[x.dataset.field] = {label: v(x, "f-label"), answer: v(x, "f-answer"),
+          accept: v(x, "f-accept").split("\n"), pattern: v(x, "f-pattern").split("\n"), input_hint: v(x, "f-input_hint"),
+          items: v(x, "f-items"), auto_grade: v(x, "f-auto_grade")});
+      }
       else q.answer = v(s, "answer");
       if (t === "short") { q.accept = v(s, "accept").split("\n"); q.pattern = v(s, "pattern").split("\n"); }
       const opts = s.querySelectorAll('[name="opt"]');
@@ -442,9 +451,9 @@ function initEdit() {
     msg.style.color = j.error ? "var(--ng)" : "var(--ok)";
   }
   f.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", async () => {
-    const s = b.closest(".q-edit"), out = s.querySelector(".try-res");
+    const s = b.closest(".f-edit,.q-edit"), p = s.classList.contains("f-edit") ? "f-" : "", out = s.querySelector(".try-res");
     const lines = n => v(s, n).split("\n").filter(x => x.trim());
-    const j = await api("POST", "/api/a/grade-test", {answer: v(s, "answer"), accept: lines("accept"), pattern: lines("pattern"), items: v(s, "items"), value: v(s, "try")});
+    const j = await api("POST", "/api/a/grade-test", {answer: v(s, p + "answer"), accept: lines(p + "accept"), pattern: lines(p + "pattern"), items: v(s, p + "items"), value: v(s, "try")});
     out.replaceChildren(
       j.errors.length ? el("span", {style: "color:var(--ng)", text: j.errors.join(" / ")}) :
       el("b", {style: `color:var(${j.correct ? "--ok" : "--ng"})`}, j.correct ? "○ 正解（" : "× 不正解",

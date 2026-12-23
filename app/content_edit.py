@@ -79,6 +79,26 @@ def _set_bool(m: CommentedMap, key: str, new: bool, cur: bool) -> None:
         put(m, key, bool(new))
 
 
+def _apply_fields(m: CommentedMap, q, d: dict) -> None:
+    """fields の欄：見出し・正解・別解・正規表現など（欄の追加・削除と id の変更はしない）。"""
+    fmap = {str(fm.get("id")): fm for fm in (m.get("fields") or [])}
+    for f in q.fields:
+        fd = dict(d.get(f.id) or {})
+        if not fd:
+            continue
+        fm = fmap[f.id]
+        _set_text(fm, "label", fd.pop("label", f.prompt), f.prompt, required=True)
+        if "auto_grade" in fd:  # 既定は「採点する」なので、外すときだけ auto_grade: false を書く
+            on = bool(fd.pop("auto_grade"))
+            if on != bool(fm.get("auto_grade", True)):
+                if on:
+                    fm.pop("auto_grade", None)
+                else:
+                    put(fm, "auto_grade", False)
+        fd.pop("prompt", None)
+        _apply_question(fm, f, fd)
+
+
 def _apply_question(m: CommentedMap, q, d: dict) -> None:
     _set_text(m, "prompt", d.get("prompt", q.prompt), q.prompt, required=True)
     # 選択肢の文言（{記号: 文言} の形のときだけ。リストの形は記号＝文言なので変えない）
@@ -88,7 +108,9 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
             if o["key"] in opts and _s(opts[o["key"]]) and _s(opts[o["key"]]) != o["label"]:
                 k = next(k for k in m["options"] if str(k) == o["key"])
                 m["options"][k] = _s(opts[o["key"]])
-    if "answer" in d:
+    if q.type == "fields" and isinstance(d.get("fields"), dict):
+        _apply_fields(m, q, d["fields"])
+    if "answer" in d and q.type != "fields":
         a = d["answer"]
         if q.type == "single":
             a = _s(a) or None

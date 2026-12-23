@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import datetime
 from typing import Any
 
-from .content import ContentStore, Course, Exercise, Question, grade, is_answered, normalize, value_text
+from .content import ContentStore, Course, Exercise, Question, field_marks, grade, is_answered, normalize, value_text
 from .db import DB, now
 
 STATUS_LABEL = {
@@ -413,7 +413,24 @@ class Service:
                     d["wrong_top"] = [{"text": disp[k], "count": c} for k, c in cnt.most_common()
                                       if not grade(q, disp[k])][:8]
                 d["top"] = [{"text": disp[k], "count": c} for k, c in cnt.most_common(8)]
-            if q.type in ("short", "long", "grid_text"):
+            elif q.type == "fields":
+                # 欄ごとの正答率とよくある誤答（手動判定した回答も、欄ごとの自動採点の結果で数える）
+                d["fields"] = []
+                vals = [a["value"] for _, a in answered if isinstance(a["value"], dict)]
+                ms = [field_marks(q, {"value": v}) or {} for v in vals]
+                for f in q.fields:
+                    cnt, disp = Counter(), {}
+                    for v in vals:
+                        if t := str(v.get(f.id) or "").strip():
+                            k = normalize(t)
+                            cnt[k] += 1
+                            disp.setdefault(k, t)
+                    d["fields"].append({
+                        "label": f.prompt, "gradable": f.gradable, "graded": len(vals) if f.gradable else 0,
+                        "correct": sum(1 for x in ms if x.get(f.id)),
+                        "top": [{"text": disp[k], "count": c} for k, c in cnt.most_common()
+                                if not f.gradable or not grade(f, disp[k])][:8]})
+            if q.type in ("short", "long", "grid_text", "fields"):
                 d["texts"] = [{"participant_id": pid, "user_id": parts[pid]["user_id"] if pid in parts else "?",
                                "text": value_text(q, a["value"]), "manual": a["manual"],
                                "submitted": (subs.get(pid) or {}).get("status") == "submitted"}

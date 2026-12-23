@@ -22,7 +22,8 @@
     {% set open = r.q.reviewable and r.manual is none and r.text and b.sub and b.sub.status == 'submitted' %}
     {% set pend = open and r.review %}
     <tr{% if pend %} class="pend"{% endif %}><th>{{ r.q.prompt }}{% if r.review %} <span class="badge {{ 'b-pending' if pend else 'b-auto' }}">{{ '未採点' if pend else '要採点' }}</span>{% elif open %} <span class="badge b-auto"><span class="dot" style="margin-right:5px"></span>未確認</span>{% endif %}</th>
-      <td style="white-space:pre-wrap;word-break:break-all">{{ r.text or '—' }}</td>
+      <td style="white-space:pre-wrap;word-break:break-all">{% if r.text and r.fmarks %}{% for ln, m in r.fmarks %}{% if m is not none %}<b class="{{ 'fm ok' if m else 'fm ng' }}">{{ '○' if m else '×' }}</b> {% endif %}{{ ln }}{% if not loop.last %}
+{% endif %}{% endfor %}{% else %}{{ r.text or '—' }}{% endif %}</td>
       <td style="width:12rem"><div class="marks">
         {% if r.mark is not none %}<b class="mk {{ 'ok' if r.mark else 'ng' }}">{{ '○' if r.mark else '×' }}</b>{% endif %}
         {% if r.manual is not none %}<span class="muted small">手動</span>{% endif %}
