@@ -93,7 +93,7 @@
 ### 答えが未確定（answer に「講座前に確認」が残っている設問。2026-12-23 時点）
 - ログインや自動アクセスの制限のため確認できなかったもの：ch6-3 全4問（MalwareBazaar・URLhaus・VirusTotal）、ch6-4 q3（GreyNoise の Tags）、ch6-8 q2・q3（urlscan.io）、ho2 q5（サンドボックスの通信先）、ho3 q3（AbuseIPDB）・q5（URLhaus・MalwareBazaar）、ho5 q4 の一部（GreyNoise・AbuseIPDB）・q5（VirusTotal・MalwareBazaar）
 - ツールの実行が必要なもの：ch8-2 q1（Blackbird のサイト数）
-- ho3 の ② 198.20.69[.]74 は Shodan のスキャナではなくなっている（要差し替え）
+- ho3 q2 の ②（GreyNoise）。② は 2026-12-23 に 198.20.69[.]74 から 71.6.165[.]200（census12.shodan.io）へ差し替え（旧 IP アドレスは Shodan のものと確認できなくなったため）
 - ch8-2 q2・q3：旧解答の NoName057(16) と Telegram の URL を仮置き
 - ch3-2 q2・q4：2026-12-23 に調査対象を差し替え。現在のレジストラは RDAP（GMO／Onamae.com、2026-01-22 登録）の値。q4 の悪用時期 2025/03 は DomainTools のレポートが参照する時期（ユーザ指定）。このドメインを使った時期そのものの記載ではない
 
