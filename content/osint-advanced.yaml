@@ -267,8 +267,9 @@ exercises:
         auto_grade: false
         volatile: true
       - id: q6
-        type: long
+        type: short
         prompt: 作成されたファイル（スクリプトファイル）
+        input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）'
         answer: c:\programdata\jledshf.bat ／ c:\programdata\wetidjks.vbs
         auto_grade: false
         explanation: 動的解析の結果で確認する
@@ -355,8 +356,9 @@ exercises:
         pattern:
           - '(?=.*(?:tlds|srsplus)).*'
       - id: q4
-        type: long
+        type: short
         prompt: ドメインを管理する DNS サーバ
+        items: true
         answer: NS1.DYNU.COM 〜 NS6.DYNU.COM
         auto_grade: false
         volatile: true
@@ -403,8 +405,9 @@ exercises:
         pattern:
           - '(?=.*rethem).*'
       - id: q4
-        type: long
+        type: short
         prompt: ドメインを管理する DNS サーバ
+        items: true
         answer: NS1.CHANGEIP.COM 〜 NS5.CHANGEIP.COM
         auto_grade: false
         volatile: true
@@ -648,8 +651,9 @@ exercises:
         pattern:
           - '(?=.*(?:microsoft|msn)).*'
       - id: q3
-        type: long
+        type: short
         prompt: ホストで稼働するサービスのバージョンを確認してください
+        input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）'
         answer: SSH-2.0-OpenSSH_7.6p1 Ubuntu-4ubuntu0.5 ／ SSH-2.0-OpenSSH_7.6p1 Ubuntu-4ubuntu0.6
         auto_grade: false
         volatile: true
@@ -1414,8 +1418,9 @@ exercises:
         auto_grade: false
         explanation: Outlook のメール収集スクリプトは 2026年1月1日以降のメールが対象
       - id: q2
-        type: long
+        type: short
         prompt: Q2. 日本を対象とした攻撃で悪用されたファイル名とハッシュ値を確認してください（アーカイブを除く）
+        input_hint: 'カンマ（,）で区切って入力。例：sample.txt, ハッシュ値'
         answer: ファイル名：習氏は何をしに平壌に行ったのか.lnk ／ ハッシュ値：cac69a696fc155717dabe641f22db0c9（MD5）
         auto_grade: false
         explanation: |
@@ -1426,8 +1431,9 @@ exercises:
 
           SHA256 は VirusTotal で確認できる。
       - id: q3
-        type: long
+        type: short
         prompt: Q3. Q2 で回答したファイルを実行した場合の通信先を確認してください
+        input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）'
         answer: hxxp://103.77.242[.]187/JINF.pdf ／ hxxp://103.77.242[.]187/logo.png
         auto_grade: false
         explanation: レポートと VirusTotal（Relations、Behavior）で確認する。日本語のおとり文書 JINF.pdf は 103.77.242[.]187 から取得される

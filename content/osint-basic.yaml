@@ -222,8 +222,9 @@ exercises:
         volatile: true
         explanation: キャッシュサーバ経由だと残り時間（例 6573）が表示されるため、値は人によって変わる。権威サーバ（@ns0.dynu.com など）に問い合わせると設定値 86400 が分かる
       - id: q3
-        type: long
+        type: short
         prompt: ドメインのNSレコードの確認
+        items: true
         answer: ns0.dynu.com, ns1.dynu.com, ns3.dynu.com, ns4.dynu.com, ns5.dynu.com, ns6.dynu.com
         auto_grade: false
         volatile: true
