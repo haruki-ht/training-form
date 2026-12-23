@@ -630,7 +630,7 @@ exercises:
         explanation: 80/TCP は Python の簡易 Web サーバ（BaseHTTP）、3389/TCP はリモートデスクトップ
       - id: q2
         type: short
-        prompt: Windows Server のバージョンおよびエディション
+        prompt: Windows Server のバージョン
         answer: Windows Server 2022（ビルド 10.0.20348）
         auto_grade: true
         volatile: true
