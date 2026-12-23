@@ -715,3 +715,23 @@ def test_ch4_1_robtex():
     ch = e.question("q3").fields[0]
     assert grade(ch, "104.17.38.137 など") is True and grade(ch, "AWS") is False
     assert "wannacry" not in (e.title + e.context + "".join(str(q.public()) for q in e.questions)).lower()
+
+
+def test_ch5_shodan():
+    """実践 ch5-1・ch5-2（Shodan）の判定。"""
+    store.reload()
+    c = store.courses["osint-advanced"]
+    for ex, q, ok, ng in [
+        ("ch5-1", "q1", ["80,3389", "HTTP 80, RDP 3389", "3389/TCP\n80/TCP"], ["80", "3389", "8080,3389"]),
+        ("ch5-1", "q2", ["Windows Server 2022", "windows server 2022 standard", "10.0.20348"], ["Windows Server 2019"]),
+        ("ch5-1", "q3", ["WIN-KU81Q66GR01", "win-ku81q66gr01"], ["WIN-8071DNL45PI"]),
+        ("ch5-1", "q4", ["Administrator"], ["admin"]),
+        ("ch5-2", "q1", ["22,80,443", "SSH 22, HTTP 80, HTTPS 443"], ["80,443", "2222,80,443"]),
+        ("ch5-2", "q2", ["9.6p1", "OpenSSH_9.6p1 Ubuntu-3ubuntu13"], ["8.7", "19.6"]),
+        ("ch5-2", "q3", ["CVE-2007-4723", "cve-2007-4723"], ["CVE-2009-0796"])]:
+        x = c.exercise(ex).question(q)
+        assert x.gradable and grade(x, x.answer) is True, (ex, q)
+        for a in ok:
+            assert grade(x, a) is True, (ex, q, a)
+        for a in ng:
+            assert grade(x, a) is False, (ex, q, a)

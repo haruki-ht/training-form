@@ -612,37 +612,43 @@ exercises:
       以下の IP アドレスを検索して、指定する情報を確認してください。
       [調査対象]
       150.66.6.78
-    note: 解答 md・PDF は旧調査対象（203.145.233[.]234／61.195.99[.]210）の値。スライドの調査対象 150.66.6.78 の値は講座前に確認して記入する
+    note: |
+      2026-12-23 に Shodan のホストページ（ログインなしで表示可）で確認。最終観測は 80/TCP が 2026-12-21、3389/TCP が 2026-12-16。講座前に、同じ内容が表示されるか再確認する。
+      Q2：Shodan の表示は「OS: Windows Server 2022」「OS Build: 10.0.20348」まで。エディション（Standard・Datacenter など）は表示されないため、バージョンが合っていれば正解にしている。
     questions:
       - id: q1
         type: short
         prompt: 稼働するサービスおよびポート番号
         input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）。例：サービスA 1234, サービスB 5678'
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: 80/TCP（HTTP）、3389/TCP（RDP）
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：135/TCP、445/TCP、3389/TCP（RDP）、5985/TCP
+        pattern: '(?=.*(?<!\d)80(?!\d))(?=.*(?<!\d)3389(?!\d)).*'
+        explanation: 80/TCP は Python の簡易 Web サーバ（BaseHTTP）、3389/TCP はリモートデスクトップ
       - id: q2
         type: short
         prompt: Windows Server のバージョンおよびエディション
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: Windows Server 2022（ビルド 10.0.20348）
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：Windows Server 2012 R2
+        pattern: '(?=.*(?:2022|20348)).*'
+        explanation: 3389/TCP の「Remote Desktop Protocol NTLM Info」に表示される。エディション（Standard など）は Shodan の情報だけでは分からない
       - id: q3
         type: short
         prompt: コンピュータ名
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: WIN-KU81Q66GR01
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：WIN-8071DNL45PI（RDP のスクリーンショット・NTLM 情報から確認）
+        pattern: '(?=.*win-ku81q66gr01).*'
+        explanation: NTLM Info の NetBIOS Computer Name で確認する。SSL 証明書の発行者名（CN）にも同じ名前が出ている
       - id: q4
         type: short
         prompt: ログイン画面のユーザ名
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: Administrator
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：Administrator
+        pattern: '(?=.*administrator).*'
+        explanation: ログイン画面のスクリーンショットで確認する。既定の管理者アカウント名が外から見えているため、パスワードの総当たり攻撃の標的になりやすい
 
   - id: ch5-2
     kind: challenge
@@ -655,30 +661,35 @@ exercises:
       以下の IP アドレスを検索して、指定する情報を確認してください。
       [調査対象]
       103.75.70.51
-    note: 解答 md・PDF は旧調査対象（35.78.83[.]237／103.140.136[.]16）の値。スライドの調査対象 103.75.70.51 の値は講座前に確認して記入する
+    note: |
+      2026-12-23 に Shodan のホストページ（ログインなしで表示可）で確認。最終観測は 2026-12-22。講座前に、同じ内容が表示されるか再確認する。
+      Q3：CVE の一覧は入れ替わることがある。同日は95件で、古い順に CVE-2007-4723、CVE-2009-0796、CVE-2009-2299。
     questions:
       - id: q1
         type: short
         prompt: 稼働するサービスおよびポート番号
         input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）。例：サービスA 1234, サービスB 5678'
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: 22/TCP（SSH）、80/TCP（HTTP）、443/TCP（HTTPS）
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：22/TCP、80/TCP
+        pattern: '(?=.*(?<!\d)22(?!\d))(?=.*(?<!\d)80(?!\d))(?=.*(?<!\d)443(?!\d)).*'
+        explanation: Web サーバは Apache HTTP Server 2.4.58（Ubuntu）
       - id: q2
         type: short
         prompt: OpenSSH のバージョン
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: OpenSSH 9.6p1（SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13）
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：SSH-2.0-OpenSSH_8.7
+        pattern: '(?=.*(?<!\d)9\.6(?!\d)).*'
+        explanation: 22/TCP のバナーで確認する
       - id: q3
         type: short
         prompt: 脆弱性情報の一番古い年度の CVE 番号
-        answer: 講座前に確認して記入
-        auto_grade: false
+        answer: CVE-2007-4723
+        auto_grade: true
         volatile: true
-        explanation: 旧調査対象の例：CVE-2007-2768
+        pattern: '(?=.*(?<!\d)2007-4723(?!\d)).*'
+        explanation: Shodan の脆弱性情報は、バージョンなどからの推定で、実際に影響を受けるとは限らない。CVE-2007-4723 は Apache 上で動く別の製品（Ragnarok Online Control Panel）の脆弱性で、このサーバに当てはまるかは分からない
 
   - id: ch5-3
     kind: challenge
