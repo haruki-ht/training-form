@@ -97,8 +97,11 @@ exercises:
         type: short
         prompt: 資料が掲載されている警察庁 Web サイトの URL
         answer: https://www.npa.go.jp/publications/statistics/cybersecurity/data/R8kami/R08_kami_cyber_jousei.pdf
-        auto_grade: false
+        auto_grade: true
         volatile: true
+        explanation: PDF の URL のほか、この資料を掲載している警察庁のページ（https://www.npa.go.jp/publications/statistics/cybersecurity/）でも正解とする
+        pattern:
+          - '.*npa\.go\.jp/publications/statistics/cybersecurity/(?:data/r8kami/r08_kami_cyber_jousei\.pdf(?:[#?].*)?|(?:index\.html)?)'
       - id: q2
         type: short
         prompt: 令和8年上半期のランサムウェア被害の報告件数
@@ -116,8 +119,7 @@ exercises:
           - id: rate
             label: 件数
             answer: "18件（有効回答36件中）"
-            # スライドの設問が「割合」の間は、50% と答えても正解にする
-            pattern: '.*(?:(?<!\d)18(?!\d|\s?%)|(?<!\d)50\s?%).*'
+            pattern: '.*(?<!\d)18(?!\d|\s?%).*'
         auto_grade: true
         explanation: 令和8年上半期は、有効回答36件のうち VPN 機器が18件（50%）で最多。棒グラフの R7 の61件は令和7年（年間）、293件は過去5年の合計で、対象の期間が違う
 

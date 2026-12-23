@@ -555,7 +555,18 @@ def test_ch1_2_count():
     """実践 ch1-2 Q3 の件数：令和8年上半期の値だけを正解にする。"""
     store.reload()
     f = store.courses["osint-advanced"].exercise("ch1-2").question("q3").fields[1]
-    for a in ["18", "１８件", "36件中18件", "18件（50%）", "50％"]:
+    for a in ["18", "１８件", "36件中18件", "18件（50%）"]:
         assert grade(f, a) is True, a
-    for a in ["61", "61件", "293件", "36件", "50件", "18%", "66%"]:
+    for a in ["61", "61件", "293件", "36件", "50件", "50%", "18%", "66%"]:
         assert grade(f, a) is False, a
+
+
+def test_ch1_2_url():
+    store.reload()
+    q = store.courses["osint-advanced"].exercise("ch1-2").question("q1")
+    b = "https://www.npa.go.jp/publications/statistics/cybersecurity/"
+    for a in [b + "data/R8kami/R08_kami_cyber_jousei.pdf", b + "data/R8kami/R08_kami_cyber_jousei.pdf#page=5", b,
+              b + "index.html", "www.npa.go.jp/publications/statistics/cybersecurity/"]:
+        assert grade(q, a) is True, a
+    for a in [b + "data/R7/R07_cyber_jousei.pdf", "https://www.npa.go.jp/", "https://example.com/R08_kami_cyber_jousei.pdf"]:
+        assert grade(q, a) is False, a
