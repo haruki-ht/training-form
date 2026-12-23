@@ -305,6 +305,11 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*actividades\.laforetlanguages\.com/wp-admin/blkdokdxl).*'
+        explanation: |
+          動的解析の「Memory Pattern Urls」（実行中のメモリから見つかった URL）には、この URL のほかに9件の URL が並んでいる。
+          ・メモリにあっただけでは、実際に通信したとは限らない。ただし、別のダウンロード先の候補と考えられるため、IoC としては調査・ブロックの対象になる
+          ・プロキシや DNS のログは、答えの URL だけでなく10件すべてで検索する
+          ・URL のパスに wp-admin や wp-content などがあり、正規のサイトが改ざんされて悪用された可能性もある。ドメイン全体を止めるか、URL 単位で止めるかは影響を見て判断する
       - id: q5
         type: short
         prompt: ファイルダウンロード先の HTTP レスポンスコード
