@@ -590,3 +590,18 @@ def test_not_graded_feedback(admin):
     admin.post("/api/a/review", json={"course": "osint-advanced", "exercise_id": "ho4", "value": None}, headers=H)
     assert p.get(url).json()["feedback"]["q1"]["pending"] is False
     admin.post(f"/admin/events/{eid}/delete", data={"confirm": "対象外"})
+
+
+def test_ch1_3_loose():
+    """実践 ch1-3 Q1：軽い打ち間違い・カタカナは正解、別の製品・別の画面は不正解。"""
+    store.reload()
+    prod, screen = store.courses["osint-advanced"].exercise("ch1-3").question("q1").fields
+    for f, ok, ng in [
+        (prod, ["Foritgate", "FortiGate", "Forti Gate", "fotigate", "Fortgate", "FortiOS", "フォーティゲート", "ﾌｫｰﾃｨｹﾞｰﾄ"],
+         ["Pulse Secure", "Palo Alto GlobalProtect", "Cisco ASA", "SonicWall", "Citrix"]),
+        (screen, ["SSL-VPN Portal", "SSLVPN", "VPN のログイン画面", "リモートアクセス", "Remote Access portal"],
+         ["管理画面", "ログイン画面", "メール"])]:
+        for a in ok:
+            assert grade(f, a) is True, a
+        for a in ng:
+            assert grade(f, a) is False, a

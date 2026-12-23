@@ -146,11 +146,12 @@ exercises:
           - id: product
             label: 製品名
             answer: "Fortinet FortiGate（FortiOS）"
-            pattern: '.*forti.*'
+            # 打ち間違い（Foritgate、Fotigate、Fortgate など）とカタカナも正解にする
+            pattern: '.*(?:fort|forit|foti|フォーティ|フォーチ|フォルティ|フォティ).*'
           - id: screen
             label: 画面の種類
             answer: "SSL-VPN のログイン画面"
-            pattern: '.*vpn.*'
+            pattern: '.*(?:vpn|リモート\s?(?:アクセス|接続)|remote\s?access).*'
         auto_grade: true
         explanation: ロゴだけではベンダーまでしか分からない点がポイント
       - id: q2

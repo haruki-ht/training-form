@@ -171,7 +171,7 @@
 | ch1-1 q4 | GitHub で最初に PoC が公開された時期 | 正規表現 | 2025/07/21 ／ 7月下旬 | 2025年7月 ／ 2025/7/20 | ○ |
 | ch1-2 q1 | 資料が掲載されている警察庁 Web サイトの URL | 正規表現 | 令和8年上半期の PDF の URL ／ 掲載ページ（/publications/statistics/cybersecurity/） | 令和7年など別の版の PDF ／ https://www.npa.go.jp/ | ○ |
 | ch1-2 q3 | 令和8年上半期のランサムウェアの感染経路で最も多いものとその件数（2026-12-23 に「割合」から変更） | 欄ごとの正規表現 | VPN 機器 ＋ 18件 | 61件（令和7年） ／ 293件（過去5年） |  |
-| ch1-3 q1 | 製品名と、何のログイン画面か | 正規表現 | Fortinet FortiGate（FortiOS）の SSL-VPN ログイン画面 ／ FortiGate SSLVPN | FortiGate ／ Pulse Secure VPN |  |
+| ch1-3 q1 | 製品名と、何のログイン画面か | 欄ごとの正規表現 | FortiGate・フォーティゲート（Foritgate などの打ち間違いも可） ＋ SSL-VPN・リモートアクセス | Pulse Secure ／ 管理画面 |  |
 | ch2-1 q3 | ファイルの初回登録日 | 正規表現 | 2019-04-23 11:50:40 UTC ／ 2019/4/23 | 2019-04-24 |  |
 | ch2-1 q4 | ファイルサイズ | 正規表現 | 58.92 KB（60338 bytes） ／ 60,338 ／ 58.92KB | 59 KB |  |
 | ch2-1 q6 | ファイルのダウンロード先 URL | 正規表現 | hxxp://news-medias[.]ru/report.exe ／ http://news-medias.ru/report.exe | news-medias.ru |  |
