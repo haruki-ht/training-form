@@ -107,17 +107,19 @@ exercises:
         auto_grade: true
       - id: q3
         type: fields
-        prompt: ランサムウェアの感染経路で最も多いものとその割合
+        prompt: 令和8年上半期のランサムウェアの感染経路で最も多いものとその件数
         fields:
           - id: route
             label: 感染経路
             answer: "VPN 機器"
             pattern: '.*vpn.*'
           - id: rate
-            label: 割合
-            answer: "50%（有効回答36件中18件）"
-            pattern: '.*(?:(?<!\d)50(?!\d)|(?<!\d)18(?!\d)).*'
+            label: 件数
+            answer: "18件（有効回答36件中）"
+            # スライドの設問が「割合」の間は、50% と答えても正解にする
+            pattern: '.*(?:(?<!\d)18(?!\d|\s?%)|(?<!\d)50\s?%).*'
         auto_grade: true
+        explanation: 令和8年上半期は、有効回答36件のうち VPN 機器が18件（50%）で最多。棒グラフの R7 の61件は令和7年（年間）、293件は過去5年の合計で、対象の期間が違う
 
   - id: ch1-3
     kind: challenge

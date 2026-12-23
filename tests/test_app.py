@@ -416,7 +416,7 @@ def test_input_hint():
 FIELD_ANSWERS = {  # 講座, 演習, 設問 → 正解になる回答
     ("osint-advanced", "ch1-1", "q1"): {"org": "EyeSecurity", "date": "2025/7/19"},
     ("osint-advanced", "ch1-1", "q2"): {"cvss": "9.8", "product": "Microsoft SharePoint Server 2019,2016,サブスクリプション エディション"},
-    ("osint-advanced", "ch1-2", "q3"): {"route": "ＶＰＮ機器", "rate": "50％"},
+    ("osint-advanced", "ch1-2", "q3"): {"route": "ＶＰＮ機器", "rate": "18件"},
     ("osint-advanced", "ch1-3", "q1"): {"product": "FortiGate", "screen": "SSL VPN"},
     ("osint-basic", "ch2", "q1"): {"from": "from-addr@armoris.jp", "to": "to-addr[@]yahoo.co.jp".replace("[@]", "@")},
     ("osint-basic", "ch2", "q4"): {"ip": "121.2.168[.]222", "ptr": "p7902a8de.tokynt01.ap.so-net.ne.jp."},
@@ -549,3 +549,13 @@ def test_explanation_has_no_instructor_notes():
         for e in c.exercises:
             for q in e.questions:
                 assert not re.search("講座前|受講者", q.explanation), (c.id, e.id, q.id)
+
+
+def test_ch1_2_count():
+    """実践 ch1-2 Q3 の件数：令和8年上半期の値だけを正解にする。"""
+    store.reload()
+    f = store.courses["osint-advanced"].exercise("ch1-2").question("q3").fields[1]
+    for a in ["18", "１８件", "36件中18件", "18件（50%）", "50％"]:
+        assert grade(f, a) is True, a
+    for a in ["61", "61件", "293件", "36件", "50件", "18%", "66%"]:
+        assert grade(f, a) is False, a
