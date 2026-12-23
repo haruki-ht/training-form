@@ -40,8 +40,9 @@ exercises:
         pattern:
           - '(?=.*eye\s?security)(?=.*(?:(?<!\d)0?7\s?[/月.-]\s?1[89](?!\d)|july?\s?1[89](?!\d)|(?<!\d)1[89]\s?july?)).*'
       - id: q2
-        type: long
+        type: short
         prompt: CVSS スコアと影響を受ける製品の範囲
+        input_hint: 'カンマ（,）で区切って入力。例：5.0, 製品名A, 製品名B'
         answer: 9.8（Critical、Microsoft 評価）／オンプレミスの SharePoint Server（Subscription Edition、2019、2016）
         auto_grade: false
         explanation: Microsoft 365 の SharePoint Online は影響なし
