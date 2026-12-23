@@ -362,6 +362,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*choopa).*'
+        accept:
+          - The Constant Company, LLC
       - id: q4
         type: long
         prompt: 「1.」の IP アドレスが過去割り当てられていたドメイン
@@ -369,6 +371,7 @@ exercises:
           naaakkk.wikaba[.]com（2022-05-18）、hmnwdcgvafot[.]xyz（2021-04-02）、sigmobitecsci[.]website（2020-03-04）、www.sigmobitecsci[.]website（2020-03-03）、zhaojifang[.]top（2020-02-04）
         auto_grade: false
         volatile: true
+        review: true
 
   # =========================== 3.1 基本ツール：OTX ===========================
   - id: ch3-1
