@@ -178,9 +178,11 @@ exercises:
       - id: q1
         type: short
         prompt: 検知件数（全体）
-        answer: 18/56
+        answer: 24/56
         auto_grade: false
         volatile: true
+        accept:
+          - '24'
       - id: q2
         type: short
         prompt: TrendMicro 社の検知結果
@@ -206,7 +208,7 @@ exercises:
       - id: q5
         type: short
         prompt: 登録時のファイル名
-        answer: 2.js
+        answer: ntdll.dll,2.js
         auto_grade: false
         review: true
         volatile: true
