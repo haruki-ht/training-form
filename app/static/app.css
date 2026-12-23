@@ -484,7 +484,8 @@ textarea.short-ml{min-height:4.2rem}
 .fld>label{font-size:14px;line-height:1.5;padding-top:7px;color:var(--ink)}
 .fld:has(.fm){grid-template-columns:9.5em minmax(0,1fr) 1.2em}
 .fld .fm{padding-top:6px;text-align:center}
-.fm{font-weight:700}.fm.ok{color:var(--ok)}.fm.ng{color:var(--ng)}
+.fb .nograde{color:var(--sub);font-weight:600}.fb .nograde+.fb-sec{margin-top:10px}
+.fm{font-weight:700}.fm.ok{color:var(--ok)}.fm.ng{color:var(--ng)}.fm.na{color:var(--sub);font-weight:400}
 @media(max-width:600px){.fld{grid-template-columns:minmax(0,1fr)}.fld:has(.fm){grid-template-columns:minmax(0,1fr) 1.2em}.fld>label{grid-column:1/-1;padding-top:0}}
 .f-edit{border:1px solid var(--border);border-radius:var(--r-ctl);padding:12px 14px;margin:0 0 12px}
 .input-hint{margin-top:6px;font-size:13px;line-height:1.6;color:var(--sub)}

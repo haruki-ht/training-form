@@ -260,7 +260,7 @@ def p_exercise(request: Request, course: str, ex_id: str):
     ans = svc.answers_of(p["id"], course).get((course, ex_id), {})
     sub = svc.submissions_of(p["id"]).get((course, ex_id))
     res = svc.ex_result(e, ans, sub)
-    from .content import field_marks
+    from .content import field_marks, is_answered
     show = st["revealed"] or bool(ev["instant_feedback"] and sub and sub["status"] == "submitted")
     data: dict[str, Any] = {
         "course": c.id, "id": e.id, "kind": e.kind, "kind_label": c.kind_label(e.kind), "title": e.title,
@@ -275,7 +275,9 @@ def p_exercise(request: Request, course: str, ex_id: str):
         "revealed": st["revealed"], "feedback": None,
     }
     if show:
-        data["feedback"] = {q.id: {"correct": res["marks"][q.id], "fields": field_marks(q, ans.get(q.id)), **q.key()}
+        rv = svc.review_set(c)[e.id]  # 要採点で、講師がまだ ○／× を付けていない回答は「採点待ち」と表示する
+        data["feedback"] = {q.id: {"correct": res["marks"][q.id], "pending": bool(
+                                q.id in rv and res["marks"][q.id] is None and is_answered((ans.get(q.id) or {}).get("value"))), "fields": field_marks(q, ans.get(q.id)), **q.key()}
                             for q in e.questions}
         data["score"], data["total"] = res["score"], res["total"]
     for h in data["hints"]:

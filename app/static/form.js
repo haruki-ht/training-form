@@ -112,7 +112,8 @@ function renderExercise(root, data, onChange) {
         inp.value = cur[f.id] || "";
         list.append(el("div", {class: "fld"}, el("label", {for: fid, text: f.label}),
           el("div", {class: "fld-in"}, inp, hid ? el("div", {class: "input-hint", id: hid, text: f.input_hint}) : null),
-          m === true || m === false ? el("span", {class: "fm " + (m ? "ok" : "ng"), text: m ? "○" : "×", "aria-label": m ? "正解" : "不正解"}) : null));
+          m === true || m === false ? el("span", {class: "fm " + (m ? "ok" : "ng"), text: m ? "○" : "×", "aria-label": m ? "正解" : "不正解"})
+            : m === null ? el("span", {class: "fm na", text: "－", title: "自動採点の対象外", "aria-label": "自動採点の対象外"}) : null));
       }
       box.append(list);
     } else if (q.type === "short" && q.multiline) {
@@ -136,9 +137,13 @@ function renderExercise(root, data, onChange) {
       box.querySelectorAll("input,textarea").forEach(x => x.hasAttribute("aria-describedby") || x.setAttribute("aria-describedby", hid));
     }
     const fb = data.feedback && data.feedback[q.id];
-    if (fb && (fb.correct !== null || fb.answer_text || fb.explanation)) {
+    // 自動採点しない設問は、不正解と見間違えないように「対象外」と書く（要採点なら「講師の採点待ち」）
+    const nograde = fb && fb.correct === null && !q.graded
+      ? (fb.pending ? "講師の採点待ちです" : `自動採点の対象外です${fb.answer_text ? "（答えと見比べてください）" : ""}`) : "";
+    if (fb && (fb.correct !== null || nograde || fb.answer_text || fb.explanation)) {
       const cls = fb.correct === true ? "fb ok" : fb.correct === false ? "fb ng" : "fb";
       box.append(el("div", {class: cls},
+        nograde ? el("div", {class: "nograde", text: nograde}) : null,
         fb.correct === null ? null : el("div", {class: "mark", text: fb.correct ? "○ 正解" : "× 不正解"}),
         fb.answer_text ? el("div", {class: "fb-sec"}, el("div", {class: "fb-l", text: "答え"}), fbTable(q, fb.answer_text) || fbText(fb.answer_text)) : null,
         fb.explanation ? el("div", {class: "fb-sec"}, el("div", {class: "fb-l", text: "解説"}), fbText(fb.explanation)) : null));

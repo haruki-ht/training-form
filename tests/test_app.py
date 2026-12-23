@@ -570,3 +570,23 @@ def test_ch1_2_url():
         assert grade(q, a) is True, a
     for a in [b + "data/R7/R07_cyber_jousei.pdf", "https://www.npa.go.jp/", "https://example.com/R08_kami_cyber_jousei.pdf"]:
         assert grade(q, a) is False, a
+
+
+def test_not_graded_feedback(admin):
+    """自動採点しない設問：○／× なし・採点待ちの区別が受講者に届く。"""
+    r = admin.post("/admin/events", data={"name": "対象外", "courses": ["osint-advanced"], "default_visible": "1"})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    admin.post(f"/admin/events/{eid}/participants", data={"lines": "ng01"})
+    p = TestClient(app)
+    p.post("/login", data={"user_id": "ng01"})
+    url = "/api/p/ex/osint-advanced/ho4"
+    p.put(url, json={"values": {"q1": "北朝鮮"}, "submit": True}, headers=H)
+    admin.post("/api/a/review", json={"course": "osint-advanced", "exercise_id": "ho4", "question_ids": ["q1"], "value": True}, headers=H)
+    admin.post(f"/api/a/events/{eid}/ex/osint-advanced/ho4/state", json={"revealed": True}, headers=H)
+    d = p.get(url).json()
+    assert not d["questions"][0]["graded"] and d["feedback"]["q1"]["correct"] is None
+    assert d["feedback"]["q1"]["pending"] is True and d["feedback"]["q2"]["pending"] is False  # q2 は未回答
+    assert "自動採点の対象外" in p.get("/p/download").text
+    admin.post("/api/a/review", json={"course": "osint-advanced", "exercise_id": "ho4", "value": None}, headers=H)
+    assert p.get(url).json()["feedback"]["q1"]["pending"] is False
+    admin.post(f"/admin/events/{eid}/delete", data={"confirm": "対象外"})

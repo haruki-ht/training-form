@@ -143,6 +143,8 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
                     m = res["marks"][q.id]
                     if m is not None:
                         cell = (f"<span class='{'ok' if m else 'ng'}'>{'○' if m else '×'}</span> ") + cell
+                    elif not q.gradable:
+                        cell = "<span class='meta'>（自動採点の対象外）</span> " + cell
                     k = q.key()
                     if k["answer_text"]:
                         cell += f"<div class='key'>答え：{h(k['answer_text'])}</div>"
