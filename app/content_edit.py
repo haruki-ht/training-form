@@ -138,7 +138,7 @@ def _apply_question(m: CommentedMap, q, d: dict) -> None:
                 put(m, "answer", _scalar(a))
             else:
                 put(m, "answer", a)
-    if "accept" in d and q.type == "short":
+    if "accept" in d and q.type in ("short", "long", "grid_text"):  # long・grid_text は表示のみ
         acc = [_s(x) for x in (d.get("accept") or []) if _s(x)]
         if acc != q.accept:
             if acc:

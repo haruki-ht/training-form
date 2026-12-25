@@ -424,6 +424,7 @@ function initEdit() {
       }
       else q.answer = v(s, "answer");
       if (t === "short") { q.accept = v(s, "accept").split("\n"); q.pattern = v(s, "pattern").split("\n"); }
+      else if (t === "long" || t === "grid_text") q.accept = v(s, "accept").split("\n");  // 記述式の別解は表示のみ
       const opts = s.querySelectorAll('[name="opt"]');
       if (opts.length) { q.options = {}; opts.forEach(x => q.options[x.dataset.key] = x.value); }
       d.questions[id] = q;

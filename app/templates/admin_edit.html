@@ -93,6 +93,7 @@
     {% endfor %}
   {% else %}
     <label>解答例（表示のみ。自動採点しません）<textarea name="answer" rows="{{ [2, (ans|string).count('\n') + 2]|max if ans else 2 }}">{{ ans if ans is not none else '' }}</textarea></label>
+    <label>別解（1行に1つ。表示のみ。解答公開後、答えの後ろに「別解：」として表示）<textarea name="accept" rows="{{ [2, q.accept|length + 1]|max }}">{{ q.accept|join('\n') }}</textarea></label>
   {% endif %}
   <label>解説（解答公開後に受講者へ表示）<textarea name="explanation" rows="{{ [2, q.explanation.count('\n') + 2]|max }}">{{ q.explanation }}</textarea></label>
   <div class="ctrl">

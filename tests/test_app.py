@@ -229,6 +229,13 @@ def test_content_edit_api(admin):
                    json={"base_hash": h, "dry_run": True, "data": {"questions": {"q1": {"explanation": "テスト"}}}})
     assert r.json()["ok"] and r.json()["changed"] and "+" in r.json()["diff"]
     assert admin.get("/admin/content/osint-basic-v2/download").text.startswith("#")
+    # 記述式（long）にも別解の欄があり、保存できる（表示のみ）
+    r = admin.get("/admin/content/osint-advanced/edit/ch6-4")
+    assert r.text.count('name="accept"') == 4
+    h = re.search(r'data-hash="(\w+)"', r.text).group(1)
+    r = admin.post("/api/a/content/osint-advanced/ch6-4", headers=H,
+                   json={"base_hash": h, "dry_run": True, "data": {"questions": {"q1": {"accept": ["Malicious", ""]}}}}).json()
+    assert r["ok"] and r["changed"] and "+        accept:" in r["diff"] and "- Malicious" in r["diff"]
 
 
 def test_pattern():
