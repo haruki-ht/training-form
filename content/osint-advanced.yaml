@@ -845,6 +845,9 @@ exercises:
         answer: 9件（www、goat、challenge、m-handson、canvas、chat、remote、dashboard、api）
         auto_grade: false
         volatile: true
+        accept:
+          - 10件（www、goat、challenge、m-handson、canvas、chat、remote、dashboard、api、*.armoris.co.jp を含めた場合）
+        review: true
       - id: q2
         type: short
         prompt: ホスト「www」の発行者（Issuer）を確認してください
@@ -889,7 +892,7 @@ exercises:
       - id: q1
         type: long
         prompt: MalwareBazaar でファミリー名・ファイルの種類・初観測日を確認してください
-        answer: 講座前に確認して記入（ファミリー名は Gafgyt の想定）
+        answer: Gafgyt,elf,2026-12-03 12:11:05 UTC
         auto_grade: false
         volatile: true
         explanation: |
@@ -899,28 +902,37 @@ exercises:
       - id: q2
         type: long
         prompt: File information の URLhaus のリンク先で、URL・状態・登録日・タグを確認してください
-        answer: 講座前に確認して記入
+        answer: http[:]//108.165.95[.]35/x86_64,Offline,2026-11-28 07:11:15 UTC,CoinMiner docker elf gafgyt link mirai link
         auto_grade: false
         volatile: true
         explanation: URLhaus は、マルウェアを配布している URL を集めたデータベース。状態（online／offline）で、今も配布が続いているかが分かる
       - id: q3
         type: long
         prompt: URLhaus の Payload delivery の Signature と、調査対象のマルウェア種別との違いを確認してください
-        answer: 講座前に確認して記入
+        answer: Mirai,Gafgyt,CoinMinerなど複数のマルウェア種別が記録されている
         auto_grade: false
         volatile: true
         explanation: 同じ URL からは、時期によって別の検体が配布されることがある。URL とマルウェアの種別は1対1とは限らない
+        review: true
       - id: q4
         type: long
         prompt: VirusTotal の結果と比べ、類似点・相違点を確認してください
-        answer: 講座前に確認して記入
+        answer: |
+          [VirusTotaとlの類似点]
+          - Gafgyt,miraiなどのマルウェアタイプは一致する。
+
+          [VirusTotalとの相違点]
+          - 複数のセキュリティ製品の検知結果となるため、種別の情報が一意ではない
+          - 動的解析の結果が含まれるため、通信先の情報なども確認することが可能ある（新たなIoC情報の確認が可能）
+
+          https://www.virustotal.com/gui/file/42f98d56118335bbef9a9451c2d3505c0424224feb18815a717929e60af9b895
         auto_grade: false
         volatile: true
         explanation: |
           VirusTotal は、誰でもアップロードしたファイルを多数のエンジンで判定する。
 
           abuse.ch は、悪性と判断されて共有された情報が集まる。目的に合わせて使い分ける。
-
+        review: true
   - id: ch6-4
     kind: challenge
     title: チャレンジ6-4：GreyNoise
