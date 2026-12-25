@@ -963,6 +963,10 @@ exercises:
           Malicious・Actor unknown・最近の観測あり → 今も悪性の通信を行っている IP アドレス。
 
           Spoofable が False なら、送信元が偽装されている可能性も低い。
+        accept:
+          - 分類  ：MALICIOUS
+          - Actor：unknown
+          - 最終観測日：2026-12-25
       - id: q2
         type: long
         prompt: Metadata の国・組織・RDNS から、回線の種類を推測してください
@@ -978,10 +982,21 @@ exercises:
           ・感染した機器（ルータなど）がスキャンしている可能性がある
 
           回線の種類は逆引きからの推測として書き分ける（事実と推測を分ける）。
+        accept:
+          - 国　：Pakistan
+          - 組織：Multinet Broadband
+          - ASN：AS135523
+          - RDNS：AS135523
+          - IP アドレスを含むホスト名のため、家庭向けなどの回線と推測される
       - id: q3
         type: long
         prompt: Related Tags から、観測された振る舞いを確認してください
-        answer: 講座前に確認して記入（Tags に表示された振る舞い）
+        answer: |
+          以下の情報が Tags に登録されているため、IoT マルウェアに関連した攻撃に悪用されている可能性がある
+
+          Mirai TCP Scanner
+          CCTV-DVR RCE
+          Realtek Miniigd UPnP Worm CVE-2014-8391
         auto_grade: false
         volatile: true
         explanation: Tags の内容を、自組織のログに残っている通信（アクセス先の URL、ポート）と比べる。一致すれば、無差別なスキャンが自組織にも届いたと判断できる
