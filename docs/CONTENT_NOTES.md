@@ -92,7 +92,8 @@
 - 番号のずれ：解答 md の 8＝harpoon、9＝blackbird。スライドの 8-1・8-2（Blackbird）に md の 9-1・9-2 を対応させた。harpoon は表示スライドに演習がないので未収録
 
 ### 答えが未確定（answer に「講座前に確認」が残っている設問。2026-12-23 時点）
-- ログインや自動アクセスの制限のため確認できなかったもの：ch6-3 全4問（MalwareBazaar・URLhaus・VirusTotal）、ch6-4 q3（GreyNoise の Tags）、ch6-8 q2・q3（urlscan.io）、ho2 q5（サンドボックスの通信先）、ho3 q3（AbuseIPDB）・q5（URLhaus・MalwareBazaar）、ho5 q4 の一部（GreyNoise・AbuseIPDB）・q5（VirusTotal・MalwareBazaar）
+- ch6-3 全4問：2026-12-25 に講師が MalwareBazaar・URLhaus・VirusTotal の画面で確認して記入
+- ログインや自動アクセスの制限のため確認できなかったもの：ch6-4 q3（GreyNoise の Tags）、ch6-8 q2・q3（urlscan.io）、ho2 q5（サンドボックスの通信先）、ho3 q3（AbuseIPDB）・q5（URLhaus・MalwareBazaar）、ho5 q4 の一部（GreyNoise・AbuseIPDB）・q5（VirusTotal・MalwareBazaar）
 - ツールの実行が必要なもの：ch8-2 q1（Blackbird のサイト数）
 - ho3 q2 の ②（GreyNoise）。② は 2026-12-23 に 198.20.69[.]74 から 71.6.165[.]200（census12.shodan.io）へ差し替え（旧 IP アドレスは Shodan のものと確認できなくなったため）
 - ch8-2 q2・q3：旧解答の NoName057(16) と Telegram の URL を仮置き
