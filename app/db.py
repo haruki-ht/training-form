@@ -89,6 +89,15 @@ CREATE TABLE IF NOT EXISTS review_flags (
   updated_at TEXT NOT NULL,
   PRIMARY KEY(course, exercise_id, question_id)
 );
+-- 受講者のメモ（演習ごと）。本人だけが読み書きする。講師の画面・CSV には出さない
+CREATE TABLE IF NOT EXISTS notes (
+  participant_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+  course TEXT NOT NULL,
+  exercise_id TEXT NOT NULL,
+  body TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(participant_id, course, exercise_id)
+);
 CREATE INDEX IF NOT EXISTS idx_answers_ex ON answers(course, exercise_id);
 CREATE INDEX IF NOT EXISTS idx_part_event ON participants(event_id);
 """

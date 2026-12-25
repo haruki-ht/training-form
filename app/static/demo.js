@@ -23,7 +23,7 @@
   async function handle(method, url, body) {
     if (!course) course = await serverApi("GET", "/api/demo/course");
     const s = load();
-    const m = url.match(/^\/api\/p\/ex\/[^/]+\/([^/]+)(\/reopen)?$/);
+    const m = url.match(/^\/api\/p\/ex\/[^/]+\/([^/]+)(\/reopen|\/note)?$/);
     const ex = m && course.exercises.find(e => e.id === decodeURIComponent(m[1]));
     if (url === "/api/p/state") {
       return {event: {name: "操作の体験", notice: ""}, user_id: "demo", courses: [{
@@ -37,12 +37,15 @@
     if (!ex) throw new Error("演習がありません");
     const st = s[ex.id] || {values: {}, submitted: false};
     if (method === "GET") {
-      return {...ex, course: course.id, values: st.values, status: status(st), submitted: st.submitted,
+      return {...ex, course: course.id, values: st.values, note: st.note || "", status: status(st), submitted: st.submitted,
         submitted_at: st.submitted_at || "", editable: true, accepting: true, revealed: false,
         feedback: st.submitted ? st.result.feedback : null, score: st.submitted ? st.result.score : undefined,
         total: st.submitted ? st.result.total : undefined};
     }
-    if (method === "POST" && m[2]) {  // 修正する
+    if (method === "PUT" && m[2] === "/note") {  // メモ
+      st.note = String(body.body || ""); s[ex.id] = st; store(s); return {ok: true, saved_at: stamp()};
+    }
+    if (method === "POST" && m[2] === "/reopen") {  // 修正する
       st.submitted = false; s[ex.id] = st; store(s); return {ok: true};
     }
     if (method === "PUT") {

@@ -101,6 +101,8 @@ td,th{border:1px solid #ccc;padding:.35rem .5rem;vertical-align:top;font-size:.9
 text-align:left;width:32%}.ans{white-space:pre-wrap;word-break:break-all}.ok{color:#197a4b;font-weight:bold}
 .ng{color:#c0151b;font-weight:bold}.key{color:#0017c1;white-space:pre-wrap}.exp{color:#333;font-size:.88rem}.badge{display:inline-block;
 font-size:.8rem;padding:0 .5rem;border-radius:9px;background:#eee;margin-left:.4rem}
+.memo{background:#fffbe6;border:1px solid #e6d58a;border-radius:6px;padding:.5rem .7rem;margin:.6rem 0}
+.memo div{white-space:pre-wrap;word-break:break-all;font-size:.92rem}
 @media print{h2{break-before:page}}
 """
 
@@ -110,6 +112,7 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
     from html import escape as h
     ans = svc.answers_of(p["id"])
     subs = svc.submissions_of(p["id"])
+    notes = svc.notes_of(p["id"])
     states = svc.states(ev)
     parts = [f"<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>解答 {h(p['user_id'])}"
              f" {h(ev['name'])}</title><style>{CSS}</style></head><body>",
@@ -118,7 +121,7 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
              "<p class='meta'>正解・解説は、講師が公開した演習のみ表示しています。"
              "記載の IP アドレス・URL にはアクセスしないでください。</p>"]
     for c in svc.event_courses(ev):
-        exs = [e for e in c.exercises if (c.id, e.id) in ans or (c.id, e.id) in subs]
+        exs = [e for e in c.exercises if (c.id, e.id) in ans or (c.id, e.id) in subs or (c.id, e.id) in notes]
         if not exs:
             continue
         parts.append(f"<h2>{h(c.title)}</h2>")
@@ -155,6 +158,8 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
                         cell += f"<div class='exp'>解説：{h(q.explanation)}</div>"
                 parts.append(f"<tr><th>{h(q.prompt)}</th><td>{cell}</td></tr>")
             parts.append("</table>")
+            if notes.get((c.id, e.id)):
+                parts.append(f"<div class='memo'><b>メモ</b><div>{h(notes[(c.id, e.id)])}</div></div>")
     parts.append("</body></html>")
     return "".join(parts)
 

@@ -3,7 +3,8 @@
 (() => {
   const $ = s => document.querySelector(s);
   const S = {state: null, course: null, kind: null, ex: null, data: null, values: null, dirty: false, timer: null,
-    saving: false, sig: ""};
+    saving: false, sig: "", note: "", noteDirty: false, noteTimer: null};
+  const exUrl = (c, e) => `/api/p/ex/${encodeURIComponent(c)}/${encodeURIComponent(e)}`;
   const LS = k => `tf:${S.state ? S.state.user_id : ""}:${k}`;
   const PREF = document.body.dataset.demo ? "tf:demo:pref" : "tf:pref";  // 操作体験ページは本番の表示位置と分ける
   const pref = JSON.parse(localStorage.getItem(PREF) || "{}");
@@ -24,7 +25,7 @@
     const cur = currentCourse() && currentCourse().exercises.find(e => e.id === S.ex);
     if (cur) {
       const sig = [cur.revealed, cur.hints, cur.accepting].join("/");
-      if (S.sig && sig !== S.sig && !S.dirty) openExercise(S.ex, true);
+      if (S.sig && sig !== S.sig && !S.dirty && !S.noteDirty) openExercise(S.ex, true);
       S.sig = sig;
     } else if (S.ex) { S.ex = null; placeholder(); }
   }
@@ -108,10 +109,11 @@
 
   async function flush() {
     if (S.dirty && S.data && !S.data.submitted) await save(false);
+    if (S.noteDirty) await saveNote();
   }
 
   async function openExercise(id, keepScroll) {
-    if (id !== S.ex) await flush();
+    if (id !== S.ex) await flush(); else if (S.noteDirty) await saveNote();
     S.ex = id; savePref(); renderNav();
     const box = $("#ex");
     try {
@@ -120,7 +122,11 @@
       const pending = JSON.parse(localStorage.getItem(LS(`${S.course}/${id}`)) || "null");
       if (pending && d.editable && !d.submitted) { Object.assign(d.values, pending); S.dirty = true; }
       S.data = d;
+      // メモ：通信できずに手元だけに残っていたものがあれば戻す
+      const pn = localStorage.getItem(LS(`note:${S.course}/${id}`));
+      S.note = pn !== null ? pn : (d.note || ""); S.noteDirty = pn !== null && pn !== (d.note || "");
       draw();
+      if (S.noteDirty) scheduleNote();
       if (S.dirty) scheduleSave();
       // スマホでは一覧の下にある回答欄の先頭へ、広い画面ではページの先頭へ
       if (!keepScroll) matchMedia("(max-width: 860px)").matches ? box.scrollIntoView({block: "start"}) : window.scrollTo({top: 0});
@@ -130,6 +136,7 @@
   function draw() {
     const d = S.data, box = $("#ex");
     S.values = renderExercise(box, d, v => { S.values = v; S.dirty = true; setSave("未保存の変更があります…"); scheduleSave(); });
+    drawNote(box);
     const act = el("div", {class: "actions"});
     if (d.submitted) {
       act.append(el("span", {}, badge(d.feedback ? d.status : "submitted", d.feedback ? null : "提出済"), ` ${d.submitted_at} に提出しました`));
@@ -141,6 +148,34 @@
     if (!d.accepting) act.append(el("span", {class: "badge b-closed", text: "受付終了"}));
     if (d.revealed) act.append(el("span", {class: "muted", text: "解答が公開されました。自分の回答と見比べてください。"}));
     box.append(act);
+  }
+
+  // メモ：採点されない自分用の記録。提出後・締切後・解答公開後も書ける。講師には見えない
+  function drawNote(box) {
+    const ta = el("textarea", {id: "note", rows: 4, maxlength: 20000,
+      placeholder: "調べた IP アドレス・ハッシュ値・URL、途中の気付きなどを書き留められます",
+      oninput: () => { S.note = ta.value; S.noteDirty = true; setNoteState("未保存の変更があります…"); scheduleNote(); }});
+    ta.value = S.note;
+    box.append(el("div", {class: "memo"},
+      el("label", {for: "note", class: "memo-h"}, "メモ",
+        el("span", {class: "memo-sub", text: "自分だけが見られます。採点されず、提出後も書けます"})),
+      ta, el("div", {class: "savestate", id: "notestate", text: S.noteDirty ? "未保存の変更があります…" : "メモは自動で保存されます"})));
+  }
+  function setNoteState(t) { const s = $("#notestate"); if (s) s.textContent = t; }
+  function scheduleNote() { clearTimeout(S.noteTimer); S.noteTimer = setTimeout(saveNote, 1200); }
+  async function saveNote() {
+    clearTimeout(S.noteTimer);
+    const course = S.course, ex = S.ex, body = S.note, key = LS(`note:${course}/${ex}`);
+    localStorage.setItem(key, body);
+    try {
+      const r = await api("PUT", `${exUrl(course, ex)}/note`, {body});
+      localStorage.removeItem(key);
+      if (S.course === course && S.ex === ex && S.note === body) { S.noteDirty = false; setNoteState(`メモを保存しました（${r.saved_at}）`); }
+      return true;
+    } catch (e) {
+      setNoteState(`メモを保存できませんでした：${e.message}（このブラウザに残しています）`);
+      return false;
+    }
   }
 
   function setSave(t) { const s = $("#savestate"); if (s) s.textContent = t; }
@@ -188,7 +223,11 @@
     await loadState(); await openExercise(S.ex, true);
   }
 
-  window.addEventListener("beforeunload", e => { if (S.dirty) { save(false); e.preventDefault(); } });
+  window.addEventListener("beforeunload", e => {
+    if (S.noteDirty) saveNote();
+    if (S.dirty) save(false);
+    if (S.dirty || S.noteDirty) e.preventDefault();
+  });
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
   $("#download")?.addEventListener("click", async e => { e.preventDefault(); await flush(); location.href = "/p/download"; });
 

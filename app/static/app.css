@@ -241,6 +241,11 @@ table.grid td input[type=text]{width:100%}
   background:var(--surface);padding:14px 32px;border-top:1px solid var(--border);border-radius:0 0 var(--r-card) var(--r-card);z-index:4}
 .actions>button:first-child{min-width:8rem}
 .savestate{font-size:13px;color:var(--sub)}
+.memo{margin-top:var(--gap);padding:14px 16px;border:1px dashed var(--border);border-radius:var(--r-ctl);background:var(--raised)}
+.memo-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:600;margin-bottom:6px}
+.memo-sub{font-size:12px;font-weight:400;color:var(--sub)}
+.memo textarea{width:100%;box-sizing:border-box;font-family:inherit;resize:vertical}
+.memo .savestate{margin-top:4px}
 .savestate::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
 
 /* ── 管理：進捗ボード ─────────────────────── */

@@ -94,6 +94,19 @@ class Service:
         return {(r["course"], r["exercise_id"]): dict(r)
                 for r in self.db.q("SELECT * FROM submissions WHERE participant_id=?", (pid,))}
 
+    def notes_of(self, pid: int) -> dict[tuple[str, str], str]:
+        """受講者本人のメモ（演習ごと）。講師向けの画面・集計では使わない。"""
+        return {(r["course"], r["exercise_id"]): r["body"]
+                for r in self.db.q("SELECT course, exercise_id, body FROM notes WHERE participant_id=?", (pid,))}
+
+    def save_note(self, pid: int, course: str, ex_id: str, body: str) -> None:
+        if body.strip():
+            self.db.x("INSERT INTO notes(participant_id, course, exercise_id, body, updated_at) VALUES (?,?,?,?,?)"
+                      " ON CONFLICT(participant_id, course, exercise_id) DO UPDATE SET body=excluded.body,"
+                      " updated_at=excluded.updated_at", (pid, course, ex_id, body, now()))
+        else:
+            self.db.x("DELETE FROM notes WHERE participant_id=? AND course=? AND exercise_id=?", (pid, course, ex_id))
+
     def save(self, pid: int, course: Course, ex: Exercise, values: dict[str, Any], submit: bool) -> None:
         from .content import sanitize_value
         ts = now()

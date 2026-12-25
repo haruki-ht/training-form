@@ -146,7 +146,7 @@
   <p class="muted">確認のため、開催回の名前「{{ ev.name }}」を入力してください。消したデータは戻せません（必要なら先に CSV を出力）。</p>
   <div class="danger-row">
     <p><b>回答だけ消去</b><br><span class="muted">リハーサルのあとなど。受講者IDは残します。</span></p>
-    <form method="post" action="/admin/events/{{ ev.id }}/reset" onsubmit="return confirm('回答と演習の状態を消去します。よろしいですか？')">
+    <form method="post" action="/admin/events/{{ ev.id }}/reset" onsubmit="return confirm('回答・メモと演習の状態を消去します。よろしいですか？')">
       <input type="text" name="confirm" placeholder="開催回の名前" aria-label="開催回の名前"> <button class="danger">回答を消去</button></form>
   </div>
   <div class="danger-row">

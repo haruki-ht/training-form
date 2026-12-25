@@ -273,6 +273,7 @@ def p_exercise(request: Request, course: str, ex_id: str):
         "submitted_at": fmt_time(sub["submitted_at"]) if sub else "",
         "editable": st["accepting"] and not st["revealed"], "accepting": st["accepting"],
         "revealed": st["revealed"], "feedback": None,
+        "note": svc.notes_of(p["id"]).get((course, ex_id), ""),
     }
     if show:
         rv = svc.review_set(c)[e.id]  # 要採点で、講師がまだ ○／× を付けていない回答は「採点待ち」と表示する
@@ -302,6 +303,24 @@ async def p_save(request: Request, course: str, ex_id: str):
     svc.save(p["id"], c, e, values, submit)
     if submit:
         db.audit(p["user_id"], "submit", f"{ev['name']} {course}/{ex_id}")
+    return {"ok": True, "saved_at": fmt_time(now())}
+
+
+NOTE_MAX = 20000
+
+
+@app.put("/api/p/ex/{course}/{ex_id}/note")
+async def p_note(request: Request, course: str, ex_id: str):
+    """受講者のメモ。採点しないので、提出後・締切後・解答公開後も書ける。"""
+    require_json_header(request)
+    p, ev, c, e, st = _p_exercise(request, course, ex_id)
+    body = await request.json()
+    text = body.get("body") if isinstance(body, dict) else None
+    if not isinstance(text, str):
+        raise HTTPException(400, "メモの形式が正しくありません")
+    if len(text) > NOTE_MAX:
+        raise HTTPException(400, f"メモが長すぎます（{NOTE_MAX:,} 文字まで）")
+    svc.save_note(p["id"], course, ex_id, text)
     return {"ok": True, "saved_at": fmt_time(now())}
 
 
@@ -765,9 +784,10 @@ def admin_reset_event(request: Request, eid: int, confirm: str = Form("")):
         return redirect(f"/admin/events/{eid}#danger")
     db.tx([("DELETE FROM answers WHERE participant_id IN (SELECT id FROM participants WHERE event_id=?)", (eid,)),
            ("DELETE FROM submissions WHERE participant_id IN (SELECT id FROM participants WHERE event_id=?)", (eid,)),
+           ("DELETE FROM notes WHERE participant_id IN (SELECT id FROM participants WHERE event_id=?)", (eid,)),
            ("DELETE FROM exercise_states WHERE event_id=?", (eid,))])
     db.audit(a, "event.reset", ev["name"])
-    flash(request, "回答と演習の状態を消去しました（ユーザIDは残っています）")
+    flash(request, "回答・メモと演習の状態を消去しました（ユーザIDは残っています）")
     return redirect(f"/admin/events/{eid}")
 
 

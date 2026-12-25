@@ -752,3 +752,44 @@ def test_ch6_checked():
             assert grade(q, a) is True, (q.id, a)
         for a in ng:
             assert grade(q, a) is False, (q.id, a)
+
+
+def test_notes(admin):
+    """受講者のメモ：本人だけが読み書き、提出後・公開後も書ける、講師の画面・CSV には出ない、ダウンロードには入る。"""
+    r = admin.post("/admin/events", data={"name": "メモ", "courses": ["osint-advanced"], "default_visible": "1"})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    admin.post(f"/admin/events/{eid}/participants", data={"lines": "nt01\nnt02"})
+    p, q = TestClient(app), TestClient(app)
+    p.post("/login", data={"user_id": "nt01"}); q.post("/login", data={"user_id": "nt02"})
+    u = "/api/p/ex/osint-advanced/ch2-1"
+    secret = "メモ-<b>103.77.242[.]187</b>-ひみつ"
+    assert p.put(u + "/note", json={"body": secret}).status_code == 400  # CSRF ヘッダなし
+    assert p.put(u + "/note", json={"body": secret}, headers=H).json()["ok"]
+    assert p.get(u).json()["note"] == secret and q.get(u).json()["note"] == ""
+    # 提出・解答公開のあとも書ける（回答は変えられない）
+    p.put(u, json={"values": {"q1": "24"}, "submit": True}, headers=H)
+    admin.post(f"/api/a/events/{eid}/ex/osint-advanced/ch2-1/state", json={"revealed": True}, headers=H)
+    assert p.put(u, json={"values": {"q1": "1"}}, headers=H).status_code == 409
+    assert p.put(u + "/note", json={"body": secret + "2"}, headers=H).status_code == 200
+    assert p.get(u).json()["note"] == secret + "2"
+    assert p.put(u + "/note", json={"body": "x" * 20001}, headers=H).status_code == 400
+    assert p.put(u + "/note", json={"body": 1}, headers=H).status_code == 400
+    # 講師の画面・CSV には出ない
+
+    for url in [f"/admin/events/{eid}", f"/api/a/events/{eid}/ex/osint-advanced/ch2-1", f"/admin/events/{eid}/export.csv",
+                f"/api/a/events/{eid}/board?course=osint-advanced"]:
+        assert "ひみつ" not in admin.get(url).text, url
+    # ダウンロードには入る（HTML として解釈しない）
+    html = p.get("/p/download").text
+    assert "ひみつ" in html and "&lt;b&gt;103.77.242[.]187&lt;/b&gt;" in html and "ひみつ" not in q.get("/p/download").text
+    # 空にすると消える。回答の消去でメモも消える
+    p.put(u + "/note", json={"body": "  "}, headers=H)
+    assert p.get(u).json()["note"] == ""
+    p.put(u + "/note", json={"body": "残る？"}, headers=H)
+    admin.post(f"/admin/events/{eid}/reset", data={"confirm": "メモ"})
+    assert p.get(u).json()["note"] == ""
+    p.put(u + "/note", json={"body": "開催回の削除で消える"}, headers=H)
+    from app.main import db
+    assert db.one("SELECT COUNT(*) n FROM notes WHERE body=?", ("開催回の削除で消える",))["n"] == 1
+    admin.post(f"/admin/events/{eid}/delete", data={"confirm": "メモ"})
+    assert db.one("SELECT COUNT(*) n FROM notes WHERE body=?", ("開催回の削除で消える",))["n"] == 0
