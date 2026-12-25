@@ -903,7 +903,7 @@ exercises:
       - id: q2
         type: long
         prompt: File information の URLhaus のリンク先で、URL・状態・登録日・タグを確認してください
-        answer: hxxp://108.165.95[.]35/x86_64 ／ offline ／ 2026-11-28 07:11:15 UTC ／ タグ：CoinMiner、docker、elf、gafgyt、mirai
+        answer: http[:]//108.165.95[.]35/x86_64 ／ offline ／ 2026-11-28 07:11:15 UTC ／ タグ：CoinMiner、docker、elf、gafgyt、mirai
         auto_grade: false
         volatile: true
         explanation: |
