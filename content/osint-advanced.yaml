@@ -751,26 +751,32 @@ exercises:
         answer: 15,993件（2025/11/26 時点）
         auto_grade: false
         volatile: true
+        review: true
       - id: q2
         type: short
         prompt: トータルカウントの確認（日本のみ）
         answer: 1,676件（2025/11/26 時点）
         auto_grade: false
         volatile: true
+        review: true
       - id: q3
         type: short
         prompt: TOP PRODUCTS で一番多い製品名の確認
         answer: Pulse Secure（Ivanti Connect Secure／Pulse Connect Secure）
         auto_grade: false
         volatile: true
+        review: true
       - id: q4
         type: short
         prompt: 製品の favicon ハッシュを確認
         answer: "-1439222863"
         auto_grade: false
         volatile: true
+        accept:
+          - '-2129763691'
 
   # =========================== 3.2 目的別ツール ===========================
+        review: true
   - id: ch6-1
     kind: challenge
     title: チャレンジ6-1：DNSdumpster
@@ -807,6 +813,8 @@ exercises:
         answer: SSH-2.0-OpenSSH_7.6p1 Ubuntu-4ubuntu0.5 ／ SSH-2.0-OpenSSH_7.6p1 Ubuntu-4ubuntu0.6
         auto_grade: false
         volatile: true
+        accept:
+          - nginx/1.30.1,SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.16,nginx/1.28.0,SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.18
       - id: q4
         type: short
         prompt: 153.127.48.250 の稼働ポートを確認してください
