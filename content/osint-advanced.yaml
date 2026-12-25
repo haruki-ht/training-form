@@ -951,22 +951,18 @@ exercises:
     note: |
       進め方は 10分（個人作業 7分 → 解説 3分）。Overview → Metadata → Scanner Activity の順に読む。
       GreyNoise はアカウントが必要（無料アカウントは IP アドレスの検索が週50回まで、Scanner Activity は直近2日間のみ）。Q4 は AbuseIPDB でも確認させてよい。
-      解答例は 2026年12月22日の値（Malicious、Actor unknown、Pakistan、Multinet Broadband、AS135523）。講座の直前に確認し、Malicious でなくなっていれば別の IP アドレスに差し替える。
+      解答例は 2026年12月25日の値（Malicious、Actor unknown、Pakistan、Multinet Broadband、AS135523）。講座の直前に確認し、Malicious でなくなっていれば別の IP アドレスに差し替える。
     questions:
       - id: q1
         type: long
         prompt: Overview で、分類・Actor・最後に観測された日を確認してください
-        answer: 分類：Malicious ／ Actor：unknown（調査目的の組織ではない）／ 最後に観測された日：2026-12-22
+        answer: 分類：Malicious ／ Actor：unknown（調査目的の組織ではない）／ 最後に観測された日：2026-12-25
         auto_grade: false
         volatile: true
         explanation: |
           Malicious・Actor unknown・最近の観測あり → 今も悪性の通信を行っている IP アドレス。
 
           Spoofable が False なら、送信元が偽装されている可能性も低い。
-        accept:
-          - 分類  ：MALICIOUS
-          - Actor：unknown
-          - 最終観測日：2026-12-25
       - id: q2
         type: long
         prompt: Metadata の国・組織・RDNS から、回線の種類を推測してください
@@ -982,12 +978,6 @@ exercises:
           ・感染した機器（ルータなど）がスキャンしている可能性がある
 
           回線の種類は逆引きからの推測として書き分ける（事実と推測を分ける）。
-        accept:
-          - 国　：Pakistan
-          - 組織：Multinet Broadband
-          - ASN：AS135523
-          - RDNS：AS135523
-          - IP アドレスを含むホスト名のため、家庭向けなどの回線と推測される
       - id: q3
         type: long
         prompt: Related Tags から、観測された振る舞いを確認してください
@@ -996,7 +986,7 @@ exercises:
 
           Mirai TCP Scanner
           CCTV-DVR RCE
-          Realtek Miniigd UPnP Worm CVE-2014-8391
+          Realtek Miniigd UPnP Worm CVE-2014-8361
         auto_grade: false
         volatile: true
         explanation: Tags の内容を、自組織のログに残っている通信（アクセス先の URL、ポート）と比べる。一致すれば、無差別なスキャンが自組織にも届いたと判断できる

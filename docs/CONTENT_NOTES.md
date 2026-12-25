@@ -93,7 +93,8 @@
 
 ### 答えが未確定（answer に「講座前に確認」が残っている設問。2026-12-23 時点）
 - ch6-3 全4問：2026-12-25 に講師が MalwareBazaar・URLhaus・VirusTotal の画面で確認して記入
-- ログインや自動アクセスの制限のため確認できなかったもの：ch6-4 q3（GreyNoise の Tags）、ch6-8 q2・q3（urlscan.io）、ho2 q5（サンドボックスの通信先）、ho3 q3（AbuseIPDB）・q5（URLhaus・MalwareBazaar）、ho5 q4 の一部（GreyNoise・AbuseIPDB）・q5（VirusTotal・MalwareBazaar）
+- ch6-4 q1〜q3：2026-12-25 に講師が GreyNoise の画面で確認して記入（q3 の Tags の CVE-2014-8391 は CVE-2014-8361 の誤記として修正）
+- ログインや自動アクセスの制限のため確認できなかったもの：ch6-8 q2・q3（urlscan.io）、ho2 q5（サンドボックスの通信先）、ho3 q3（AbuseIPDB）・q5（URLhaus・MalwareBazaar）、ho5 q4 の一部（GreyNoise・AbuseIPDB）・q5（VirusTotal・MalwareBazaar）
 - ツールの実行が必要なもの：ch8-2 q1（Blackbird のサイト数）
 - ho3 q2 の ②（GreyNoise）。② は 2026-12-23 に 198.20.69[.]74 から 71.6.165[.]200（census12.shodan.io）へ差し替え（旧 IP アドレスは Shodan のものと確認できなくなったため）
 - ch8-2 q2・q3：旧解答の NoName057(16) と Telegram の URL を仮置き
