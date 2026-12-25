@@ -179,13 +179,13 @@
 | ch1-3 q1 | 製品名と、何のログイン画面か | 欄ごとの正規表現 | FortiGate・フォーティゲート（Foritgate などの打ち間違いも可） ＋ SSL-VPN・リモートアクセス | Pulse Secure ／ 管理画面 |  |
 | ch2-1 q3 | ファイルの初回登録日 | 正規表現 | 2019-04-23 11:50:40 UTC ／ 2019/4/23 | 2019-04-24 |  |
 | ch2-1 q4 | ファイルサイズ | 正規表現 | 58.92 KB（60338 bytes） ／ 60,338 ／ 58.92KB | 59 KB |  |
-| ch2-1 q6 | ファイルのダウンロード先 URL | 正規表現 | hxxp://news-medias[.]ru/report.exe ／ http://news-medias.ru/report.exe | news-medias.ru |  |
+| ch2-1 q6 | ファイルのダウンロード先 URL | 正規表現 | http[:]//news-medias[.]ru/report.exe ／ http://news-medias.ru/report.exe | news-medias.ru |  |
 | ch2-2 q1 | ファイルタイプ（形式） | 正規表現 | Win32 EXE ／ PE32 executable | DLL ／ Excel |  |
 | ch2-2 q2 | コンパイルタイム | 正規表現 | 2017-11-30 23:09:28 UTC | 2017-11-30 |  |
 | ch2-2 q4 | 実行時に作成されるファイル名 | 正規表現 | C:\Documents and Settings\Administrator\Application Data\Microsoft\Apph0_36\aaclr_35.exe ／ aaclr_35.exe | Apph0_36 |  |
 | ch2-3 q1 | ファイルタイプ（形式） | 正規表現 | MS Excel Spreadsheet ／ xls | Word |  |
 | ch2-3 q3 | ファイル作成日 | 正規表現 | 2015-06-05 18:17:20 UTC | 2015-06-06 |  |
-| ch2-3 q4 | ファイルダウンロード先の URL | 正規表現 | hxxp://actividades.laforetlanguages[.]com/wp-admin/BlkdOKDXL/ | laforetlanguages.com |  |
+| ch2-3 q4 | ファイルダウンロード先の URL | 正規表現 | http[:]//actividades.laforetlanguages[.]com/wp-admin/BlkdOKDXL/ | laforetlanguages.com |  |
 | ch6-7 q1 | 本攻撃者グループの情報の作成日を確認してください | 正規表現 | 2019年9月23日 ／ 23 September 2019 ／ September 23, 2019 | 2019年9月24日 |  |
 | ch6-7 q3 | 「2.」の名前を付けたセキュリティベンダを特定してください | 正規表現 | CrowdStrike | Mandiant |  |
 | ho1 q1 | Q1. 対象ドメインが登録された日時を確認してください | 正規表現 | 2025/11/24 ／ 2025-11-24T10:00:00Z | 2025/11/25 |  |

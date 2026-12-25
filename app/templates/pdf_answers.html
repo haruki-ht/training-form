@@ -46,7 +46,7 @@ table.g td:last-child{font-weight:700;color:#1d3fae}
 <h1>{{ title }}</h1>
 {% if subtitle %}<p class="sub">{{ subtitle }}</p>{% endif %}
 <p class="meta">{{ n_ex }} 演習・{{ n_q }} 問　出力日 {{ generated }}</p>
-<p class="caution">問題文・解答の IP アドレス・URL は、誤ってアクセスしないよう「[.]」「hxxp」と書き換えている場合があります。記載の宛先には、研修の環境の外からアクセスしないでください。調べた時点の値のため、現在の値とは異なることがあります。</p>
+<p class="caution">問題文・解答の IP アドレス・URL は、誤ってアクセスしないよう「[.]」「[:]」と書き換えている場合があります。記載の宛先には、研修の環境の外からアクセスしないでください。調べた時点の値のため、現在の値とは異なることがあります。</p>
 {% for g in groups %}
 <h2>{{ g.label }}</h2>
 {% for e in g.exercises %}

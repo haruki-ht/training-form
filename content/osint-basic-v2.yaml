@@ -314,7 +314,7 @@ exercises:
       - {id: q2, type: short, prompt: "② https://www.armoris.jp.example.com/login", answer: www.armoris.jp.example.com, auto_grade: true, explanation: example.com のサブドメイン。armoris.jp とは無関係}
       - {id: q3, type: short, prompt: "③ https://www.armoris.jp@example.net/", answer: example.net, auto_grade: true, explanation: 「@」より前はユーザ情報として扱われ、接続先ではない}
       - {id: q4, type: short, prompt: "④ https://example.org/www.armoris.jp/", answer: example.org, auto_grade: true, explanation: 「www.armoris.jp」はパスの一部}
-      - {id: q5, type: short, prompt: "⑤ hxxps://www[.]armoris[.]jp/", answer: www.armoris.jp, auto_grade: true, explanation: マスク表記を戻したもの}
+      - {id: q5, type: short, prompt: "⑤ https[:]//www[.]armoris[.]jp/", answer: www.armoris.jp, auto_grade: true, explanation: マスク表記を戻したもの}
 
   - id: mini-real-domain
     kind: mini
@@ -690,9 +690,9 @@ exercises:
     mode: form
     context: |
       別の担当者もファイルを開いており、プロキシログに次の通信先が記録されています。
-      hxxp://103.187.26[.]176/a78550e6101938c7f5e8bfb170db4db2/listen.asp
-      hxxps://bitbucket[.]org/hawnbzsd/hawnbzsd/downloads
-      hxxps://c.statcounter[.]com/12959680/0/f1596509/1/
+      http[:]//103.187.26[.]176/a78550e6101938c7f5e8bfb170db4db2/listen.asp
+      https[:]//bitbucket[.]org/hawnbzsd/hawnbzsd/downloads
+      https[:]//c.statcounter[.]com/12959680/0/f1596509/1/
       api.ipfy[.]org
     note: IoC は JPCERT/CC Eyes「Attack Exploiting Legitimate Service by APT-C-60」の Appendix から引用
     questions:

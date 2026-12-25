@@ -17,10 +17,10 @@ exercises:
       - id: q1
         type: single
         prompt: 研修で使う「ドメイン名」の例として、本物と同じ書き方のものはどれですか
-        options: {A: "example[.]com", B: example.com, C: "hxxps://example[.]com"}
+        options: {A: "example[.]com", B: example.com, C: "https[:]//example[.]com"}
         answer: B
         auto_grade: true
-        explanation: 演習の問題文では、誤ってアクセスしないよう「[.]」「hxxp」と書き換えて表記します。解答はどちらの書き方でも構いません。
+        explanation: 演習の問題文では、誤ってアクセスしないよう「[.]」「[:]」と書き換えて表記します。解答はどちらの書き方でも構いません。
       - id: q2
         type: multi
         prompt: 解答フォームでできることをすべて選んでください
