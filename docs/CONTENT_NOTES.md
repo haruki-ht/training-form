@@ -96,9 +96,9 @@
 - ch6-3 全4問：2026-12-25 に講師が MalwareBazaar・URLhaus・VirusTotal の画面で確認して記入
 - ch6-4 q1〜q3：2026-12-25 に講師が GreyNoise の画面で確認して記入（q3 の Tags の CVE-2014-8391 は CVE-2014-8361 の誤記として修正）
 - ログインや自動アクセスの制限のため確認できなかったもの：ch6-8 q2・q3（urlscan.io）、ho2 q5（サンドボックスの通信先）、ho3 q3（AbuseIPDB）・q5（URLhaus・MalwareBazaar）、ho5 q4 の一部（GreyNoise・AbuseIPDB）・q5（VirusTotal・MalwareBazaar）
-- ツールの実行が必要なもの：ch8-2 q3（Blackbird で見つかる SNS）
+- ツールの実行が必要なもの：なし（ch7-1・ch8-2 は 2026-12-28 に講師の実行結果で記入）
 - ho3 q2 の ②（GreyNoise）。② は 2026-12-23 に 198.20.69[.]74 から 71.6.165[.]200（census12.shodan.io）へ差し替え（旧 IP アドレスは Shodan のものと確認できなくなったため）
-- ch8-2 q3：旧解答の Telegram の URL を仮置き
+- ch8-2 q3：2026-12-28 に講師が Blackbird を実行して記入（X・Twitter archived tweets・Telegram の3件）
 - ch3-2 q2・q4：2026-12-23 に調査対象を差し替え。現在のレジストラは RDAP（GMO／Onamae.com、2026-01-22 登録）の値。q4 の悪用時期 2025/03 は DomainTools のレポートが参照する時期（ユーザ指定）。このドメインを使った時期そのものの記載ではない
 
 ### 判断した箇所

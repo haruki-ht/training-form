@@ -1339,6 +1339,7 @@ exercises:
     note: |
       件数ではなく、攻撃者グループのアカウントを防御にどう使うかまで考えさせる（2026-12-28 に作り直し。旧 Q1「表示されたサイト数」は削除）。
       アカウントは削除・凍結されることがあるため、講座前に Blackbird を実行して、見つかるアカウントを確認する。
+      2026-12-28 の講師の実行結果（691 サイト中 3件）：X（username_available の確認で、名前が使われている）、Twitter archived tweets（Wayback Machine に過去の投稿の記録がある）、Telegram（https://t.me/No_Name057_16）。
       グループのアカウント・チャンネルは閲覧だけにする（参加・投稿・ファイルのダウンロードはしない）。
       出典：NETSCOUT「DDoS Attacks Against Japan」、Trend Micro「ハクティビストとは？日本を標的とした最新のサイバー攻撃を解説」（2024-10-22）、Eurojust・Europol の発表（2025-07、Operation Eastwood）
     questions:
@@ -1364,11 +1365,18 @@ exercises:
       - id: q3
         type: long
         prompt: このグループが使う、「1.」で確認した SNS アカウント以外の SNS の URL を解答してください
-        answer: 講座前に確認して記入（Telegram のチャンネル。旧解答例：https://t.me/+vSkSs5YnVwsxM）
+        answer: |
+          Telegram：https://t.me/No_Name057_16（Q1 で X を確認した場合）
+          X：https://x.com/No_Name057_16（Q1 で Telegram を確認した場合）
         auto_grade: false
         volatile: true
         review: true
-        explanation: アカウントは削除・凍結されると、新しいアカウントに移ることが多い。過去の URL は、アーカイブや報道で確認できる
+        explanation: |
+          2026-12-28 の Blackbird の結果は、X・Twitter のアーカイブ済みの投稿・Telegram の3件。
+          ・X は「名前が使われているか」の確認で見つかったもの。凍結されていても名前が残っていれば見つかるので、今も投稿しているとは限らない
+          ・Twitter archived tweets は、Wayback Machine に過去の投稿が残っているという結果。凍結後もアーカイブで投稿を確認できることがある
+
+          アカウントは削除・凍結されると、新しいアカウントやチャンネルに移ることが多い（以前の解答例は招待リンク形式の Telegram の URL だった）。
       - id: q4
         type: long
         prompt: こうした攻撃者グループのアカウントを監視すると、防御にどう役立つか答えてください
