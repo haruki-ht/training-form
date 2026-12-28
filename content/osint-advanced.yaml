@@ -1212,8 +1212,8 @@ exercises:
     context: |
       以下のドメインについて、最も古いスキャン結果を基に調査してください。
       [調査対象]
-      t4uwm.tik-tok-18[.]com
-      ※ 検索時は [] を削除してください
+      t4uwm.tik-tok-18[.]com (※ 検索時は [] を削除してください)
+      調査用URL：https://urlscan.io/result/01a175d8-fc48-7608-b8c9-678048c36642/
     note: |
       解答 md・PDF は旧調査対象（mufgyd[.]com）の値。スライドの解答欄も「実施前に確認・記入」のまま。
       参考：https://urlscan.io/result/01a175d8-fc48-7608-b8c9-678048c36642/ 、https://crt.sh/json?cn=tik-tok-18.com
@@ -1228,18 +1228,24 @@ exercises:
         auto_grade: true
         pattern: '(?=.*(?:tik\s?-?\s?tok|ティック\s?トック)).*'
         volatile: true
+        explanation: |
+          以下の X の投稿から確認する
+          https://x.com/masaomi346/status/2114230666565169492
       - id: q2
         type: short
         prompt: 割り当てられていた IP アドレスについて確認してください
-        answer: 講座前に確認して記入
+        answer: 172.67.128.140 (Ascension Island)
         auto_grade: false
         volatile: true
+        review: true
       - id: q3
         type: short
         prompt: SSL 証明書の発行日付について確認してください
-        answer: 講座前に確認して記入
+        answer: '2026-09-18'
         auto_grade: false
         volatile: true
+        accept:
+          - 証明書の発行日時から攻撃開始の目安となる日付を把握する
 
   # =========================== 3.4 コマンドラインツール ===========================
   - id: ch7-1
