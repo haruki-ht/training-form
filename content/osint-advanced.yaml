@@ -1172,6 +1172,7 @@ exercises:
         prompt: 「2.」の名前を付けたセキュリティベンダを特定してください
         answer: CrowdStrike
         auto_grade: true
+        multiline: true
         pattern:
           - '(?=.*(?:crowdstrike|クラウドストライク)).*'
       - id: q4
