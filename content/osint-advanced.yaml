@@ -1267,6 +1267,7 @@ exercises:
       チャレンジ2-3 では、サブドメイン actividades の WordPress（/wp-admin/）がマルウェアの配布に使われていた（ファイル作成日 2015-06-05）。
       解答例は 2026-12-28 の subfinder v2.17.0 の結果。-active なし：6件（autodiscover、ftp、actividades、www、www.actividades、xn--actividades-rgb）。-active -ip：2件（www → 217.160.0.236（alienvault）、autodiscover → 195.20.225.174（securitytrails））。情報源・API キーで件数は変わる。
       IP アドレスの割り当て組織は RIPEstat で確認（どちらも AS8560 IONOS SE）。
+      組織の確認：Wayback Machine の本体のサイト（2016-01-11、web.archive.org/web/20160111084955/http://laforetlanguages.com/）はスペイン語。バルセロナの語学留学の旅行会社（Laforet Group SL）。actividades はアーカイブに記録がない（2026-12-28 確認）。
     questions:
       - id: q1
         type: fields
@@ -1295,11 +1296,17 @@ exercises:
           ・www：組織の Web サイト
           ・autodiscover：メール（Outlook などの自動設定）
           ・ftp：ファイルのアップロード（サイトの更新）
-          ・actividades：本体とは別の「活動」（スペイン語）のサイト
+          ・actividades：スペイン語で「活動」。留学中の活動を紹介する、本体とは別のサイトと推測される
         auto_grade: false
         volatile: true
         review: true
         explanation: |
+          actividades の判断の手順（事実と推測を分ける）
+          ・事実：「actividades」はスペイン語で「活動」という意味
+          ・事実：組織はスペイン・バルセロナの語学留学の会社で、本体のサイトもスペイン語（Wayback Machine の 2016年のアーカイブで確認）
+          ・推測：留学中の活動を紹介する、本体とは別のサイトだった
+          サイトの言語や組織の所在地は、対象のサイトにアクセスせず、Wayback Machine などのアーカイブで確認する。actividades 自体はアーカイブに記録がなく、中身は確認できない。
+
           actividades は、チャレンジ2-3 でマルウェアの配布に使われたサブドメイン。本体のサイトとは別に立てた WordPress が改ざんされたと考えられる。
 
           xn--actividades-rgb は、国際化ドメイン名（Punycode）で「ùactividades」を表す。リンクや証明書の打ち間違いが記録に残ったものと推測できる。
