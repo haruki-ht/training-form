@@ -1326,7 +1326,7 @@ exercises:
 
   - id: ch8-2
     kind: challenge
-    title: チャレンジ8-2：Blackbird
+    title: チャレンジ7-2：Blackbird
     chapter: "3.4"
     slide_anchor: チャレンジ8-2 - Blackbird
     minutes: 10
