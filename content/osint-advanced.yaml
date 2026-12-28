@@ -1178,7 +1178,8 @@ exercises:
       - id: q4
         type: short
         prompt: 本攻撃者グループによる攻撃を最後に確認した（情報を公開した）セキュリティベンダを確認してください
-        answer: Mandiant（参考文献 4）
+        answer: Mandiant（APT41 Has Arisen From the DUST、2024年7月18日）
+        explanation: ATT&CK の Campaigns の最新は C0040「APT41 DUST」（2023年〜2024年7月）。参考文献の番号はページの更新でずれるため、日付とタイトルで確認する
         auto_grade: true
         volatile: true
         pattern:
@@ -1186,11 +1187,16 @@ exercises:
       - id: q5
         type: short
         prompt: 「4.」の攻撃はどこの組織をターゲットにしていたか確認してください
-        answer: 米国の州政府（U.S. State Government）
+        answer: 世界の海運・物流、メディア・エンターテインメント、テクノロジー、自動車の分野（global shipping and logistics, media and entertainment, technology, and automotive sectors）
         auto_grade: true
         volatile: true
+        multiline: true
+        explanation: |
+          Mandiant の「APT41 Has Arisen From the DUST」（2024年7月18日）による。地域はヨーロッパ・アジア・中東（ATT&CK の C0040）。挙げた分野のどれかが書けていれば正解とする。
+
+          「米国の州政府」は、その前の 2022年3月のレポート（C0017）の攻撃。
         pattern:
-          - '(?=.*(?:州政府|state\s?government)).*'
+          - '(?=.*(?:海運|船舶|物流|ロジスティクス|shipping|logistics|メディア|media|エンタメ|エンターテ[イー]ンメント|entertainment|テクノロジー|technology|技術|自動車|automotive)).*'
 
   - id: ch6-8
     kind: challenge
