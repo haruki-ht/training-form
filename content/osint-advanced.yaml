@@ -1161,20 +1161,24 @@ exercises:
       - id: q2
         type: short
         prompt: 本攻撃者グループの別名を確認してください
-        answer: Wicked Panda
+        answer: Wicked Panda ／ Brass Typhoon ／ BARIUM
         auto_grade: true
         volatile: true
-        explanation: ATT&CK の Associated Groups に複数の別名が載る。CrowdStrike の命名である Wicked Panda を想定
+        explanation: ATT&CK の Associated Groups に複数の別名が載る（2026-12-28 時点：Wicked Panda、Brass Typhoon、BARIUM）。どれか1つで正解
         pattern:
           - '(?=.*(?:wicked\s?panda|barium|winnti|blackfly|brass\s?typhoon|earth\s?baku|bronze\s?atlas|red\s?kelpie|grayfly|hoodoo)).*'
       - id: q3
         type: short
         prompt: 「2.」の名前を付けたセキュリティベンダを特定してください
-        answer: CrowdStrike
+        answer: CrowdStrike（Wicked Panda）／ Microsoft（Brass Typhoon・BARIUM）
         auto_grade: true
         multiline: true
+        explanation: |
+          Q2 で答えた別名に対応するベンダを答える。ATT&CK の Associated Groups の参考文献で確認できる。
+          ・Wicked Panda：CrowdStrike（2020 Global Threat Report）
+          ・Brass Typhoon・BARIUM：Microsoft（How Microsoft names threat actors。BARIUM は以前の命名、Brass Typhoon は 2023年からの命名）
         pattern:
-          - '(?=.*(?:crowdstrike|クラウドストライク)).*'
+          - '(?=.*(?:crowdstrike|クラウドストライク|microsoft|マイクロソフト)).*'
       - id: q4
         type: short
         prompt: 本攻撃者グループによる攻撃を最後に確認した（情報を公開した）セキュリティベンダを確認してください

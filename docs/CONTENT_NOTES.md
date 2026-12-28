@@ -188,7 +188,7 @@
 | ch2-3 q3 | ファイル作成日 | 正規表現 | 2015-06-05 18:17:20 UTC | 2015-06-06 |  |
 | ch2-3 q4 | ファイルダウンロード先の URL | 正規表現 | http[:]//actividades.laforetlanguages[.]com/wp-admin/BlkdOKDXL/ | laforetlanguages.com |  |
 | ch6-7 q1 | 本攻撃者グループの情報の作成日を確認してください | 正規表現 | 2019年9月23日 ／ 23 September 2019 ／ September 23, 2019 | 2019年9月24日 |  |
-| ch6-7 q3 | 「2.」の名前を付けたセキュリティベンダを特定してください | 正規表現 | CrowdStrike | Mandiant |  |
+| ch6-7 q3 | 「2.」の名前を付けたセキュリティベンダを特定してください | 正規表現 | CrowdStrike ／ Microsoft（Brass Typhoon・BARIUM。2026-12-28 追加） | Mandiant |  |
 | ho1 q1 | Q1. 対象ドメインが登録された日時を確認してください | 正規表現 | 2025/11/24 ／ 2025-11-24T10:00:00Z | 2025/11/25 |  |
 | ch2-1 q2 | TrendMicro 社の検知結果 | 正規表現 | Trojan.JS.URSNIF.SMMR2 | URSNIF | ○ |
 | ch2-4 q1 | 割当てられていた IP アドレス | 正規表現 | 108.160.132[.]108 | 108.160.132.10 | ○ |
@@ -214,7 +214,7 @@
 | ch6-1 q2 | メールサーバを運用する組織を確認してください | 正規表現 | MICROSOFT-CORP-MSN-AS-BLOCK ／ Microsoft | Cloudflare | ○ |
 | ch6-1 q4 | 153.127.48.250 の稼働ポートを確認してください | 正規表現 | 22/TCP、80/TCP、443/TCP ／ 22 ⏎ 80 ⏎ 443 | 80, 443 | ○ |
 | ch6-2 q2 | ホスト「www」の発行者（Issuer）を確認してください | 正規表現 | C=US, O=Google Trust Services LLC, CN=GTS CA 1D4 ／ GTS CA 1D4 | Let's Encrypt | ○ |
-| ch6-7 q2 | 本攻撃者グループの別名を確認してください | 正規表現 | Wicked Panda ／ BARIUM ／ Winnti Group | APT41 | ○ |
+| ch6-7 q2 | 本攻撃者グループの別名を確認してください | 正規表現 | Wicked Panda ／ Brass Typhoon ／ BARIUM ／ Winnti Group | APT41 | ○ |
 | ch6-7 q4 | 本攻撃者グループによる攻撃を最後に確認した（情報を公開した）セキュリティベンダを確認してください | 正規表現 | Mandiant ／ Google Mandiant | CrowdStrike | ○ |
 | ch6-7 q5 | 「4.」の攻撃はどこの組織をターゲットにしていたか確認してください | 正規表現 | 海運・物流 ／ メディア ／ テクノロジー ／ automotive（どれか1つで正解。2026-12-28 に DUST（2024-07）へ更新、旧答え：米国の州政府） | 米国の州政府 | ○ |
 | ch8-2 q2 | SNS アカウントを確認して、攻撃者グループ名を解答してください | 正規表現 | NoName057(16) ／ NoName057 | Killnet | ○ |
