@@ -1256,15 +1256,17 @@ exercises:
     minutes: 10
     mode: form
     context: |
-      以下のドメインを調査してください。
+      チャレンジ2-3 のマルウェアのダウンロード先だった組織のドメインを調査してください。
       [調査対象]
-      adamas[.]work
-      ※ 調査時は [] を削除してください
-      $ subfinder -d adamas.work -active -ip
+      laforetlanguages[.]com
+      ※ 調査時は [] を削除してください。ドメインにはアクセスしないでください
+      $ subfinder -d laforetlanguages.com
+      $ subfinder -d laforetlanguages.com -active -ip
     note: |
-      活用ポイント「不審ドメインのドメイン調査」に対応。件数を数えるのではなく、結果を読んで推測・判断させる（2026-12-28 に作り直し。旧 Q1・Q2 は件数：10件・5件、2025/12/01 時点）。
-      まず subfinder -d adamas.work で一覧を出し、次に -active -ip で名前解決できるものと IP アドレスを出す。IP アドレスの割り当て組織は、基礎講座の Whois や ipinfo.io などで確認する。
-      Q1・Q2 の解答例は講座前に subfinder を実行して記入する。
+      活用ポイント「放置されているサブドメインの有無の調査」「不審ドメインのドメイン調査」に対応。件数を数えるのではなく、結果を読んで推測・判断させる（2026-12-28 に作り直し。調査対象を adamas.work から、チャレンジ2-3 の配布元の組織に変更）。
+      チャレンジ2-3 では、サブドメイン actividades の WordPress（/wp-admin/）がマルウェアの配布に使われていた（ファイル作成日 2015-06-05）。
+      解答例は 2026-12-28 の subfinder v2.17.0 の結果。-active なし：6件（autodiscover、ftp、actividades、www、www.actividades、xn--actividades-rgb）。-active -ip：2件（www → 217.160.0.236（alienvault）、autodiscover → 195.20.225.174（securitytrails））。情報源・API キーで件数は変わる。
+      IP アドレスの割り当て組織は RIPEstat で確認（どちらも AS8560 IONOS SE）。
     questions:
       - id: q1
         type: fields
@@ -1272,26 +1274,35 @@ exercises:
         fields:
           - id: sub
             label: サブドメイン
-            answer: 講座前に確認して記入
+            answer: www.laforetlanguages[.]com（または autodiscover.laforetlanguages[.]com）
           - id: ip
             label: IP アドレス
-            answer: 講座前に確認して記入
+            answer: 217.160.0[.]236（autodiscover は 195.20.225[.]174）
           - id: org
             label: 割り当て組織（AS）
-            answer: 講座前に確認して記入
-        auto_grade: false
-        volatile: true
-        review: true
-        explanation: 複数のサブドメインが同じ IP アドレスや同じ組織に集まっていれば、同じサーバ・同じホスティング事業者で運用されている可能性がある
-      - id: q2
-        type: long
-        prompt: サブドメインの名前から、それぞれ何に使われていると推測できるか答えてください
-        answer: 講座前に確認して記入（例：mail・webmail → メール、cpanel・whm → サーバの管理画面、autodiscover → メールの自動設定）
+            answer: IONOS SE（AS8560）
         auto_grade: false
         volatile: true
         review: true
         explanation: |
-          共用のレンタルサーバでは、mail・webmail・cpanel などのサブドメインが自動で作られることが多い。
+          2つのサブドメインは別の IP アドレスだが、どちらも同じホスティング事業者（IONOS、ドイツ）。Web サイトとメールを、同じ事業者のレンタルサーバで運用していると推測できる。
+
+          割り当て組織は、基礎講座の Whois や RIPEstat・ipinfo.io などで確認する。
+      - id: q2
+        type: long
+        prompt: サブドメインの名前から、それぞれ何に使われていると推測できるか答えてください
+        answer: |
+          ・www：組織の Web サイト
+          ・autodiscover：メール（Outlook などの自動設定）
+          ・ftp：ファイルのアップロード（サイトの更新）
+          ・actividades：本体とは別の「活動」（スペイン語）のサイト
+        auto_grade: false
+        volatile: true
+        review: true
+        explanation: |
+          actividades は、チャレンジ2-3 でマルウェアの配布に使われたサブドメイン。本体のサイトとは別に立てた WordPress が改ざんされたと考えられる。
+
+          xn--actividades-rgb は、国際化ドメイン名（Punycode）で「ùactividades」を表す。リンクや証明書の打ち間違いが記録に残ったものと推測できる。
 
           名前は推測の手がかりで、確定ではない（事実と推測を分ける）。
       - id: q3
@@ -1299,12 +1310,12 @@ exercises:
         prompt: 一覧には出るのに、名前解決できない（-active で出てこない）サブドメインがあるのはなぜか答えてください
         answer: |
           subfinder は、証明書の発行記録（CT ログ）や Passive DNS など、公開情報源の過去の記録から集めるため。
-          今は使われていない（DNS の設定が消えた）サブドメインも一覧に出る。
+          actividades・ftp などは、今は DNS の設定が消えて使われていない（チャレンジ2-3 の件の後に削除された可能性がある）。
         auto_grade: false
         explanation: |
-          自組織のドメインで同じことが起きていたら、使っていないサブドメインの DNS レコードが残っていないかを確認する。残った CNAME などは、サブドメインの乗っ取り（テイクオーバー）につながることがある。
+          本体とは別に立てて、更新されないまま残ったサブドメイン（古い WordPress など）は、改ざんされて攻撃に使われやすい。
 
-          見つかったサブドメインは、資産の一覧と突き合わせて、知らないものがないか確認する（スライドの活用ポイント「放置されているサブドメインの有無の調査」）。
+          自組織では、見つかったサブドメインを資産の一覧と突き合わせ、使っていないものは削除する。DNS レコードだけが残った CNAME などは、サブドメインの乗っ取り（テイクオーバー）につながることがある（スライドの活用ポイント「放置されているサブドメインの有無の調査」）。
 
   - id: ch8-2
     kind: challenge
