@@ -9,7 +9,20 @@
   const PREF = document.body.dataset.demo ? "tf:demo:pref" : "tf:pref";  // 操作体験ページは本番の表示位置と分ける
   const pref = JSON.parse(localStorage.getItem(PREF) || "{}");
 
-  function savePref() { localStorage.setItem(PREF, JSON.stringify({course: S.course, kind: S.kind, ex: S.ex})); }
+  S.lastEx = pref.lastEx || {};  // 種類のタブごとに、最後に開いた演習
+  function savePref() { localStorage.setItem(PREF, JSON.stringify({course: S.course, kind: S.kind, ex: S.ex, lastEx: S.lastEx})); }
+
+  // 種類のタブを切り替える：表示中の演習がそのタブにないときは、そのタブで最後に開いた演習 → 未提出の最初の演習 → 最初の演習を開く
+  async function switchKind(k) {
+    S.kind = k;
+    const c = currentCourse();
+    const exs = c ? c.exercises.filter(e => k === "_all" || e.kind === k) : [];
+    if (exs.some(e => e.id === S.ex)) { savePref(); renderNav(); return; }
+    const t = exs.find(e => e.id === S.lastEx[`${S.course}/${k}`])
+      || exs.find(e => ["none", "draft"].includes(e.status)) || exs[0];
+    if (t) return openExercise(t.id);
+    await flush(); S.ex = null; savePref(); renderNav();  // 演習がなければ案内の画面
+  }
 
   async function loadState() {
     const st = await api("GET", "/api/p/state");
@@ -81,11 +94,11 @@
     if (S.kind !== "_all" && !c.kinds.some(k => k.id === S.kind)) S.kind = (c.kinds[0] || {}).id;  // 「すべて」は種類ではないので戻さない
     const kt = $("#kind-tabs");
     kt.replaceChildren(el("button", {class: S.kind === "_all" ? "on" : "", text: "すべて",
-      onclick: () => { S.kind = "_all"; savePref(); renderNav(); }}));
+      onclick: () => switchKind("_all")}));
     for (const k of c.kinds) {
       const exs = c.exercises.filter(e => e.kind === k.id);
       const done = exs.filter(e => !["none", "draft"].includes(e.status)).length;
-      kt.append(el("button", {class: k.id === S.kind ? "on" : "", onclick: () => { S.kind = k.id; savePref(); renderNav(); }},
+      kt.append(el("button", {class: k.id === S.kind ? "on" : "", onclick: () => switchKind(k.id)},
         k.label, el("span", {class: "count", text: `${done}/${exs.length}`})));
     }
     if (S.kind === "_all") kt.firstChild.className = "on";
@@ -114,7 +127,7 @@
 
   async function openExercise(id, keepScroll) {
     if (id !== S.ex) await flush(); else if (S.noteDirty) await saveNote();
-    S.ex = id; savePref(); renderNav();
+    S.ex = id; if (S.kind) S.lastEx[`${S.course}/${S.kind}`] = id; savePref(); renderNav();
     const box = $("#ex");
     try {
       const d = await api("GET", `/api/p/ex/${encodeURIComponent(S.course)}/${encodeURIComponent(id)}`);
