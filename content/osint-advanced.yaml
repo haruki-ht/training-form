@@ -1260,80 +1260,51 @@ exercises:
       [調査対象]
       adamas[.]work
       ※ 調査時は [] を削除してください
+      $ subfinder -d adamas.work -active -ip
+    note: |
+      活用ポイント「不審ドメインのドメイン調査」に対応。件数を数えるのではなく、結果を読んで推測・判断させる（2026-12-28 に作り直し。旧 Q1・Q2 は件数：10件・5件、2025/12/01 時点）。
+      まず subfinder -d adamas.work で一覧を出し、次に -active -ip で名前解決できるものと IP アドレスを出す。IP アドレスの割り当て組織は、基礎講座の Whois や ipinfo.io などで確認する。
+      Q1・Q2 の解答例は講座前に subfinder を実行して記入する。
     questions:
       - id: q1
-        type: short
-        prompt: 取得できたサブドメインの件数を確認してください
-        answer: 10件（2025/12/01 時点）
+        type: fields
+        prompt: 名前解決できたサブドメインを1つ選び、IP アドレスと、その IP アドレスの割り当て組織（AS）を確認してください
+        fields:
+          - id: sub
+            label: サブドメイン
+            answer: 講座前に確認して記入
+          - id: ip
+            label: IP アドレス
+            answer: 講座前に確認して記入
+          - id: org
+            label: 割り当て組織（AS）
+            answer: 講座前に確認して記入
         auto_grade: false
         volatile: true
-        explanation: subfinder -d adamas.work
-      - id: q2
-        type: short
-        prompt: IP アドレスが取得できたドメインの件数を確認してください
-        answer: 5件（2025/12/01 時点）
-        auto_grade: false
-        volatile: true
-        explanation: subfinder -d adamas.work -active -ip
-
-  - id: ch7-2
-    kind: challenge
-    title: チャレンジ7-2：subfinder
-    chapter: "3.4"
-    slide_anchor: チャレンジ7-2 - subfinder
-    minutes: 10
-    mode: form
-    context: |
-      以下のドメインを調査してください。
-      [調査対象]
-      当日、共有します
-    note: 調査対象は iseto.co.jp（スライドのノートより）。解答は 2024/07/09 時点の値で古いため講座前に確認する
-    questions:
-      - id: q1
-        type: short
-        prompt: 取得できたサブドメインの件数を確認してください
-        answer: 30件（2024/07/09 時点）
-        auto_grade: false
-        volatile: true
-      - id: q2
-        type: short
-        prompt: IP アドレスが取得できたドメインの件数を確認してください
-        answer: 25件（2024/07/09 時点）
-        auto_grade: false
-        volatile: true
-
-  - id: ch8-1
-    kind: challenge
-    title: チャレンジ8-1：Blackbird
-    chapter: "3.4"
-    slide_anchor: チャレンジ8-1 - Blackbird
-    minutes: 10
-    mode: form
-    context: |
-      以下のユーザ名を調査してください。
-      [調査対象]
-      hirox246
-      $ python blackbird.py --username hirox246 --csv
-    questions:
-      - id: q1
-        type: short
-        prompt: 表示されたサイト数を解答してください
-        answer: 16（2025/12/01 時点）
-        auto_grade: false
-        volatile: true
+        review: true
+        explanation: 複数のサブドメインが同じ IP アドレスや同じ組織に集まっていれば、同じサーバ・同じホスティング事業者で運用されている可能性がある
       - id: q2
         type: long
-        prompt: 同一ユーザのアカウントを特定してください
-        answer: |
-          5件（2025/12/01 時点）
-          https://bsky.app/profile/hirox246.bsky.social
-          https://scratch.mit.edu/users/hirox246/
-          https://www.clubhouse.com/@hirox246
-          https://x.com/hirox246
-          https://t.me/hirox246
+        prompt: サブドメインの名前から、それぞれ何に使われていると推測できるか答えてください
+        answer: 講座前に確認して記入（例：mail・webmail → メール、cpanel・whm → サーバの管理画面、autodiscover → メールの自動設定）
         auto_grade: false
         volatile: true
-        explanation: アイコン画像などの共通点から同一ユーザと判断する（チャレンジ6-4 と同じ考え方）
+        review: true
+        explanation: |
+          共用のレンタルサーバでは、mail・webmail・cpanel などのサブドメインが自動で作られることが多い。
+
+          名前は推測の手がかりで、確定ではない（事実と推測を分ける）。
+      - id: q3
+        type: long
+        prompt: 一覧には出るのに、名前解決できない（-active で出てこない）サブドメインがあるのはなぜか答えてください
+        answer: |
+          subfinder は、証明書の発行記録（CT ログ）や Passive DNS など、公開情報源の過去の記録から集めるため。
+          今は使われていない（DNS の設定が消えた）サブドメインも一覧に出る。
+        auto_grade: false
+        explanation: |
+          自組織のドメインで同じことが起きていたら、使っていないサブドメインの DNS レコードが残っていないかを確認する。残った CNAME などは、サブドメインの乗っ取り（テイクオーバー）につながることがある。
+
+          見つかったサブドメインは、資産の一覧と突き合わせて、知らないものがないか確認する（スライドの活用ポイント「放置されているサブドメインの有無の調査」）。
 
   - id: ch8-2
     kind: challenge
@@ -1347,15 +1318,13 @@ exercises:
       [調査対象]
       No_Name057_16
       $ python blackbird.py --username No_Name057_16 --csv
-    note: 解答 md は旧調査対象（BossNaffy8334）の値。q1 は講座前に確認して記入。q2・q3 も同じ攻撃者グループを想定した値のため要確認
+    note: |
+      件数ではなく、攻撃者グループのアカウントを防御にどう使うかまで考えさせる（2026-12-28 に作り直し。旧 Q1「表示されたサイト数」は削除）。
+      アカウントは削除・凍結されることがあるため、講座前に Blackbird を実行して、見つかるアカウントを確認する。
+      グループのアカウント・チャンネルは閲覧だけにする（参加・投稿・ファイルのダウンロードはしない）。
+      出典：NETSCOUT「DDoS Attacks Against Japan」、Trend Micro「ハクティビストとは？日本を標的とした最新のサイバー攻撃を解説」（2024-10-22）、Eurojust・Europol の発表（2025-07、Operation Eastwood）
     questions:
       - id: q1
-        type: short
-        prompt: 表示されたサイト数を解答してください
-        answer: 講座前に確認して記入
-        auto_grade: false
-        volatile: true
-      - id: q2
         type: short
         prompt: SNS アカウントを確認して、攻撃者グループ名を解答してください
         answer: NoName057(16)
@@ -1363,12 +1332,37 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*noname\s?057).*'
+      - id: q2
+        type: long
+        prompt: このグループの活動（主な攻撃の手法、日本を標的にした時期）を調べてください
+        answer: |
+          親ロシアのハクティビスト。DDoS 攻撃を行う（支持者に配る攻撃ツール DDoSia を使う）。
+          2024年10月に、日本の政党・政府機関・自治体・物流・製造業などのサイトに DDoS 攻撃を行った（10月14日に Telegram で予告）
+        auto_grade: false
+        review: true
+        explanation: |
+          ・2024年10月：日米の防衛協力などを理由に、日本への攻撃を Telegram で予告。10月15日には衆院選の公示日に与党のサイトが攻撃された
+          ・2025年7月：Europol・Eurojust が主導した Operation Eastwood で、攻撃の基盤（100台以上のシステム）が停止され、逮捕者も出た。その後も活動が続いているかは、講座の時点で確認する
       - id: q3
         type: long
-        prompt: 当該攻撃者グループが使用する「2.」で確認した SNS アカウント以外の SNS の URL を解答してください
-        answer: Telegram のチャンネル（旧解答例：https://t.me/+vSkSs5YnVwsxM）
+        prompt: このグループが使う、「1.」で確認した SNS アカウント以外の SNS の URL を解答してください
+        answer: 講座前に確認して記入（Telegram のチャンネル。旧解答例：https://t.me/+vSkSs5YnVwsxM）
         auto_grade: false
         volatile: true
+        review: true
+        explanation: アカウントは削除・凍結されると、新しいアカウントに移ることが多い。過去の URL は、アーカイブや報道で確認できる
+      - id: q4
+        type: long
+        prompt: こうした攻撃者グループのアカウントを監視すると、防御にどう役立つか答えてください
+        answer: |
+          ・攻撃の予告や標的のリスト、犯行声明を早く把握できる
+          ・自組織や取引先・同業者が名指しされていないか確認し、DDoS 対策（CDN・WAF、回線事業者との連携など）を前もって準備できる
+        auto_grade: false
+        review: true
+        explanation: |
+          ハクティビストは、攻撃の前後に SNS で予告・声明を出すことが多い。
+
+          監視は閲覧だけにし、研修や業務の環境から自分の身元が分からないように行う（OPSEC）。グループの主張をそのまま信じず、実際の被害は別の情報源で確認する。
 
   # =========================== 4. 実践ハンズオン ===========================
   - id: ho1

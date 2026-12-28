@@ -449,7 +449,7 @@ def test_fields_content():
     store.reload()
     found = {(c.id, e.id, q.id): q for c in store.courses.values() for e in c.exercises for q in e.questions
              if q.type == "fields"}
-    assert len(found) == 23 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
+    assert len(found) == 24 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
     for k, good in FIELD_ANSWERS.items():
         q = found[k]
         assert grade(q, good) is True, k
