@@ -67,6 +67,9 @@ exercises:
         answer: 2025年7月20日
         accept: [2025/07/20, 2025/7/20, 2025-07-20, 2025年07月20日]
         auto_grade: true
+        explanation: |
+          KEV（Known Exploited Vulnerabilities）は、CISA が「実際に悪用が確認された」と判断した脆弱性の一覧。米国の連邦機関には、対応の期限が付く。
+          悪用の報告（7/18）から2日で KEV に追加されている。KEV に載った脆弱性は、CVSS の点数にかかわらず優先して対応する目安になる。
       - id: q4
         type: short
         prompt: GitHub で最初に PoC が公開された時期
@@ -108,6 +111,9 @@ exercises:
         answer: 123件
         accept: ["123"]
         auto_grade: true
+        explanation: |
+          件数は、ニュース記事の引用ではなく、発表元の PDF の本文や図表で確認する。
+          上半期版と年次版（令和7年）、件数と割合を取り違えやすい。どの期間の、何の数字かを書き添える習慣をつける。
       - id: q3
         type: fields
         prompt: 令和8年上半期のランサムウェアの感染経路で最も多いものとその件数
@@ -153,7 +159,9 @@ exercises:
             answer: "SSL-VPN のログイン画面"
             pattern: '.*(?:vpn|リモート\s?(?:アクセス|接続)|remote\s?access).*'
         auto_grade: true
-        explanation: ロゴだけではベンダーまでしか分からない点がポイント
+        explanation: |
+          ロゴだけではベンダー（Fortinet）までしか分からない点がポイント。Google レンズの検索結果のページを読み比べて、製品（FortiGate）と機能（SSL-VPN）まで絞り込む。
+          SSL-VPN のログイン画面は、インターネットに公開される機器の代表例。チャレンジ1-2 のとおり、VPN 機器はランサムウェアの感染経路で最も多い。
       - id: q2
         type: short
         prompt: 悪用が確認されている脆弱性（CISA KEV 登録済み）を1件
@@ -183,6 +191,9 @@ exercises:
         volatile: true
         accept:
           - '24'
+        explanation: |
+          検知件数は「検知したエンジンの数／判定したエンジンの数」。再スキャンやエンジンの追加で、時期によって変わる。
+          件数が少なくても安全とは限らない（新しい検体は、まだ検知されていないことがある）。
       - id: q2
         type: short
         prompt: TrendMicro 社の検知結果
@@ -191,6 +202,9 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*trojan\.js\.ursnif\.smmr2).*'
+        explanation: |
+          検知名は製品ごとに付け方が違う。Trojan.JS.URSNIF の「JS」は JavaScript のファイル、「URSNIF」はマルウェアのファミリー名（情報を盗むバンキング型トロイの木馬）を表す。
+          複数の製品の検知名を見比べると、ファミリー名の見当がつく。
       - id: q3
         type: short
         prompt: ファイルの初回登録日
@@ -198,6 +212,8 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*(?:2019\D0?4\D0?23(?!\d)|(?<!\d)0?23(?:st|nd|rd|th)?\s?apr[a-z]*\.?,?\s?2019|apr[a-z]*\.?\s?0?23(?:st|nd|rd|th)?,?\s?2019)).*'
+        explanation: |
+          Details の History にある First Submission（VirusTotal に初めて登録された日時）。マルウェアが作られた日や、攻撃が始まった日とは限らない。
       - id: q4
         type: short
         prompt: ファイルサイズ
@@ -205,6 +221,8 @@ exercises:
         auto_grade: true
         pattern:
           - '.*(?:60,?338|58\.9\d?\s?kb).*'
+        explanation: |
+          ファイルサイズは Details の Basic properties で確認する。ハッシュ値と合わせて、手元のファイルが同じものかを確かめる手がかりになる。
       - id: q5
         type: short
         prompt: 登録時のファイル名
@@ -212,6 +230,9 @@ exercises:
         auto_grade: false
         review: true
         volatile: true
+        explanation: |
+          Names には、これまでに登録されたときのファイル名が並ぶ。同じファイルでも、送られた人や時期によって名前が違うことがある。
+          2.js のような名前の JavaScript のファイルは、メールの添付などで届き、ダブルクリックで実行されて別のファイルを取ってくる（ダウンローダー）ことが多い。
       - id: q6
         type: short
         prompt: ファイルのダウンロード先 URL
@@ -219,6 +240,9 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*news-medias\.ru/report\.exe).*'
+        explanation: |
+          Relations の Contacted URLs や、動的解析（Behavior）の通信で確認する。
+          JavaScript のファイルが report.exe（実行ファイル）を取ってくる、2段階の感染の流れが分かる。ダウンロード先の URL は、プロキシのログの検索やブロックに使う IoC になる。
 
   - id: ch2-2
     kind: challenge
@@ -240,6 +264,8 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*(?:win32|pe32|pe))(?=.*(?:exe|executable|実行)).*'
+        explanation: |
+          ファイルの種類は、拡張子ではなく中身（ヘッダ）から判定される。Win32 EXE は Windows の実行ファイル。
       - id: q2
         type: short
         prompt: コンパイルタイム
@@ -247,6 +273,9 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*(?:2017\D0?11\D0?30(?!\d)|(?<!\d)0?30(?:st|nd|rd|th)?\s?nov[a-z]*\.?,?\s?2017|nov[a-z]*\.?\s?0?30(?:st|nd|rd|th)?,?\s?2017))(?=.*23:09).*'
+        explanation: |
+          コンパイルタイムは PE ヘッダに書かれた日時（Details の Compilation Timestamp）。攻撃者が書き換えられるので、目安として扱う。
+          初回登録日（First Submission）と比べると、作られてから見つかるまでの期間の見当がつく。
       - id: q3
         type: short
         prompt: 登録時のファイル名
@@ -256,6 +285,8 @@ exercises:
         volatile: true
         accept:
           - ntdll.dll,TempSKg43.exe
+        explanation: |
+          Names には複数の名前が並ぶ。TempSKg43.exe のような意味のない名前は、一時フォルダに自動で作られたファイルによく見られる。
       - id: q4
         type: short
         prompt: 実行時に作成されるファイル名
@@ -263,6 +294,10 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*aaclr_35\.exe).*'
+        explanation: |
+          動的解析（Behavior）の Files Dropped・Files Written で確認する。
+          Application Data（ユーザごとのフォルダ）の Microsoft の下に、意味のない名前のフォルダ（Apph0_36）を作り、実行ファイルを置いている。正規のフォルダにまぎれさせる手口。端末の調査では、このパスやファイル名を手がかりに感染の有無を調べる。
+          パスが「Documents and Settings」なのは、解析した環境が古い Windows だったため。
 
   - id: ch2-3
     kind: challenge
@@ -284,6 +319,8 @@ exercises:
         auto_grade: true
         pattern:
           - '.*(?:excel|xls).*'
+        explanation: |
+          Excel のファイル（.xls）。マクロを使って、別のマルウェアを取ってくる文書型のマルウェアによく使われる形式。
       - id: q2
         type: short
         prompt: 登録時のファイル名
@@ -291,6 +328,8 @@ exercises:
         auto_grade: false
         review: true
         volatile: true
+        explanation: |
+          Names に複数の名前が並ぶ。Report.xls のような、業務の文書に見える名前がメールの添付でよく使われる。
       - id: q3
         type: short
         prompt: ファイル作成日
@@ -298,6 +337,9 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*(?:2015\D0?6\D0?5(?!\d)|(?<!\d)0?5(?:st|nd|rd|th)?\s?jun[a-z]*\.?,?\s?2015|jun[a-z]*\.?\s?0?5(?:st|nd|rd|th)?,?\s?2015)).*'
+        explanation: |
+          Details の文書のプロパティ（作成日）で確認する。作成者の環境の時計や、書き換えの影響を受けるため目安として扱う。
+          初回登録日と比べて、攻撃の時期の見当をつける。
       - id: q4
         type: short
         prompt: ファイルダウンロード先の URL
@@ -318,13 +360,18 @@ exercises:
         volatile: true
         accept:
           - '200'
+        explanation: |
+          VirusTotal の URL のページで確認する。VirusTotal が最後に確認したときの応答は 403（拒否）だが、動的解析のときは 200（成功）でファイルが配られていた。
+          配布は短い期間で止まることが多い。今アクセスできないから問題がない、とは判断しない。自組織のログでは、配布されていた時期の通信を確認する。
       - id: q6
         type: short
         prompt: 作成されたファイル（スクリプトファイル）
         input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）'
         answer: c:\programdata\jledshf.bat ／ c:\programdata\wetidjks.vbs
         auto_grade: false
-        explanation: 動的解析の結果で確認する
+        explanation: |
+          動的解析（Behavior）の Files Dropped・Files Written で確認する。
+          C:\ProgramData に .bat と .vbs のスクリプトを作り、次の処理（ダウンロードや実行）につなげている。端末の調査では、これらのファイルの有無を確認する。
 
   - id: ch2-4
     kind: challenge
@@ -346,6 +393,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*108\.160\.132\.108).*'
+        explanation: |
+          Relations の Passive DNS Replication で確認する。ドメインに今割り当てられている IP アドレスと、過去の IP アドレスが日付とともに並ぶ。
       - id: q2
         type: short
         prompt: ドメインのレジストラ
@@ -354,6 +403,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*(?:publicdomainregistry|pdr\s?ltd)).*'
+        explanation: |
+          Details の Whois で確認する。PublicDomainRegistry（PDR）は利用者の多いレジストラで、悪用されたドメインでもよく見かける。ただし、レジストラだけで悪性とは判断できない。
       - id: q3
         type: short
         prompt: 「1.」の IP アドレスの割当先組織
@@ -364,6 +415,9 @@ exercises:
           - '(?=.*choopa).*'
         accept:
           - The Constant Company, LLC
+        explanation: |
+          IP アドレスのページの Details（Whois・AS）で確認する。Choopa（The Constant Company）は、VPS を提供するホスティング事業者（Vultr）。
+          VPS は誰でもすぐ借りられるため、攻撃者のサーバにもよく使われる。
       - id: q4
         type: long
         prompt: 「1.」の IP アドレスが過去割り当てられていたドメイン
@@ -372,6 +426,9 @@ exercises:
         auto_grade: false
         volatile: true
         review: true
+        explanation: |
+          IP アドレスのページの Relations（Passive DNS Replication）で確認する。
+          ランダムな文字列のドメインが、時期を変えて同じ IP アドレスに割り当てられている。同じ攻撃者が使い回している可能性がある（推測）。IP アドレスを起点に、関連するドメインをたどる（ピボット）方法の例。
 
   # =========================== 3.1 基本ツール：OTX ===========================
   - id: ch3-1
@@ -400,6 +457,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*(?<!\d)118\.27\.125\.235(?!\d)).*'
+        explanation: |
+          OTX のドメインのページの Passive DNS で確認する（ログインが必要）。日付を見て、攻撃に使われた時期の IP アドレスかを確かめる。
       - id: q2
         type: fields
         prompt: IP アドレスの割り当て地域と組織
@@ -414,6 +473,8 @@ exercises:
             pattern: '(?=.*(?:gmo|interq)).*'
         auto_grade: true
         volatile: true
+        explanation: |
+          OTX の IP アドレスのページや、基礎講座の Whois（APNIC）で確認する。日本の事業者の IP アドレスでも、攻撃に使われることがある。
       - id: q3
         type: short
         prompt: 親ドメイン（holy.jp）を管理する DNS サーバ
@@ -423,6 +484,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*sv\.madame\.jp)(?=.*dns2\.lolipop\.jp).*'
+        explanation: |
+          親ドメイン（holy.jp）の NS レコード。lolipop.jp・madame.jp は、レンタルサーバ「ロリポップ！」の DNS サーバ。Q4 の答えの手がかりになる。
       - id: q4
         type: long
         prompt: ドメインの性質（Google 検索も使用）
@@ -477,6 +540,8 @@ exercises:
             pattern: '(?=.*(?:japan|(?<![a-z])jp(?![a-z])|日本)).*'
         auto_grade: true
         volatile: true
+        explanation: |
+          OTX の Passive DNS で、2026年の記録を確認する。今の割り当て先は、攻撃に使われていた時期の割り当て先と違うことがある（Q5 につながる）。
       - id: q2
         type: fields
         prompt: ドメインの登録レジストラ（過去・現在）
@@ -684,7 +749,9 @@ exercises:
         auto_grade: true
         volatile: true
         pattern: '(?=.*(?<!\d)9\.6(?!\d)).*'
-        explanation: 22/TCP のバナーで確認する
+        explanation: |
+          22/TCP のバナー（SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13）で確認する。バナーからは、OS（Ubuntu）とパッケージの版まで分かることがある。
+          自組織のサーバでも、外から見えるバナーで OS や版が分かると、狙う脆弱性を絞られやすい。
       - id: q3
         type: short
         prompt: 脆弱性情報の一番古い年度の CVE 番号
@@ -713,25 +780,35 @@ exercises:
         answer: 171,563件（2025/11/26 時点）
         auto_grade: false
         volatile: true
+        explanation: |
+          favicon ハッシュは、Web サイトのアイコン画像から計算した値。同じ製品の管理画面やログイン画面は同じアイコンを使うため、製品名が出ていなくても、同じ製品をまとめて検索できる。
+          件数は、インターネットから見えている台数の目安（Shodan の観測時点）。
       - id: q2
         type: short
         prompt: トータルカウントの確認（日本のみ）
         answer: 6,724件（2025/11/26 時点）
         auto_grade: false
         volatile: true
+        explanation: |
+          country:JP を加えて絞り込む。国内に公開されている台数が分かる。
+          脆弱性が公表されたとき、影響を受ける機器がどのくらい公開されているかの見積もりに使える。
       - id: q3
         type: short
         prompt: TOP PRODUCTS で一番多い機種名の確認
         answer: Fortinet FortiGate-30E（2025/11/26 時点）
         auto_grade: false
         volatile: true
+        explanation: |
+          TOP PRODUCTS は、検索結果を製品名ごとに集計したもの。favicon ハッシュ 945408572 は FortiGate の画面のアイコン。チャレンジ1-3 の SSL-VPN のログイン画面ともつながる。
       - id: q4
         type: short
         prompt: 「3.」の機種のシリアル番号（検索結果の一番上の結果から確認）
         answer: 例：88.117.232.178 の場合 FGT30E5619056973
         auto_grade: false
         volatile: true
-        explanation: 検索結果の並びは変わるため、シリアル番号は調べた IP アドレスによって異なる
+        explanation: |
+          検索結果の並びは変わるため、シリアル番号は調べた IP アドレスによって異なる。
+          機器の証明書などに、シリアル番号が載っていることがある。外から機器の個体まで識別できてしまう例。
 
   - id: ch5-4
     kind: challenge
@@ -752,6 +829,8 @@ exercises:
         auto_grade: false
         volatile: true
         review: true
+        explanation: |
+          welcome.cgi?p=logo は、Pulse Secure（現 Ivanti Connect Secure）の SSL-VPN のログイン画面の HTML に含まれる文字列。HTML の一部で検索すると、製品をまとめて探せる。
       - id: q2
         type: short
         prompt: トータルカウントの確認（日本のみ）
@@ -759,6 +838,8 @@ exercises:
         auto_grade: false
         volatile: true
         review: true
+        explanation: |
+          country:JP を加えて絞り込む。Ivanti Connect Secure は、悪用された脆弱性（2024年1月の CVE-2023-46805・CVE-2024-21887 など）が多い製品。国内の公開台数を知っておくと、脆弱性が公表されたときの影響の見積もりに使える。
       - id: q3
         type: short
         prompt: TOP PRODUCTS で一番多い製品名の確認
@@ -766,6 +847,8 @@ exercises:
         auto_grade: false
         volatile: true
         review: true
+        explanation: |
+          TOP PRODUCTS で確認する。Pulse Secure は買収で Ivanti Connect Secure（Pulse Connect Secure）に名前が変わっている。製品名の変更は、脆弱性情報を探すときにも注意する。
       - id: q4
         type: short
         prompt: 製品の favicon ハッシュを確認
@@ -774,6 +857,9 @@ exercises:
         volatile: true
         accept:
           - '-2129763691'
+        explanation: |
+          検索結果のホストのページで、http.favicon.hash の値を確認する。見つけた favicon ハッシュで検索し直すと、HTML の文字列が違う版の機器も探せる（チャレンジ5-3 の検索方法）。
+          版によってアイコンが違うことがあるため、別の値も正解にしている。
 
   # =========================== 3.2 目的別ツール ===========================
         review: true
@@ -798,6 +884,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*cloudflare).*'
+        explanation: |
+          DNS Servers（NS レコード）の欄で、DNS サーバの IP アドレスの AS（CLOUDFLARENET）を確認する。armoris.co.jp は DNS を Cloudflare で運用している。
       - id: q2
         type: short
         prompt: メールサーバを運用する組織を確認してください
@@ -806,6 +894,9 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*(?:microsoft|msn)).*'
+        explanation: |
+          MX Records の欄で、メールサーバの AS を確認する。MICROSOFT-CORP-MSN-AS-BLOCK は Microsoft のネットワークで、Microsoft 365（Exchange Online）でメールを運用していると推測できる。
+          組織がどのクラウドサービスを使っているかは、攻撃者も同じ方法で調べられる（なりすましメールやフィッシングの準備に使われる）。
       - id: q3
         type: short
         prompt: ホストで稼働するサービスのバージョンを確認してください
@@ -815,6 +906,9 @@ exercises:
         volatile: true
         accept:
           - nginx/1.30.1,SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.16,nginx/1.28.0,SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.18
+        explanation: |
+          ホストの欄に、公開されているサービスのバナー（SSH・Web サーバの版）が表示される。表示は観測した時期で変わるため、別の版も正解にしている。
+          自組織のホストが外からどう見えているかを確認する方法として使える（古い版が見えていれば更新を検討する）。
       - id: q4
         type: short
         prompt: 153.127.48.250 の稼働ポートを確認してください
@@ -824,6 +918,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*(?<!\d)22(?!\d))(?=.*(?<!\d)80(?!\d))(?=.*(?<!\d)443(?!\d)).*'
+        explanation: |
+          ホストの欄の、IP アドレスごとのポートの情報で確認する。SSH（22/TCP）がインターネットに公開されている場合は、接続元の制限や鍵認証を確認する。
 
   - id: ch6-2
     kind: challenge
@@ -848,6 +944,9 @@ exercises:
         accept:
           - 10件（www、goat、challenge、m-handson、canvas、chat、remote、dashboard、api、*.armoris.co.jp を含めた場合）
         review: true
+        explanation: |
+          証明書には、使うホスト名が書かれ、発行の記録（CT ログ）は誰でも検索できる。そのため、公開していないつもりのホスト名（remote、dashboard、api など）も外から分かる。
+          自組織の証明書を定期的に検索して、知らないホスト名で証明書が発行されていないかを確認する（ASM の観点）。
       - id: q2
         type: short
         prompt: ホスト「www」の発行者（Issuer）を確認してください
@@ -856,6 +955,9 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*(?:gts\s?ca\s?1d[24]|wr3|google\s?trust\s?services)).*'
+        explanation: |
+          Issuer（発行者）は証明書を発行した認証局。Google Trust Services の WR3 は、Google の認証局の中間証明書。
+          発行者から、どのサービスで証明書を取っているかの見当がつく（Cloudflare などのサービスが、Google Trust Services や Let's Encrypt で証明書を発行している）。
       - id: q3
         type: short
         prompt: ホスト「chat」に最初に発行された証明書の発行日時を確認してください
@@ -1027,6 +1129,9 @@ exercises:
           ② 167.94.138[.]120：0%（Low Risk）／9,150件・830人／2026-10-26
         auto_grade: false
         volatile: true
+        explanation: |
+          Abuse Confidence Score（0〜100%）は、報告の件数・報告者の数・報告の新しさ・許可リストなどから計算される「悪用されている確からしさ」。
+          報告件数だけでなく、報告者の数と最新の報告日も合わせて見る。②は件数が多いのに、スコアは 0% になっている（Q4）。
       - id: q2
         type: grid_text
         prompt: ①②の ISP・Usage Type・Domain Name を確認してください
@@ -1037,6 +1142,9 @@ exercises:
           ② 167.94.138[.]120：Censys, Inc.／Data Center/Web Hosting/Transit／censys.com
         auto_grade: false
         volatile: true
+        explanation: |
+          Usage Type は回線の種類。Fixed Line ISP は家庭・小規模事業者向けの固定回線、Data Center/Web Hosting/Transit はデータセンターやホスティング。
+          ①は家庭向けの回線で感染した機器、②はデータセンターから調査目的でスキャンしている事業者、という見当がつく。
       - id: q3
         type: long
         prompt: ①の多い報告カテゴリと、Comment から分かる攻撃の内容を答えてください
@@ -1085,6 +1193,8 @@ exercises:
         answer: CobaltStrike
         accept: [Cobalt Strike]
         auto_grade: true
+        explanation: |
+          Triage の結果の上部（Family）や、Signatures で確認する。
       - id: q2
         type: long
         prompt: マルウェアの通信先を確認してください
@@ -1092,11 +1202,17 @@ exercises:
           https[:]//diggin-fzbvcfcyagemchbq.z01.azurefd[.]net/restore/how/3RG4G5T87
           https[:]//diggin-fzbvcfcyagemchbq.z01.azurefd[.]net/pages/404.html
         auto_grade: false
+        explanation: |
+          Behavioral の Network や、設定の抽出結果（Config）で確認する。
+          azurefd.net は Microsoft の CDN（Azure Front Door）のドメイン。攻撃者が正規の CDN の後ろに C2 を置くと、通信先が正規のサービスに見え、ドメイン全体のブロックもしにくい。サブドメインや URL の単位で判断する。
       - id: q3
         type: long
         prompt: ファミリー名のツールについて調査してください
         answer: 有償のペネトレーションテストに使用するツール
         auto_grade: false
+        explanation: |
+          Cobalt Strike は、侵入テスト（レッドチーム）のための有償のツール。流出した版や不正に入手した版が攻撃者に広く使われている。
+          検知されても「侵入テストのツール」で済ませず、自組織で許可された侵入テストかどうかを確認する。
 
   - id: ch6-6-2
     kind: challenge
@@ -1116,6 +1232,8 @@ exercises:
         prompt: マルウェアの種別（ファミリー名）を確認してください
         answer: LockBit
         auto_grade: true
+        explanation: |
+          LockBit は、ランサムウェアをほかの攻撃者に提供する（RaaS）型のグループ・ランサムウェア。Triage の結果の上部（Family）や Signatures で確認する。
       - id: q2
         type: long
         prompt: マルウェアの通信先 IP アドレスおよび割当先を確認してください
@@ -1128,16 +1246,24 @@ exercises:
           204.79.197[.]203:80（Microsoft Corporation）
           93.184.221[.]240:80（EDGECAST）
         auto_grade: false
+        explanation: |
+          Behavioral の Network で、通信先の IP アドレスと AS を確認する。
       - id: q3
         type: long
         prompt: 「2.」の通信先 IP アドレスで不審な通信先があるか確認してください
         answer: Microsoft、Akamai、EDGECAST（CDN サービス）のため、IP アドレスからは不審な通信先かの判断は難しい
         auto_grade: false
+        explanation: |
+          解析環境の Windows 自体も、更新の確認や証明書の確認で Microsoft や CDN と通信する。サンドボックスの通信先には、マルウェアと関係のない通信も混ざる。
+          通信先をそのまま IoC としてブロックすると、正規の通信を止めてしまう。通信先が攻撃者のものかは、ドメイン名・通信の内容・ほかの情報源と合わせて判断する。
       - id: q4
         type: short
         prompt: NOTEPAD.exe で実行した脅迫のテキストのパスを確認してください
         answer: C:\n23qtiHmE.README.txt
         auto_grade: true
+        explanation: |
+          Behavioral の Processes で、NOTEPAD.EXE の起動の引数（開いたファイル）を確認する。
+          脅迫のテキスト（ランサムノート）のファイル名は、検体ごとにランダムな文字列が入ることが多い。暗号化されたフォルダに同じ名前のファイルが置かれる。
 
   - id: ch6-7
     kind: challenge
@@ -1158,6 +1284,8 @@ exercises:
         auto_grade: true
         pattern:
           - '(?=.*(?:2019\D0?9\D0?23(?!\d)|(?<!\d)0?23(?:st|nd|rd|th)?\s?sep[a-z]*\.?,?\s?2019|sep[a-z]*\.?\s?0?23(?:st|nd|rd|th)?,?\s?2019)).*'
+        explanation: |
+          グループのページの右上にある Created（作成日）で確認する。Last Modified（最終更新日）と合わせて、情報がいつ更新されたかを確認する。
       - id: q2
         type: short
         prompt: 本攻撃者グループの別名を確認してください
@@ -1238,6 +1366,9 @@ exercises:
         auto_grade: false
         volatile: true
         review: true
+        explanation: |
+          172.67.0.0/16 は Cloudflare のアドレス。Cloudflare などの CDN の後ろにあるサイトは、本当のサーバの IP アドレスが見えない。
+          位置情報（Ascension Island など）は、CDN のアドレスでは実際の場所と合わないことがある。IP アドレスで判断せず、ドメインや URL の単位で判断する。
       - id: q3
         type: short
         prompt: SSL 証明書の発行日付について確認してください
@@ -1246,6 +1377,8 @@ exercises:
         volatile: true
         accept:
           - 証明書の発行日時から攻撃開始の目安となる日付を把握する
+        explanation: |
+          urlscan の結果の証明書の情報、または crt.sh で確認する。フィッシングサイトは、攻撃を始める直前に証明書を取ることが多い。発行日は、攻撃が始まった時期の目安になる。
 
   # =========================== 3.4 コマンドラインツール ===========================
   - id: ch7-1
@@ -1351,6 +1484,8 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*noname\s?057).*'
+        explanation: |
+          Blackbird で見つかった SNS アカウントのプロフィールや投稿で確認する。グループ名の（16）まで含めて名乗っている。
       - id: q2
         type: long
         prompt: このグループの活動（主な攻撃の手法、日本を標的にした時期）を調べてください
