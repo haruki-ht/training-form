@@ -128,7 +128,7 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
         for e in exs:
             st = states.get((c.id, e.id)) or svc._state_dict(ev, None)
             sub = subs.get((c.id, e.id))
-            res = svc.ex_result(e, ans.get((c.id, e.id), {}), sub)
+            res = svc.ex_result(e, ans.get((c.id, e.id), {}), sub, revealed=st["revealed"])
             show = st["revealed"] or (ev["instant_feedback"] and sub and sub["status"] == "submitted")
             score = f"　正解を確認できた設問 {res['score']}/{res['total']}" if show and res["total"] else ""
             parts.append(f"<h3>{h(e.title)}<span class='badge'>{h(c.kind_label(e.kind))}</span>"

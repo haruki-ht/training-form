@@ -194,9 +194,11 @@ class Service:
         return grade(q, v) if is_answered(v) else False
 
     def ex_result(self, ex: Exercise, answers: dict[str, dict], sub: dict | None,
-                  review: set[str] | None = None) -> dict:
+                  review: set[str] | None = None, revealed: bool = False) -> dict:
         """1人×1演習の状態と得点。review（要採点の設問ID）を渡すと、提出済みで講師が ○／× を
-        まだ付けていない回答の数（pending）を数え、1 件以上なら状態を「採点待ち」にする。"""
+        まだ付けていない回答の数（pending）を数え、1 件以上なら状態を「採点待ち」にする。
+        revealed（受講者向けの表示だけで渡す）：解答公開後はもう提出できないので、未提出でも「入力中」のままにせず、
+        回答があれば採点結果、なければ未着手とする。記録（submissions）は変えない。"""
         marks = {q.id: self.correctness(q, answers.get(q.id)) for q in ex.questions}
         answered = sum(is_answered((answers.get(q.id) or {}).get("value")) for q in ex.questions)
         graded = [m for m in marks.values() if m is not None]
@@ -212,9 +214,9 @@ class Service:
                     pending += 1  # 要採点で ○／× 未付与 → 採点待ち
                 else:
                     unchecked += 1  # 要採点ではないが、講師がまだ ○／× を付けていない記述（印だけ出す）
-        if not sub and answered == 0:
+        if answered == 0 and (not sub or (revealed and not submitted)):
             status = "none"
-        elif not submitted:
+        elif not submitted and not revealed:
             status = "draft"
         elif pending:
             status = "pending"

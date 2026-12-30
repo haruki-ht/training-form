@@ -228,7 +228,7 @@ def p_state(request: Request):
             st = states.get((c.id, e.id)) or svc._state_dict(ev, None)
             if not st["visible"]:
                 continue
-            res = svc.ex_result(e, ans.get((c.id, e.id), {}), subs.get((c.id, e.id)))
+            res = svc.ex_result(e, ans.get((c.id, e.id), {}), subs.get((c.id, e.id)), revealed=st["revealed"])
             show = st["revealed"] or (ev["instant_feedback"] and res["status"] not in ("none", "draft"))
             status = res["p_status"] if show or res["status"] in ("none", "draft") else "submitted"
             exs.append({"id": e.id, "kind": e.kind, "title": e.title, "chapter": e.chapter, "minutes": e.minutes,
@@ -259,7 +259,7 @@ def p_exercise(request: Request, course: str, ex_id: str):
     p, ev, c, e, st = _p_exercise(request, course, ex_id)
     ans = svc.answers_of(p["id"], course).get((course, ex_id), {})
     sub = svc.submissions_of(p["id"]).get((course, ex_id))
-    res = svc.ex_result(e, ans, sub)
+    res = svc.ex_result(e, ans, sub, revealed=st["revealed"])
     from .content import field_marks, is_answered
     show = st["revealed"] or bool(ev["instant_feedback"] and sub and sub["status"] == "submitted")
     data: dict[str, Any] = {

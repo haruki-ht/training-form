@@ -667,6 +667,36 @@ def test_soft_miss(admin):
     admin.post(f"/admin/events/{eid}/delete", data={"confirm": "不一致"})
 
 
+def test_revealed_without_submit(admin):
+    """提出しないまま解答が公開されたら、受講者の画面では「入力中」のままにせず採点結果を出す。"""
+    store.reload()
+    r = admin.post("/admin/events", data={"name": "未提出公開", "courses": ["osint-advanced"], "default_visible": "1"})
+    eid = int(re.search(r"/admin/events/(\d+)", str(r.url)).group(1))
+    admin.post(f"/admin/events/{eid}/participants", data={"lines": "ns01"})
+    p = TestClient(app)
+    p.post("/login", data={"user_id": "ns01"})
+    def item(ex):
+        return next(e for e in p.get("/api/p/state").json()["courses"][0]["exercises"] if e["id"] == ex)
+    def reveal(ex, v):
+        admin.post(f"/api/a/events/{eid}/ex/osint-advanced/{ex}/state", json={"revealed": v}, headers=H)
+    u = "/api/p/ex/osint-advanced/ch1-1"
+    p.put(u, json={"values": {"q3": "2025年7月20日"}, "submit": False}, headers=H)
+    p.put("/api/p/ex/osint-advanced/ch1-2", json={"values": {"q2": ""}, "submit": False}, headers=H)
+    assert item("ch1-1")["status"] == "draft"
+    reveal("ch1-1", True); reveal("ch1-2", True)
+    x, d = item("ch1-1"), p.get(u).json()
+    assert x["status"] == d["status"] == "partial" and x["score"] == 1 and d["submitted"] is False
+    assert item("ch1-2")["status"] == "none"  # 空のまま公開されたもの
+    assert "入力中" not in p.get("/p/download").text
+    # 講師の画面では未提出と分かる。公開を取り消せば続きを書いて提出できる
+    row = admin.get(f"/api/a/events/{eid}/board?course=osint-advanced").json()["rows"][0]
+    assert row["cells"]["ch1-1"]["status"] == "draft"
+    reveal("ch1-1", False)
+    assert item("ch1-1")["status"] == "draft"
+    assert p.put(u, json={"values": {}, "submit": True}, headers=H).status_code == 200
+    admin.post(f"/admin/events/{eid}/delete", data={"confirm": "未提出公開"})
+
+
 def test_filename_review(admin):
     """「登録時のファイル名」は要採点：講師が付けるまで採点待ち、付けたら正誤に反映。"""
     store.reload()
