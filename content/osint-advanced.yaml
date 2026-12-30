@@ -1931,6 +1931,8 @@ exercises:
       旧ハンズオン6（Phobos、2024年2月の注意喚起）を、2026年8月公開の Gunra の注意喚起に差し替え。
       旧 Q2・Q4・Q6（ドメインの作成日、逆引き Whois、メールサービスの種類）は Whoxy などの Whois 調査が前提のため削除し、ransomware.live・GreyNoise・AbuseIPDB を使う問いにした。
       解答例は 2026年12月18日時点（Q4 の割り当て国と GreyNoise は 12月23日）。講座前に再確認する。
+      Q5（2026-12-30 変更）：注意喚起の Table 4 の4つから2つに絞って表にした。外したもの：もう1つの main.exe 834efe9b392c6c000877ea5613a079445affc16fe8af5997d68c55cafc95e5d1、msmp.exe a82e496b7b5279cb6b93393ec167dd3f50aff1557366784b25f9e51cb23689d9
+      Q4（2026-12-30 変更）：11個の IP アドレスから、国の異なる3つに絞って表にした。外したもの：70.36.99[.]82（米国、Perfect International。GreyNoise は観測なし）、67.43.53[.]10（米国、ColoGuys）、211.21.210[.]181（台湾、中華電信 HiNet）、182.204.21[.]240・182.204.16[.]112・123.244.187[.]144・182.204.39[.]118・123.246.37[.]108（中国、China Telecom 遼寧省）
     questions:
       - id: q1
         type: long
@@ -1962,35 +1964,39 @@ exercises:
         auto_grade: false
         explanation: GreyNoise で cve:CVE-2024-55591 を検索すると、今も脆弱性を狙う通信が観測されているかを確認できる
       - id: q4
-        type: long
-        prompt: IP アドレス（2025年11〜12月）の割り当て国と、GreyNoise・AbuseIPDB での現状を確認してください
-        answer: |
-          割り当て国（組織）
-          ・日本：103.125.234[.]14（Owl Limited）
-          ・米国：70.36.99[.]82（Perfect International）、67.43.53[.]10（ColoGuys）
-          ・台湾：211.21.210[.]181（中華電信 HiNet）
-          ・中国：123.184.143[.]105、182.204.21[.]240、182.204.16[.]112、123.244.187[.]144、182.204.39[.]118、123.246.37[.]108（いずれも China Telecom 遼寧省）
-          ・イタリア：91.201.66[.]146（Melbikomas UAB。登録上の国で、組織はリトアニアの企業）
-          GreyNoise：103.125.234[.]14 と 70.36.99[.]82 は観測なし。ほかは講座前に確認して記入
-          AbuseIPDB：報告件数・最終報告日は講座前に確認して記入
+        type: grid_text
+        prompt: 注意喚起に記載された IP アドレスのうち、次の3つ（2025年11〜12月に使用）の割り当て国と、GreyNoise・AbuseIPDB での現状を確認してください
+        input_hint: 現状は「観測なし」「報告10件（最終 2026/1/1）」のように短く記入してください
+        rows: ["103.125.234[.]14", "123.184.143[.]105", "91.201.66[.]146"]
+        columns: [国, GreyNoise, AbuseIPDB]
+        answer: |-
+          103.125.234[.]14：日本（Owl Limited）／観測なし／講座前に確認して記入
+          123.184.143[.]105：中国（China Telecom 遼寧省）／講座前に確認して記入／講座前に確認して記入
+          91.201.66[.]146：イタリア（Melbikomas UAB）／講座前に確認して記入／講座前に確認して記入
         auto_grade: false
         volatile: true
         explanation: |
-          2025年11月〜12月の IP アドレス：103.125.234[.]14、70.36.99[.]82、211.21.210[.]181、123.184.143[.]105、182.204.21[.]240、182.204.16[.]112、123.244.187[.]144、182.204.39[.]118、67.43.53[.]10、123.246.37[.]108、91.201.66[.]146
-
-          注意喚起にも「過去の IP アドレスの可能性があるため、ブロックする前に確認する」とある。
+          ・日本の IP アドレスも攻撃に使われている。国だけで安全とは判断できない
+          ・91.201.66[.]146 は、登録上の国はイタリアだが、組織（Melbikomas UAB）はリトアニアの企業。割り当て国は、攻撃者のいる場所を示すものではない
+          ・注意喚起にも「過去の IP アドレスの可能性があるため、ブロックする前に確認する」とある。使われたのは約1年前なので、今の状況を確認してから判断する
       - id: q5
-        type: long
-        prompt: ハッシュ値を VirusTotal・MalwareBazaar で検索し、検知状況と初観測日を確認してください
-        answer: 講座前に確認して記入（VirusTotal の検知数・初観測日、MalwareBazaar の登録の有無）
+        type: grid_text
+        prompt: |-
+          注意喚起に記載された次の2つのファイルのハッシュ値（SHA256）を VirusTotal・MalwareBazaar で検索し、検知状況と初回登録日を確認してください
+          main.exe：2dc70a12d158d437e45a55b1d52f3d61c6082a1e1667573302ba3b62813e2751
+          cryptor.exe：91f8fc7a3290611e28a35a403fd815554d9d856006cc2ee91ccdb64057ae53b0
+        input_hint: 初回登録日は VirusTotal の First Submission、MalwareBazaar は登録の有無を記入してください
+        rows: [main.exe, cryptor.exe]
+        columns: [VirusTotal の検知数, 初回登録日, MalwareBazaar]
+        answer: |-
+          main.exe：講座前に確認して記入／講座前に確認して記入／講座前に確認して記入
+          cryptor.exe：講座前に確認して記入／講座前に確認して記入／講座前に確認して記入
         auto_grade: false
         volatile: true
         explanation: |
-          SHA256（注意喚起の Table 4）
-          ・main.exe（OneDrive／SharePoint からの持ち出し）：2dc70a12d158d437e45a55b1d52f3d61c6082a1e1667573302ba3b62813e2751
-          ・main.exe（同上）：834efe9b392c6c000877ea5613a079445affc16fe8af5997d68c55cafc95e5d1
-          ・cryptor.exe：91f8fc7a3290611e28a35a403fd815554d9d856006cc2ee91ccdb64057ae53b0
-          ・msmp.exe：a82e496b7b5279cb6b93393ec167dd3f50aff1557366784b25f9e51cb23689d9
+          ・main.exe は、OneDrive・SharePoint からデータを持ち出すために使われたファイル（注意喚起の Table 4）
+          ・初回登録日は VirusTotal に初めて登録された日で、作成日や攻撃に使われた日とは限らない
+          ・登録がないことは、安全という意味ではない
       - id: q6
         type: long
         prompt: 上記を踏まえ、自組織で優先して実施する対策を検討してください

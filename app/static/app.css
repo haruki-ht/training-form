@@ -207,7 +207,7 @@ table.qa th{font-weight:500!important;color:var(--ink)!important;font-size:14px!
 .hint pre{white-space:pre-wrap;word-break:break-all;margin:4px 0 0;font-family:inherit;font-size:13.5px}
 .q{border-top:1px solid var(--rule);padding:22px 0}
 .ex-head+.q,.ctx+.q,.hint+.q,p.flash+.q{border-top:none;padding-top:8px}
-.q .prompt{font-weight:600;font-size:15px;line-height:1.65;margin-bottom:12px;white-space:pre-wrap;display:flex;gap:10px}
+.q .prompt{overflow-wrap:anywhere;font-weight:600;font-size:15px;line-height:1.65;margin-bottom:12px;white-space:pre-wrap;display:flex;gap:10px}
 .q .num{flex:none;min-width:30px;height:22px;margin-top:1px;border-radius:var(--r-chip);background:var(--accent-soft);color:var(--accent-ink);
   font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:var(--r-ctl);cursor:pointer;
