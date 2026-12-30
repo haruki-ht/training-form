@@ -1777,13 +1777,16 @@ exercises:
         columns: [登録の有無と内容]
         answer: |
           ① 103.155.27[.]78：記録なし
-          ② 71.6.165[.]200：IoTマルウェア(mirai, mozi)の配布元として記録あり
+          ② 71.6.165[.]200：記録なし（検索結果に出るのは別の IP アドレス）
           ③ 108.165.95[.]35：IoTマルウェア(mirai, gafgyt)の配布元として記録あり
           ④ 66.249.66[.]1：記録なし
           ⑤ 34.9.54[.]183：IoTマルウェア(mirai, mozi),CoinMiner,Worm の配布元として記録あり
         auto_grade: false
         volatile: true
-        explanation: ③ は URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録されている。チャレンジ6-3 と同じホスト
+        explanation: |
+          ③ は URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録されている。チャレンジ6-3 と同じホスト。
+          URLhaus の検索では、文字の一部が一致しただけの別の IP アドレスも表示される。② の検索結果に出るのは別の IP アドレスの登録である。
+          URL のホスト名が、調査対象の IP アドレスと完全に一致するかを必ず確認する。
       - id: q6
         type: grid_text
         prompt: Q6. 各 IP アドレスへの対応（ブロック・監視・対応不要）と根拠を記載してください
