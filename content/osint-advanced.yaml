@@ -1824,7 +1824,8 @@ exercises:
     note: |
       レポート（ENKI WhiteHat、2026年8月20日公開）は旧ハンズオン5 と同じ。
       Q5 に「現在の状況の確認」（GreyNoise・AbuseIPDB・abuse.ch）を追加し、旧 Q5・Q6 を整理。レポートの IoC が今もブロック対象として有効かを評価する（基礎講座 2.1 情報の鮮度）。
-      Q2：レポートは国ごとのファイルの対応を明記していないため、どのファイルを解答とするか講座前に決めておく。ほかの候補：米国のホルムズ逆封鎖は中国に効いている.lnk（a2191f29f58b9f0cb576b7459ed6680d）、5月9日資料.pdf.lnk（pattern.zip 内、e7da02737751f2f171aed28694b9554e）
+      Q2・Q3（2026-12-30 変更）：1組だけの欄から表に変更し、日本語のファイル3つをすべて解答とした。ファイルとハッシュ値・通信先の対応はレポートで確認済み。
+      Q4：レポートの他のファイルと区別するため「レポートに記載のない」と明記。解答のファイル名がレポートにないことは確認済み。VirusTotal の結果は講座前に確認する。
       Q5：割り当て地域は講座前に確認する（基礎講座の Whois・IP アドレスの調べ方）。
     questions:
       - id: q1
@@ -1834,37 +1835,45 @@ exercises:
         auto_grade: false
         explanation: Outlook のメール収集スクリプトは 2026年1月1日以降のメールが対象
       - id: q2
-        type: fields
-        prompt: Q2. 日本を対象とした攻撃で悪用されたファイル名とハッシュ値を確認してください（アーカイブを除く）
-        fields:
-          - id: file
-            label: ファイル名
-            answer: "習氏は何をしに平壌に行ったのか.lnk"
-          - id: hash
-            label: ハッシュ値
-            answer: "cac69a696fc155717dabe641f22db0c9（MD5）"
+        type: grid_text
+        prompt: Q2. 日本を対象とした攻撃で悪用されたと考えられるファイル名とハッシュ値を確認してください（アーカイブを除く）
+        input_hint: 見つかった分だけ記入してください（順不同。すべての行を埋める必要はありません）
+        rows: [1件目, 2件目, 3件目, 4件目, 5件目]
+        columns: [ファイル名, ハッシュ値]
+        answer: |-
+          1件目：習氏は何をしに平壌に行ったのか.lnk／cac69a696fc155717dabe641f22db0c9（MD5）
+          2件目：米国のホルムズ逆封鎖は中国に効いている.lnk／a2191f29f58b9f0cb576b7459ed6680d（MD5）
+          3件目：5月9日資料.pdf.lnk／e7da02737751f2f171aed28694b9554e（MD5）
         auto_grade: false
         explanation: |
-          レポート記載の日本語のファイル（MD5）
-          ・習氏は何をしに平壌に行ったのか.lnk：cac69a696fc155717dabe641f22db0c9
-          ・米国のホルムズ逆封鎖は中国に効いている.lnk：a2191f29f58b9f0cb576b7459ed6680d
-          ・5月9日資料.pdf.lnk（pattern.zip 内）：e7da02737751f2f171aed28694b9554e
-
-          SHA256 は VirusTotal で確認できる。
+          レポートに記載された、日本語のファイル名の LNK ファイルは3つある。レポートは国ごとのファイルの対応を明記していないため、ファイル名の言語からの推測になる。
+          「習氏は何をしに平壌に行ったのか.lnk」は、日本語のおとり文書（JINF.pdf）を開くことも書かれている。
+          SHA256 は、MD5 を VirusTotal で検索すると確認できる。
       - id: q3
-        type: short
-        prompt: Q3. Q2 で回答したファイルを実行した場合の通信先を確認してください
-        input_hint: '複数ある場合はカンマ（,）で区切って入力（順不同）'
-        answer: http[:]//103.77.242[.]187/JINF.pdf ／ http[:]//103.77.242[.]187/logo.png
+        type: grid_text
+        prompt: Q3. Q2 で回答した各ファイルを実行した場合の通信先を確認してください
+        input_hint: 行は Q2 の番号に合わせてください。1つのファイルに複数ある場合はカンマ（,）で区切って入力してください
+        rows: [1件目, 2件目, 3件目, 4件目, 5件目]
+        columns: [通信先]
+        answer: |-
+          1件目：http[:]//103.77.242[.]187/JINF.pdf, http[:]//103.77.242[.]187/logo.png, http[:]//103.77.242[.]187/view.php?type=apple&seed=<MACアドレス>
+          2件目：84.247.145[.]65
+          3件目：160.187.147[.]119
         auto_grade: false
-        explanation: レポートと VirusTotal（Relations、Behavior）で確認する。日本語のおとり文書 JINF.pdf は 103.77.242[.]187 から取得される
+        explanation: |
+          番号は Q2 の解答の順。
+          ・1件目：LNK がおとり文書（JINF.pdf）と次のスクリプト（logo.png）を取得し、その後 view.php と通信する。拡張子が .png でも画像とは限らない（bot.vbe という名前で保存して実行される）
+          ・2件目・3件目：レポートの表に C&C サーバの IP アドレスが記載されている
+          VirusTotal の Relations・Behavior でも確認する。
       - id: q4
         type: long
-        prompt: Q4. Q3 の通信先と通信する、日本向けと思われる他のファイル名とハッシュ値を確認してください（アーカイブを除く）
+        prompt: Q4. Q3 の通信先と通信する、レポートに記載のない日本向けと思われるファイル名とハッシュ値を確認してください（アーカイブを除く）
         answer: ファイル名：新段階に入った日印の戦略的関係.pdf.lnk ／ ハッシュ値：44dc1939dcaea681f5c39ed6f5f81a80ca5f59e72be7f938ac3afe5adb484042
         auto_grade: false
         volatile: true
-        explanation: VirusTotal で Q3 の IP アドレスの Relations（Communicating Files）を確認する
+        explanation: |
+          VirusTotal で Q3 の IP アドレスの Relations（Communicating Files）を確認する。
+          レポートの IoC を起点に、レポートに載っていない関連ファイルを見つける（ピボット）。
       - id: q5
         type: long
         prompt: Q5. レポートの不正な通信先の割り当て地域と、GreyNoise・AbuseIPDB・abuse.ch での現状を確認してください
