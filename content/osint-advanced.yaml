@@ -1548,7 +1548,7 @@ exercises:
     questions:
       - id: q1
         type: short
-        prompt: Q1. 対象ドメインが登録された日時を確認してください
+        prompt: 対象ドメインが登録された日時を確認してください
         answer: '2025-11-24T11:56:46Z'
         auto_grade: true
         explanation: 参考：whois kjarz[.]com
@@ -1558,7 +1558,7 @@ exercises:
           - 2025-11-24 11:56:46 (UTC)
       - id: q2
         type: short
-        prompt: Q2. 対象ドメインに割り当てられた IP アドレスを確認してください（2025年）
+        prompt: 対象ドメインに割り当てられた IP アドレスを確認してください（2025年）
         answer: 88.214.50[.]121
         auto_grade: true
         volatile: true
@@ -1567,7 +1567,7 @@ exercises:
           - '(?=.*88\.214\.50\.121).*'
       - id: q3
         type: short
-        prompt: Q3. 対象ドメインに発行された SSL/TLS 証明書の有効期間を確認してください
+        prompt: 対象ドメインに発行された SSL/TLS 証明書の有効期間を確認してください
         answer: 2025-11-24 11:13:01 〜 2026-02-22 11:13:00（UTC）
         auto_grade: true
         volatile: true
@@ -1577,7 +1577,7 @@ exercises:
           - Nov 24 11:13:01 2025 GMT-Feb 22 11:13:00 2026 GMT
       - id: q4
         type: short
-        prompt: Q4. サイトにアクセスした時にコピーされたコードからアクセスした可能性があるファイルのハッシュ値を確認してください
+        prompt: サイトにアクセスした時にコピーされたコードからアクセスした可能性があるファイルのハッシュ値を確認してください
         placeholder: SHA-256
         answer: 086d9294348d95feb9f740db515f9708d2ab76cfa15815b7c7f79122932900de
         auto_grade: true
@@ -1586,7 +1586,7 @@ exercises:
           https://www.virustotal.com/gui/file/086d9294348d95feb9f740db515f9708d2ab76cfa15815b7c7f79122932900de
       - id: q5
         type: short
-        prompt: Q5. Q4 のファイルが実行された場合にアクセスする可能性がある URL を解答してください
+        prompt: Q4 のファイルが実行された場合にアクセスする可能性がある URL を解答してください
         answer: https[:]//kjarz[.]com/BMUAUFKZ.msi
         accept: ["https://kjarz.com/BMUAUFKZ.msi"]
         auto_grade: true
@@ -1595,7 +1595,7 @@ exercises:
           https://www.virustotal.com/gui/file/086d9294348d95feb9f740db515f9708d2ab76cfa15815b7c7f79122932900de
       - id: q6
         type: long
-        prompt: Q6. Q5 のファイルのハッシュ値と、実行時に接続する可能性がある IP アドレスとポート番号（正規サービスを除く）を解答してください
+        prompt: Q5 のファイルのハッシュ値と、実行時に接続する可能性がある IP アドレスとポート番号（正規サービスを除く）を解答してください
         answer: ハッシュ値：8986d305ceed84c8dbc430ae7caf31b645f22fe5c4c29bca869eaee9abc46585 ／ 通信先：212.11.64[.]95:56001
         auto_grade: false
         explanation: https://www.virustotal.com/gui/file/8986d305ceed84c8dbc430ae7caf31b645f22fe5c4c29bca869eaee9abc46585/behavior
@@ -1622,14 +1622,14 @@ exercises:
     questions:
       - id: q1
         type: single
-        prompt: Q1. 対象ファイルは不審ですか？
+        prompt: 対象ファイルは不審ですか？
         options: {A: 不審である, B: 不審ではない}
         answer: A
         auto_grade: true
         explanation: MalwareBazaar に悪性の検体として登録されている
       - id: q2
         type: long
-        prompt: Q2. 不審と判断した理由（ファミリー名とその根拠）を教えてください
+        prompt: 不審と判断した理由（ファミリー名とその根拠）を教えてください
         answer: |
           ファミリー名：Phantom Stealer（phantom_stealer）
           根拠：MalwareBazaar の Vendor Threat Intelligence（Triage：phantom_stealer、スコア 10/10）、YARA Signatures（JPCERT/CC の malware_PhantomStealer など）、VirusTotal の検知
@@ -1637,7 +1637,7 @@ exercises:
         volatile: true
       - id: q3
         type: long
-        prompt: Q3. 送付に使われたメールの送信元・件名・添付ファイル名を確認してください
+        prompt: 送付に使われたメールの送信元・件名・添付ファイル名を確認してください
         answer: |
           送信元：M.Bhatia <info@secq8[.]com>（なりすましの可能性）、Received：216.131.77[.]250
           件名：RFQ SECQ8 PO#_30VB09_Materials&Specification
@@ -1646,7 +1646,7 @@ exercises:
         explanation: MalwareBazaar の Reporter のコメント（Malicious email）に、メールの情報が記載されている
       - id: q4
         type: long
-        prompt: Q4. 対象ファイルが動作した際の挙動（窃取される情報など）を、公開されているサンドボックスの解析結果や、ファミリー名で見つかる解説記事から調査してください（検体は実行しないでください）
+        prompt: 対象ファイルが動作した際の挙動（窃取される情報など）を、公開されているサンドボックスの解析結果や、ファミリー名で見つかる解説記事から調査してください（検体は実行しないでください）
         answer: |
           [この検体の解析結果]
           ・永続化（persistence）のタグが付いている（端末を再起動しても動き続けるおそれがある）
@@ -1667,14 +1667,14 @@ exercises:
           Splunk：https://www.splunk.com/en_us/blog/security/phantom-stealer-shellcode-steganography-credential-theft.html
       - id: q5
         type: long
-        prompt: Q5. 対象ファイルの通信先を特定してください
+        prompt: 対象ファイルの通信先を特定してください
         answer: mail.taikei-rmc-co[.]biz (103.253.42[.]215)
         auto_grade: false
         volatile: true
         explanation: MalwareBazaar の Intelligence の Behaviour や、サンドボックス（Triage など）の解析結果で確認する
       - id: q6
         type: long
-        prompt: Q6. 感染した端末と利用者への対応を検討してください
+        prompt: 感染した端末と利用者への対応を検討してください
         answer: |
           ・端末の隔離と駆除
           ・ブラウザに保存していたパスワードの変更
@@ -1715,7 +1715,7 @@ exercises:
     questions:
       - id: q1
         type: grid_text
-        prompt: Q1. 各 IP アドレスの割り当て組織と国を確認してください
+        prompt: 各 IP アドレスの割り当て組織と国を確認してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [割り当て組織, 国]
         answer: |-
@@ -1729,7 +1729,7 @@ exercises:
         explanation: ② は割り当て組織だけでは Shodan と分からないため、逆引きも確認する。④ は Google の検索クローラ（逆引き crawl-66-249-66-1.googlebot.com）、⑤ は Google Cloud（逆引き *.bc.googleusercontent.com）。国や組織は IP アドレスの割り当て情報で、利用者とは限らない
       - id: q2
         type: grid_text
-        prompt: Q2. GreyNoise で、無差別なスキャンや正規の業務サービスに該当するか確認してください
+        prompt: GreyNoise で、無差別なスキャンや正規の業務サービスに該当するか確認してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [分類・Actor, 該当するか]
         answer: |
@@ -1743,7 +1743,7 @@ exercises:
         explanation: 観測されていない（noise：false）ことは安全という意味ではない。GreyNoise のセンサーに届いていないだけで、特定の相手だけを狙っている可能性もある
       - id: q3
         type: grid_text
-        prompt: Q3. AbuseIPDB で、悪用報告の件数と主な内容を確認してください
+        prompt: AbuseIPDB で、悪用報告の件数と主な内容を確認してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [報告件数, 主な内容]
         answer: |
@@ -1760,7 +1760,7 @@ exercises:
           ⑤ のスコアが 0% なのは、最近の報告がないため。スコアは悪用が止まると時間とともに下がるもので、過去の報告が誤りだったという意味ではない。
       - id: q4
         type: grid_text
-        prompt: Q4. Shodan で、稼働しているポート・サービスを確認してください
+        prompt: Shodan で、稼働しているポート・サービスを確認してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [ポート・サービス]
         answer: |-
@@ -1773,7 +1773,7 @@ exercises:
         volatile: true
       - id: q5
         type: grid_text
-        prompt: Q5. URLhaus・MalwareBazaar で、マルウェアの配布元などの登録を確認してください
+        prompt: URLhaus・MalwareBazaar で、マルウェアの配布元などの登録を確認してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [登録の有無と内容]
         answer: |
@@ -1791,7 +1791,7 @@ exercises:
           ホストのページ（https://urlhaus.abuse.ch/host/<IPアドレス>/）を直接開くと、その IP アドレスの登録だけを確認できる。
       - id: q6
         type: grid_text
-        prompt: Q6. 各 IP アドレスへの対応（ブロック・監視・対応不要）と根拠を記載してください
+        prompt: 各 IP アドレスへの対応（ブロック・監視・対応不要）と根拠を記載してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [対応, 根拠]
         answer: |-
@@ -1830,7 +1830,7 @@ exercises:
     questions:
       - id: q1
         type: long
-        prompt: Q1. 本攻撃者グループが関連する地域、攻撃対象とする地域、攻撃の発生時期を確認してください
+        prompt: 本攻撃者グループが関連する地域、攻撃対象とする地域、攻撃の発生時期を確認してください
         answer: 北朝鮮に関連する Kimsuky。攻撃対象は韓国・日本。2026年前半に観測
         auto_grade: false
         explanation: Outlook のメール収集スクリプトは 2026年1月1日以降のメールが対象
@@ -1922,7 +1922,7 @@ exercises:
     questions:
       - id: q1
         type: long
-        prompt: Q1. Gunra の観測開始時期と、攻撃の手口（提供形態・恐喝の方法）を確認してください
+        prompt: Gunra の観測開始時期と、攻撃の手口（提供形態・恐喝の方法）を確認してください
         answer: |
           2025年4月に FBI が初観測。2022年に流出した Conti のソースコードを基にしている。2026年初めから RaaS（アフィリエイトプログラム）として提供
           二重恐喝（データを窃取してから暗号化し、リークサイトで公開すると脅す。データの販売も行う）。身代金要求文を各フォルダに置き、5〜7日以内に qTox で連絡するよう求める
@@ -1930,7 +1930,7 @@ exercises:
         explanation: AhnLab などが北朝鮮の Lazarus との関連を指摘している
       - id: q2
         type: long
-        prompt: Q2. ransomware.live で、被害組織の件数・国・業種の傾向と最後の被害公開日を確認してください
+        prompt: ransomware.live で、被害組織の件数・国・業種の傾向と最後の被害公開日を確認してください
         answer: |
           被害組織 54件、28か国。上位は韓国 6、ブラジル 6、スペイン 4、ウルグアイ・タイ・香港 各3（日本は上位10か国に入っていない）
           業種は製造 13、専門サービス 9、医療 8、テクノロジー 6
@@ -1943,7 +1943,7 @@ exercises:
           リークサイトに公開された被害のみが載る。身代金を支払った組織などは載らない点に注意（基礎講座：事実と推測を分ける）。
       - id: q3
         type: long
-        prompt: Q3. 初期侵入で悪用された脆弱性（CVE）と対象製品、自組織で確認すべき点を整理してください
+        prompt: 初期侵入で悪用された脆弱性（CVE）と対象製品、自組織で確認すべき点を整理してください
         answer: |
           CVE-2024-55591、CVE-2025-24472（いずれも FortiOS・FortiProxy の認証回避）。悪用後に super-user 権限のアカウント「forticloud-sync」が作成される
           自組織で確認すべき点：FortiGate などのバージョン、管理画面がインターネットに公開されていないか（Shodan で自組織の IP アドレスを確認）、身に覚えのない管理者アカウント、SSL-VPN の初期パスワード・ロックアウト設定
@@ -1951,7 +1951,7 @@ exercises:
         explanation: GreyNoise で cve:CVE-2024-55591 を検索すると、今も脆弱性を狙う通信が観測されているかを確認できる
       - id: q4
         type: long
-        prompt: Q4. IP アドレス（2025年11〜12月）の割り当て国と、GreyNoise・AbuseIPDB での現状を確認してください
+        prompt: IP アドレス（2025年11〜12月）の割り当て国と、GreyNoise・AbuseIPDB での現状を確認してください
         answer: |
           割り当て国（組織）
           ・日本：103.125.234[.]14（Owl Limited）
@@ -1969,7 +1969,7 @@ exercises:
           注意喚起にも「過去の IP アドレスの可能性があるため、ブロックする前に確認する」とある。
       - id: q5
         type: long
-        prompt: Q5. ハッシュ値を VirusTotal・MalwareBazaar で検索し、検知状況と初観測日を確認してください
+        prompt: ハッシュ値を VirusTotal・MalwareBazaar で検索し、検知状況と初観測日を確認してください
         answer: 講座前に確認して記入（VirusTotal の検知数・初観測日、MalwareBazaar の登録の有無）
         auto_grade: false
         volatile: true
@@ -1981,7 +1981,7 @@ exercises:
           ・msmp.exe：a82e496b7b5279cb6b93393ec167dd3f50aff1557366784b25f9e51cb23689d9
       - id: q6
         type: long
-        prompt: Q6. 上記を踏まえ、自組織で優先して実施する対策を検討してください
+        prompt: 上記を踏まえ、自組織で優先して実施する対策を検討してください
         answer: |
           1. Fortinet 製品の修正プログラム適用と、管理者アカウントの棚卸し（forticloud-sync の有無）
           2. VPN・Web メール・重要システムの多要素認証、初期パスワードの変更
