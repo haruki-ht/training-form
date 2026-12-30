@@ -4,8 +4,11 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
+from html import escape as h
 
-from .content import Course, MODES, value_text
+from .answer_pdf import grid_text_cells
+from .content import Course, MODES, Question, value_text
 from .db import DB, fmt_time
 from .service import Service
 
@@ -91,25 +94,92 @@ def answer_key_md(c: Course, only_volatile: bool = False) -> str:
 
 
 CSS = """
-body{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;color:#1a1a1c;max-width:960px;margin:2rem auto;
-padding:0 1rem;line-height:1.7}
-h1{font-size:1.5rem;border-bottom:3px solid #0017c1;padding-bottom:.3rem}h2{font-size:1.25rem;margin-top:2.5rem;
-background:#e8f1fe;padding:.3rem .6rem}h3{font-size:1.05rem;margin-top:1.8rem;border-left:5px solid #0017c1;
-padding-left:.5rem}.meta{color:#555;font-size:.9rem}.ctx{white-space:pre-wrap;background:#f2f2f2;padding:.6rem;
-border-radius:6px;font-size:.92rem;word-break:break-all}table{border-collapse:collapse;width:100%;margin:.4rem 0}
-td,th{border:1px solid #ccc;padding:.35rem .5rem;vertical-align:top;font-size:.92rem}th{background:#f6f6f6;
-text-align:left;width:32%}.ans{white-space:pre-wrap;word-break:break-all}.ok{color:#197a4b;font-weight:bold}
-.ng{color:#c0151b;font-weight:bold}.key{color:#0017c1;white-space:pre-wrap}.exp{color:#333;font-size:.88rem}.badge{display:inline-block;
-font-size:.8rem;padding:0 .5rem;border-radius:9px;background:#eee;margin-left:.4rem}
+*{box-sizing:border-box}
+body{font-family:"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif;color:#1f2937;max-width:960px;margin:2rem auto;
+padding:0 1rem;line-height:1.7;overflow-wrap:anywhere}
+h1{font-size:1.5rem;border-bottom:3px solid #0017c1;padding-bottom:.3rem}
+h2{font-size:1.25rem;margin-top:2.5rem;background:#e8f1fe;padding:.3rem .6rem}
+h3{font-size:1.1rem;margin:2.2rem 0 .4rem;border-left:5px solid #0017c1;padding-left:.5rem}
+.meta{color:#555;font-size:.88rem}
+.badge{display:inline-block;font-size:.78rem;font-weight:normal;padding:0 .5rem;border-radius:9px;background:#eee;margin-left:.4rem}
+.ctx{white-space:pre-wrap;background:#f3f4f6;padding:.6rem .8rem;border-radius:6px;font-size:.92rem}
+.q{border:1px solid #d1d5db;border-radius:8px;margin:.8rem 0;padding:.8rem 1rem}
+.qp{display:flex;gap:.6rem;font-weight:bold;margin-bottom:.5rem}
+.qp span:last-child{white-space:pre-wrap;min-width:0}
+.num{flex:none;color:#0017c1}
+.sec{margin-top:.6rem;padding:.5rem .75rem;border-radius:6px;font-size:.94rem}
+.lab{font-size:.8rem;font-weight:bold;color:#4b5563;margin-bottom:.15rem}
+.ans{background:#f6f7f9}.key{background:#e8f1fe}.key .lab{color:#0017c1}.exp{border:1px solid #e5e7eb}
+.txt{white-space:pre-wrap}
+.sec p{margin:0 0 .3rem}.sec p:last-child{margin-bottom:0}
+.sec ul{margin:.1rem 0 .4rem;padding-left:1.3em}.sec li{margin:.15rem 0}
+.ok{color:#197a4b;font-weight:bold}.ng{color:#c0151b;font-weight:bold}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;margin:.2rem 0;background:#fff}
+th,td{border:1px solid #cbd0d8;padding:.3rem .6rem;vertical-align:top;text-align:left;font-size:.88rem;min-width:5.5rem}
+th{background:#f6f6f6}
 .memo{background:#fffbe6;border:1px solid #e6d58a;border-radius:6px;padding:.5rem .7rem;margin:.6rem 0}
-.memo div{white-space:pre-wrap;word-break:break-all;font-size:.92rem}
-@media print{h2{break-before:page}}
+.memo div{white-space:pre-wrap;font-size:.92rem}
+@media print{body{margin:0;max-width:none}h2~h2{break-before:page}h3{break-after:avoid}.q{break-inside:avoid}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 """
+
+
+def _table(head: list[str], rows: list[tuple[str, list[str]]]) -> str:
+    th = "<tr><th></th>" + "".join(f"<th>{h(c)}</th>" for c in head) + "</tr>" if head else ""
+    return "<div class='tw'><table>" + th + "".join(
+        f"<tr><th>{h(r)}</th>" + "".join(f"<td>{h(v)}</td>" for v in cells) + "</tr>" for r, cells in rows) + "</table></div>"
+
+
+def _grid(q: Question, value) -> str:
+    """選択の表（grid）を「行・選んだもの」の表にする。"""
+    lab = {c["key"]: c["label"] for c in q.columns}
+    def name(k) -> str:
+        return f"{k}：{lab[k]}" if lab.get(k, k) != k else str(k)
+    return _table([], [(r, [name(value[r])]) for r in q.rows if value.get(r)])
+
+
+def _answer_html(q: Question, value) -> str:
+    """受講者の回答。表の設問は表のまま、ほかは入力した改行のまま出す。"""
+    text = value_text(q, value)
+    if not text:
+        return "<span class='meta'>（未回答）</span>"
+    if q.type == "grid_text" and isinstance(value, dict):
+        rows = [(r, [str(value[r].get(c["key"]) or "—") for c in q.columns])
+                for r in q.rows if isinstance(value.get(r), dict) and any(value[r].values())]
+        return _table([c["label"] for c in q.columns], rows)
+    if q.type == "grid" and isinstance(value, dict):
+        return _grid(q, value)
+    return f"<div class='txt'>{h(text)}</div>"
+
+
+def _text_html(text: str) -> str:
+    """答え・解説の文：「・」で始まる行は箇条書き、ほかの行は段落にする（画面の fbText と同じ）。"""
+    out, ul = [], False
+    for line in text.split("\n"):
+        m = re.match(r"\s*[・•\-]\s*(.*)$", line)
+        if ul and not m:
+            out.append("</ul>")
+        if m and not ul:
+            out.append("<ul>")
+        ul = bool(m)
+        if m:
+            out.append(f"<li>{h(m[1])}</li>")
+        elif line.strip():
+            out.append(f"<p>{h(line)}</p>")
+    return "".join(out) + ("</ul>" if ul else "")
+
+
+def _key_html(q: Question, text: str) -> str:
+    if q.type == "grid_text" and (rows := grid_text_cells(q, text)):
+        return _table([c["label"] for c in q.columns], rows)
+    if q.type == "grid" and isinstance(q.answer, dict):
+        return _grid(q, q.answer)
+    return _text_html(text)
 
 
 def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
     """受講者の解答を 1 枚の HTML にする（外部ファイルなし。IoC はリンクにしない）。"""
-    from html import escape as h
     ans = svc.answers_of(p["id"])
     subs = svc.submissions_of(p["id"])
     notes = svc.notes_of(p["id"])
@@ -137,27 +207,26 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
                 parts.append(f"<p class='meta'>提出：{h(fmt_time(sub['submitted_at']))}{h(score)}</p>")
             if e.context:
                 parts.append(f"<div class='ctx'>{h(e.context)}</div>")
-            parts.append("<table>")
-            for q in e.questions:
+            for i, q in enumerate(e.questions, 1):
                 a = ans.get((c.id, e.id), {}).get(q.id)
-                v = value_text(q, a["value"]) if a else ""
-                cell = f"<div class='ans'>{h(v) if v else '<span class=meta>（未回答）</span>'}</div>"
+                mark, extra = "", ""
                 if show:
                     m = res["marks"][q.id]
                     if q.id in res["soft"]:  # 文字の不一致は「不正解」と言い切らない。未回答は回答欄に出ている
                         if res["soft"][q.id] == "unmatched":
-                            cell = "<span class='meta'>（自動判定では一致しませんでした。答えと見比べてください）</span> " + cell
+                            mark = "<span class='meta'>（自動判定では一致しませんでした。答えと見比べてください）</span>"
                     elif m is not None:
-                        cell = (f"<span class='{'ok' if m else 'ng'}'>{'○' if m else '×'}</span> ") + cell
+                        mark = f"<span class='{'ok' if m else 'ng'}'>{'○' if m else '×'}</span>"
                     elif not q.gradable:
-                        cell = "<span class='meta'>（自動採点の対象外）</span> " + cell
+                        mark = "<span class='meta'>（自動採点の対象外）</span>"
                     k = q.key()
                     if k["answer_text"]:
-                        cell += f"<div class='key'>答え：{h(k['answer_text'])}</div>"
+                        extra += f"<div class='sec key'><div class='lab'>答え</div>{_key_html(q, k['answer_text'])}</div>"
                     if q.explanation:
-                        cell += f"<div class='exp'>解説：{h(q.explanation)}</div>"
-                parts.append(f"<tr><th>{h(q.prompt)}</th><td>{cell}</td></tr>")
-            parts.append("</table>")
+                        extra += f"<div class='sec exp'><div class='lab'>解説</div>{_text_html(q.explanation)}</div>"
+                parts.append(f"<div class='q'><div class='qp'><span class='num'>Q{i}</span><span>{h(q.prompt)}</span></div>"
+                             f"<div class='sec ans'><div class='lab'>回答 {mark}</div>"
+                             f"{_answer_html(q, a['value'] if a else None)}</div>{extra}</div>")
             if notes.get((c.id, e.id)):
                 parts.append(f"<div class='memo'><b>メモ</b><div>{h(notes[(c.id, e.id)])}</div></div>")
     parts.append("</body></html>")

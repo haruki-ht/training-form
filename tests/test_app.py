@@ -834,3 +834,23 @@ def test_notes(admin):
     assert db.one("SELECT COUNT(*) n FROM notes WHERE body=?", ("開催回の削除で消える",))["n"] == 1
     admin.post(f"/admin/events/{eid}/delete", data={"confirm": "メモ"})
     assert db.one("SELECT COUNT(*) n FROM notes WHERE body=?", ("開催回の削除で消える",))["n"] == 0
+
+
+def test_download_html_layout():
+    """ダウンロード用 HTML：表の設問は表、解説は箇条書き、入力した改行は残す。文字は HTML として解釈しない。"""
+    from app.export import _answer_html, _key_html, _text_html
+    store.reload()
+    ex = store.courses["osint-advanced"].exercise("ho5")
+    q5, q6 = ex.question("q5"), ex.question("q6")
+    a = _answer_html(q5, {"cryptor.exe": {"VirusTotal の検知数": "57/70", "MalwareBazaar": "<b>なし</b>"}})
+    assert "<th>cryptor.exe</th><td>57/70</td><td>—</td><td>&lt;b&gt;なし&lt;/b&gt;</td>" in a and "main.exe" not in a
+    assert _key_html(q5, q5.key()["answer_text"]).count("<tr>") == 3
+    assert "未回答" in _answer_html(q5, None) and "未回答" in _answer_html(q5, {})
+    assert "以前の回答" in _answer_html(q5, "以前の回答")  # 形を変える前の文字列の回答
+    assert _answer_html(q6, "1行目\n2行目 <i>") == "<div class='txt'>1行目\n2行目 &lt;i&gt;</div>"
+    assert _text_html("前\n・a\n・<b>\n\n後") == "<p>前</p><ul><li>a</li><li>&lt;b&gt;</li></ul><p>後</p>"
+    for c in store.courses.values():  # すべての設問の答え・解説で壊れない
+        for e in c.exercises:
+            for q in e.questions:
+                t = _key_html(q, q.key()["answer_text"] or "") + _text_html(q.explanation or "")
+                assert t.count("<ul>") == t.count("</ul>") and t.count("<table>") == t.count("</table>")

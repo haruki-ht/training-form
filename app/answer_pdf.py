@@ -12,8 +12,8 @@ from .content import Course, Exercise, Question, answer_text
 PLACEHOLDER = "講座前に確認"  # 値が決まっていない設問の answer に入れている文言
 
 
-def grid_text_rows(q: Question, text: str) -> list[tuple[str, str]] | None:
-    """表（記述）の解答例が「行：値／値／値」の形なら、行ごとに「列：値」を並べた文にする（画面の表示と同じ判定）。"""
+def grid_text_cells(q: Question, text: str) -> list[tuple[str, list[str]]] | None:
+    """表（記述）の解答例が「行：値／値／値」の形なら、行ごとの値の並びにする（画面の fbTable と同じ判定）。"""
     out = []
     for line in [x for x in text.splitlines() if x.strip()]:
         r = next((x for x in q.rows if line.startswith(x + "：") or line.startswith(x + ":")), None)
@@ -22,8 +22,14 @@ def grid_text_rows(q: Question, text: str) -> list[tuple[str, str]] | None:
         cells = [c.strip() for c in line[len(r) + 1:].split("／")]
         if len(cells) != len(q.columns):
             return None
-        out.append((r, "\n".join(f"{c['label']}：{v}" for c, v in zip(q.columns, cells))))
+        out.append((r, cells))
     return out or None
+
+
+def grid_text_rows(q: Question, text: str) -> list[tuple[str, str]] | None:
+    """表（記述）の解答例を、行ごとに「列：値」を並べた文にする（PDF 用）。"""
+    rows = grid_text_cells(q, text)
+    return rows and [(r, "\n".join(f"{c['label']}：{v}" for c, v in zip(q.columns, cells))) for r, cells in rows]
 
 
 def question_view(q: Question, with_accept: bool) -> dict[str, Any]:
