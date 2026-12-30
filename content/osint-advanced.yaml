@@ -1549,11 +1549,13 @@ exercises:
       - id: q1
         type: short
         prompt: Q1. 対象ドメインが登録された日時を確認してください
-        answer: 2025/11/24
+        answer: '2025-11-24T11:56:46Z'
         auto_grade: true
-        explanation: 参考：Whoxy（https://www.whoxy.com/kjarz.com）
+        explanation: 参考：whois kjarz[.]com
         pattern:
           - '(?=.*(?:2025\D0?11\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?nov[a-z]*\.?,?\s?2025|nov[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025)).*'
+        accept:
+          - 2025-11-24 11:56:46 (UTC)
       - id: q2
         type: short
         prompt: Q2. 対象ドメインに割り当てられた IP アドレスを確認してください（2025年）
@@ -1571,24 +1573,32 @@ exercises:
         volatile: true
         pattern:
           - '(?=.*(?:2025\D0?11\D0?24(?!\d)|(?<!\d)0?24(?:st|nd|rd|th)?\s?nov[a-z]*\.?,?\s?2025|nov[a-z]*\.?\s?0?24(?:st|nd|rd|th)?,?\s?2025))(?=.*(?:2026\D0?2\D0?22(?!\d)|(?<!\d)0?22(?:st|nd|rd|th)?\s?feb[a-z]*\.?,?\s?2026|feb[a-z]*\.?\s?0?22(?:st|nd|rd|th)?,?\s?2026)).*'
+        accept:
+          - Nov 24 11:13:01 2025 GMT-Feb 22 11:13:00 2026 GMT
       - id: q4
         type: short
         prompt: Q4. サイトにアクセスした時にコピーされたコードからアクセスした可能性があるファイルのハッシュ値を確認してください
         placeholder: SHA-256
         answer: 086d9294348d95feb9f740db515f9708d2ab76cfa15815b7c7f79122932900de
         auto_grade: true
-        explanation: j.txt の SHA-256。VirusTotal で確認できる
+        explanation: |
+          j.txt の SHA-256。VirusTotal で確認できる
+          https://www.virustotal.com/gui/file/086d9294348d95feb9f740db515f9708d2ab76cfa15815b7c7f79122932900de
       - id: q5
         type: short
         prompt: Q5. Q4 のファイルが実行された場合にアクセスする可能性がある URL を解答してください
         answer: https[:]//kjarz[.]com/BMUAUFKZ.msi
         accept: ["https://kjarz.com/BMUAUFKZ.msi"]
         auto_grade: true
+        explanation: |
+          VirusTotal で確認できる
+          https://www.virustotal.com/gui/file/086d9294348d95feb9f740db515f9708d2ab76cfa15815b7c7f79122932900de
       - id: q6
         type: long
         prompt: Q6. Q5 のファイルのハッシュ値と、実行時に接続する可能性がある IP アドレスとポート番号（正規サービスを除く）を解答してください
         answer: ハッシュ値：8986d305ceed84c8dbc430ae7caf31b645f22fe5c4c29bca869eaee9abc46585 ／ 通信先：212.11.64[.]95:56001
         auto_grade: false
+        explanation: https://www.virustotal.com/gui/file/8986d305ceed84c8dbc430ae7caf31b645f22fe5c4c29bca869eaee9abc46585/behavior
 
   - id: ho2
     kind: handson
