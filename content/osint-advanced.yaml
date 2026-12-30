@@ -1615,6 +1615,9 @@ exercises:
     note: |
       SHA256：6f281e89…（ZIP、MalwareBazaar 登録）。Phantom Stealer（インフォスティーラー）。2025年11月〜2026年1月に欧州の製造・物流などを狙ったフィッシングで配布が報告されている（Group-IB）。
       日本語の解説：Proofpoint「Stealerium および Phantom インフォスティーラー」
+      Q4（2026-12-30 確認）：一般的な機能は Group-IB（2026-03-31）と Splunk（2026-07-28）の記事による。永続化のタグは以前の解答例から引き継いだもので、MalwareBazaar は自動アクセスを受け付けず再確認できていない。
+      Q3 の送信元 216.131.77[.]250 は、Group-IB の記事の IoC にも載っている（同じ配布活動の可能性）。
+      Q5 は未記入。添付と同じ名前の exe（PO#_30VB09_Materials&Specification.exe）の Joe Sandbox の公開レポートが検索で見つかる。候補：https://www.joesandbox.com/analysis/1830535/0/html （自動アクセス不可のため内容は未確認。ブラウザで開き、ファイル名とハッシュ値を照合してから通信先を記入する）
       旧ハンズオン3（eb72147f…、Emotet）は検体が古いため差し替え。解答例は講座前に MalwareBazaar・VirusTotal で確認する（Q2 の YARA Signatures の名前と VirusTotal の検知数を含む）。
     questions:
       - id: q1
@@ -1643,9 +1646,25 @@ exercises:
         explanation: MalwareBazaar の Reporter のコメント（Malicious email）に、メールの情報が記載されている
       - id: q4
         type: long
-        prompt: Q4. 対象ファイルが動作した際の挙動（窃取される情報など）を調査してください
-        answer: 認証情報、ブラウザのデータ（保存パスワード・Cookie）、暗号資産ウォレット、クリップボードなどを窃取する。サンドボックスで永続化（persistence）のタグが付いている
+        prompt: Q4. 対象ファイルが動作した際の挙動（窃取される情報など）を、公開されているサンドボックスの解析結果や、ファミリー名で見つかる解説記事から調査してください（検体は実行しないでください）
+        answer: |
+          [この検体の解析結果]
+          ・永続化（persistence）のタグが付いている（端末を再起動しても動き続けるおそれがある）
+          [Phantom Stealer の一般的な機能（解説記事）]
+          ・窃取：ブラウザの保存パスワード・Cookie・カード情報、暗号資産ウォレット、メール・チャット（Outlook・Discord など）の情報、Wi-Fi の認証情報
+          ・監視：キー入力、クリップボード、スクリーンショット
+          ・永続化：レジストリの Run キーやスタートアップフォルダへの登録
+          ・送信：Telegram、Discord、SMTP、FTP
         auto_grade: false
+        explanation: |
+          調べ方は2つある。
+          ①ハッシュ値で MalwareBazaar を検索し、Vendor Threat Intelligence からサンドボックス（Triage など）の公開済みの結果を見る
+          ②Q2 で分かったファミリー名（Phantom Stealer）で解説記事を探す
+          ②はファミリー全般の機能で、この検体で実際に起きたこととは限らない。報告では「この検体で確認できたこと」と「一般に知られている機能」を分けて書く。
+          被害の範囲を見積もるときは、確認できていない機能も含めて、盗まれた可能性があるものとして対応する（Q6）。
+          参考：
+          Group-IB：https://www.group-ib.com/blog/phantom-stealer-credential-theft/
+          Splunk：https://www.splunk.com/en_us/blog/security/phantom-stealer-shellcode-steganography-credential-theft.html
       - id: q5
         type: long
         prompt: Q5. 対象ファイルの通信先を特定してください
