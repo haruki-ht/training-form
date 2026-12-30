@@ -2016,15 +2016,17 @@ exercises:
         rows: [main.exe, cryptor.exe]
         columns: [VirusTotal の検知数, 初回登録日, MalwareBazaar]
         answer: |-
-          main.exe：登録なし／なし（登録がないため）／講座前に確認して記入
-          cryptor.exe：講座前に確認して記入／講座前に確認して記入／講座前に確認して記入
+          main.exe：登録なし／なし（登録がないため）／登録なし
+          cryptor.exe：57/70／2025-07-16／登録なし
         auto_grade: false
         volatile: true
         explanation: |
           ・main.exe は、OneDrive・SharePoint からデータを持ち出すために使われたファイル（注意喚起の Table 4）
           ・初回登録日は VirusTotal に初めて登録された日で、作成日や攻撃に使われた日とは限らない
-          ・main.exe は VirusTotal に登録がない（2026-12-30 時点）。CISA・FBI などが悪性と公表したファイルでも、登録されていないことがある。「登録なし」は安全という意味ではない
-          ・cryptor.exe は、注意喚起の出典にも VirusTotal のページが挙げられている
+          解答は 2026-12-30 時点の結果。検知数は日によって変わる。
+          ・main.exe は VirusTotal にも MalwareBazaar にも登録がない。CISA・FBI などが悪性と公表したファイルでも、登録されていないことがある。「登録なし」は安全という意味ではない
+          ・cryptor.exe は VirusTotal では多くの製品が検知しているが、MalwareBazaar には登録がない。1つのサービスだけで判断せず、複数で確認する
+          ・cryptor.exe の VirusTotal のページは、注意喚起の出典にも挙げられている
       - id: q6
         type: long
         prompt: 上記を踏まえ、自組織で優先して実施する対策を検討してください
