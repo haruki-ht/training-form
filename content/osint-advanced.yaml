@@ -1617,7 +1617,7 @@ exercises:
       日本語の解説：Proofpoint「Stealerium および Phantom インフォスティーラー」
       Q4（2026-12-30 確認）：一般的な機能は Group-IB（2026-03-31）と Splunk（2026-07-28）の記事による。永続化のタグは以前の解答例から引き継いだもので、MalwareBazaar は自動アクセスを受け付けず再確認できていない。
       Q3 の送信元 216.131.77[.]250 は、Group-IB の記事の IoC にも載っている（同じ配布活動の可能性）。
-      Q5 は未記入。添付と同じ名前の exe（PO#_30VB09_Materials&Specification.exe）の Joe Sandbox の公開レポートが検索で見つかる。候補：https://www.joesandbox.com/analysis/1830535/0/html （自動アクセス不可のため内容は未確認。ブラウザで開き、ファイル名とハッシュ値を照合してから通信先を記入する）
+      Q5 の通信先は 2026-12-30 に講師が記入。添付と同じ名前の exe の Joe Sandbox の公開レポートの候補：https://www.joesandbox.com/analysis/1830535/0/html
       旧ハンズオン3（eb72147f…、Emotet）は検体が古いため差し替え。解答例は講座前に MalwareBazaar・VirusTotal で確認する（Q2 の YARA Signatures の名前と VirusTotal の検知数を含む）。
     questions:
       - id: q1
@@ -1707,10 +1707,10 @@ exercises:
       ① Web を狙う悪性のスキャン。AbuseIPDB に 2026年11月の報告が多数（WordPress の脆弱性 CVE-2017-5487 を狙うアクセス、Bad Web Bot、Web App Attack）
       ② Shodan の調査用スキャナ（census*.shodan.io）。GreyNoise では benign の想定
          → 2026-12-23 に 71.6.165[.]200（census12.shodan.io）へ差し替え。旧 198.20.69[.]74 は逆引きが *.unassigned.ord.singlehop.net に変わり、Shodan のスキャナと確認できなくなったため
-         差し替え先は逆引きと正引きが一致し、Shodan のホストページにも「scanner」のタグがある。GreyNoise は未確認（Benign の想定）
+         差し替え先は逆引きと正引きが一致し、Shodan のホストページにも「scanner」のタグがある。GreyNoise は benign（2026-12-30 確認）
       ③ URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録（2026年11月）。チャレンジ6-3 と同じホスト
       ④ Google の検索クローラ（Googlebot）。逆引き crawl-66-249-66-1.googlebot.com と、その正引きが一致する
-      Q1（Whois）・Q2（GreyNoise）・Q4（Shodan）は 2026-12-23 に確認した値。Q3（AbuseIPDB）・Q5（URLhaus・MalwareBazaar）は未確認。
+      Q1（Whois）・Q2（GreyNoise）・Q4（Shodan）は 2026-12-23 に確認した値。Q2 の②・Q3（AbuseIPDB）・Q5（URLhaus・MalwareBazaar）と Q4 の③は 2026-12-30 に講師が確認した値。
       ⑤ Google Cloud の IP アドレス（逆引き *.bc.googleusercontent.com）。AbuseIPDB に 2026年5月の Web App Attack の報告がある
     questions:
       - id: q1
@@ -1734,7 +1734,7 @@ exercises:
         columns: [分類・Actor, 該当するか]
         answer: |
           ① 103.155.27[.]78：観測なし／該当する記録なし
-          ② 71.6.165[.]200：benign／Shodan の探索元の可能性）
+          ② 71.6.165[.]200：benign／Shodan の探索元の可能性
           ③ 108.165.95[.]35：観測なし／該当する記録なし
           ④ 66.249.66[.]1：benign／正規の業務サービス（Google Bot）
           ⑤ 34.9.54[.]183：観測なし／該当する記録なし
@@ -1749,15 +1749,14 @@ exercises:
         answer: |
           ① 103.155.27[.]78：38／Bad Web Bot,Web App Attack,Brute-Force,Hacking,DDoS Attack
           ② 71.6.165[.]200：93,871／Port Scan,Hacking,Web App Attack,Brute-Force,Bad Web Bot
-          ③ 108.165.95[.]35：111／Hacking,Port Scan,Brute-Force,Brute-Force,Brute-Force
+          ③ 108.165.95[.]35：111／Hacking,Port Scan,Brute-Force
           ④ 66.249.66[.]1：0／記録なし
           ⑤ 34.9.54[.]183：57／不審なアクティビティに関する記録はない
         auto_grade: false
         volatile: true
         explanation: |
-          ① は 2026年11月の報告が多数（WordPress の脆弱性 CVE-2017-5487 を狙うアクセス、Bad Web Bot、Web App Attack）の想定。
-
-          ⑤ は 2026年5月の Web App Attack の報告がある想定。報告の時期も確認する。
+          件数だけで危険かどうかを判断しない。5つの中で報告が最も多い② は、Shodan の調査用スキャナである（Q2・逆引きで確認）。
+          件数に加えて、報告の内容と時期を確認する。古い報告だけなら、今の利用者とは関係がないことがある。
       - id: q4
         type: grid_text
         prompt: Q4. Shodan で、稼働しているポート・サービスを確認してください
@@ -1765,10 +1764,10 @@ exercises:
         columns: [ポート・サービス]
         answer: |-
           ① 103.155.27[.]78：登録なし
-          ② 71.6.165[.]200：22（OpenSSH 7.6p1）、111、9002。「scanner」のタグあり
-          ③ 108.165.95[.]35：22（SSH）、23、443、8080 など18のポート。nginx 1.18.0・1.24.0
+          ② 71.6.165[.]200：22（OpenSSH 7.6p1）、111/udp（portmapper）、9002（ZeroMQ）。「scanner」のタグあり
+          ③ 108.165.95[.]35：22・2222（SSH）、443・1080・3333・7777・9111・9999（HTTP）、8080・9103（nginx）、23、3478/udp、5555、6379、9919
           ④ 66.249.66[.]1：登録なし
-          ⑤ 34.9.54[.]183：22（OpenSSH 10.0）、443
+          ⑤ 34.9.54[.]183：22（OpenSSH 10.0）、443（Kubernetes）
         auto_grade: false
         volatile: true
       - id: q5
@@ -1784,14 +1783,14 @@ exercises:
           ⑤ 34.9.54[.]183：IoTマルウェア(mirai, mozi),CoinMiner,Worm の配布元として記録あり
         auto_grade: false
         volatile: true
-        explanation: ③ は URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録（2026年11月）の想定。チャレンジ6-3 と同じホスト
+        explanation: ③ は URLhaus にマルウェア（Mirai／Gafgyt 系）の配布元として登録されている。チャレンジ6-3 と同じホスト
       - id: q6
         type: grid_text
         prompt: Q6. 各 IP アドレスへの対応（ブロック・監視・対応不要）と根拠を記載してください
         rows: ["① 103.155.27[.]78", "② 71.6.165[.]200", "③ 108.165.95[.]35", "④ 66.249.66[.]1", "⑤ 34.9.54[.]183"]
         columns: [対応, 根拠]
         answer: |-
-          ① 103.155.27[.]78：ブロック／悪性のスキャン。WAF やファイアウォールでブロックしてよい
+          ① 103.155.27[.]78：ブロック／悪性のスキャン（AbuseIPDB に Web App Attack・DDoS Attack などの報告）。WAF やファイアウォールでブロックしてよい
           ② 71.6.165[.]200：対応不要または監視／調査目的のスキャン（Shodan。逆引きと正引きが census12.shodan.io で一致）。自組織の公開状況が調べられていることは把握する
           ③ 108.165.95[.]35：ブロック／マルウェアの配布元。通信先として自組織のログに出ていないかも確認する
           ④ 66.249.66[.]1：対応不要／正規の検索クローラ（Googlebot）。ブロックすると検索結果に影響する。User-Agent だけでなく逆引き・正引きで確認する
