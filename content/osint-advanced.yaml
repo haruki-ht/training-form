@@ -1879,23 +1879,24 @@ exercises:
           VirusTotal で Q3 の IP アドレスの Relations（Communicating Files）を確認する。
           レポートの IoC を起点に、レポートに載っていない関連ファイルを見つける（ピボット）。
       - id: q5
-        type: long
-        prompt: レポートの不正な通信先の割り当て地域と、GreyNoise・AbuseIPDB・abuse.ch での現状を確認してください
-        answer: |
-          [割り当て地域]
-          ・103.77.242[.]187：ベトナム（VPSMMO COMPANY LIMITED）
-          ・160.187.147[.]119：ベトナム（Fastvm Company Limited）
-          ・84.247.145[.]65：ドイツ（Contabo GmbH）
-          ・210.183.177[.]217：韓国（Korea Telecom）。侵害された正規のサーバ
-          ・103.249.117[.]183：ベトナム（FUTE JOINT STOCK COMPANY）
-          ほかに Gmail の拡張機能の通信先 sweet-iki-4263.holy[.]jp（日本の無料ホスティングサービス）
-          [現状（2026-12-30 時点）]
-          ・GreyNoise：5つとも観測なし（Not Observed）
-          ・AbuseIPDB：160.187.147[.]119 に2件の報告（Exploited Host など）。ほかの4つは登録なし
-          ・abuse.ch：103.77.242[.]187 は登録なし。ほかの4つは、サービスが一時的に使えず未確認
+        type: grid_text
+        prompt: レポートの末尾の IoC に記載された5つの IP アドレスについて、割り当て国と、GreyNoise・AbuseIPDB・abuse.ch での現状を確認してください
+        input_hint: 現状は「登録なし」「報告10件」のように短く記入してください。調べられなかった項目は「未確認」と記入してください（順不同）
+        rows: ["1", "2", "3", "4", "5"]
+        columns: [IP アドレス, 国, GreyNoise, AbuseIPDB, abuse.ch]
+        answer: |-
+          1：103.77.242[.]187／ベトナム／観測なし／登録なし／登録なし
+          2：160.187.147[.]119／ベトナム／観測なし／報告2件（Exploited Host など）／未確認
+          3：84.247.145[.]65／ドイツ／観測なし／登録なし／未確認
+          4：210.183.177[.]217／韓国／観測なし／登録なし／未確認
+          5：103.249.117[.]183／ベトナム／観測なし／登録なし／未確認
         auto_grade: false
         volatile: true
         explanation: |
+          解答は 2026-12-30 時点の結果。abuse.ch の「未確認」は、確認時にサービスが一時的に使えなかったもの。
+          ・割り当て組織は、上から順に VPSMMO COMPANY LIMITED、Fastvm Company Limited、Contabo GmbH、Korea Telecom、FUTE JOINT STOCK COMPANY
+          ・210.183.177[.]217 は、侵害された韓国の正規サーバ。国や組織だけで攻撃者のサーバとは判断できない
+          ・IoC には Gmail の拡張機能の通信先 sweet-iki-4263.holy[.]jp（日本の無料ホスティングサービス）も載っている
           ・GreyNoise：C2 サーバは自分からスキャンしないため、観測されていない（noise：false）ことが多い。「観測なし＝安全」ではない
           ・AbuseIPDB・abuse.ch：報告や登録の有無と時期を確認する
           ・ほとんどのサービスに記録がなくても、レポートで C&C サーバと確認された事実は変わらない。標的を絞った攻撃の通信先は、公開の報告に載りにくい
