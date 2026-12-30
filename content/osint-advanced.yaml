@@ -1995,12 +1995,14 @@ exercises:
         rows: ["103.125.234[.]14", "123.184.143[.]105", "91.201.66[.]146"]
         columns: [国, GreyNoise, AbuseIPDB]
         answer: |-
-          103.125.234[.]14：日本（Owl Limited）／観測なし／講座前に確認して記入
-          123.184.143[.]105：中国（China Telecom 遼寧省）／講座前に確認して記入／講座前に確認して記入
-          91.201.66[.]146：イタリア（Melbikomas UAB）／講座前に確認して記入／講座前に確認して記入
+          103.125.234[.]14：日本（Owl Limited）／観測なし／報告1件（最終は約2年前）
+          123.184.143[.]105：中国（China Telecom 遼寧省）／観測なし／登録なし
+          91.201.66[.]146：イタリア（Melbikomas UAB）／観測なし／報告9件（最終は約2か月前）
         auto_grade: false
         volatile: true
         explanation: |
+          GreyNoise・AbuseIPDB は 2026-12-30 時点の結果。
+          ・3つのうち、最近も報告があるのは 91.201.66[.]146 だけ。「観測なし」「登録なし」は安全という意味ではない
           ・日本の IP アドレスも攻撃に使われている。国だけで安全とは判断できない
           ・91.201.66[.]146 は、登録上の国はイタリアだが、組織（Melbikomas UAB）はリトアニアの企業。割り当て国は、攻撃者のいる場所を示すものではない
           ・注意喚起にも「過去の IP アドレスの可能性があるため、ブロックする前に確認する」とある。使われたのは約1年前なので、今の状況を確認してから判断する
@@ -2010,18 +2012,19 @@ exercises:
           注意喚起に記載された次の2つのファイルのハッシュ値（SHA256）を VirusTotal・MalwareBazaar で検索し、検知状況と初回登録日を確認してください
           main.exe：2dc70a12d158d437e45a55b1d52f3d61c6082a1e1667573302ba3b62813e2751
           cryptor.exe：91f8fc7a3290611e28a35a403fd815554d9d856006cc2ee91ccdb64057ae53b0
-        input_hint: 初回登録日は VirusTotal の First Submission、MalwareBazaar は登録の有無を記入してください
+        input_hint: 初回登録日は VirusTotal の First Submission、MalwareBazaar は登録の有無を記入してください。見つからない場合は「登録なし」と記入してください
         rows: [main.exe, cryptor.exe]
         columns: [VirusTotal の検知数, 初回登録日, MalwareBazaar]
         answer: |-
-          main.exe：講座前に確認して記入／講座前に確認して記入／講座前に確認して記入
+          main.exe：登録なし／なし（登録がないため）／講座前に確認して記入
           cryptor.exe：講座前に確認して記入／講座前に確認して記入／講座前に確認して記入
         auto_grade: false
         volatile: true
         explanation: |
           ・main.exe は、OneDrive・SharePoint からデータを持ち出すために使われたファイル（注意喚起の Table 4）
           ・初回登録日は VirusTotal に初めて登録された日で、作成日や攻撃に使われた日とは限らない
-          ・登録がないことは、安全という意味ではない
+          ・main.exe は VirusTotal に登録がない（2026-12-30 時点）。CISA・FBI などが悪性と公表したファイルでも、登録されていないことがある。「登録なし」は安全という意味ではない
+          ・cryptor.exe は、注意喚起の出典にも VirusTotal のページが挙げられている
       - id: q6
         type: long
         prompt: 上記を踏まえ、自組織で優先して実施する対策を検討してください
