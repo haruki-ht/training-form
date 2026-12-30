@@ -1930,7 +1930,7 @@ exercises:
     note: |
       旧ハンズオン6（Phobos、2024年2月の注意喚起）を、2026年8月公開の Gunra の注意喚起に差し替え。
       旧 Q2・Q4・Q6（ドメインの作成日、逆引き Whois、メールサービスの種類）は Whoxy などの Whois 調査が前提のため削除し、ransomware.live・GreyNoise・AbuseIPDB を使う問いにした。
-      解答例は 2026年12月18日時点（Q4 の割り当て国と GreyNoise は 12月23日）。講座前に再確認する。
+      解答例は 2026年12月18日時点（Q2 は 12月30日に ransomware.live の公開 API で再集計。Q4 の割り当て国と GreyNoise は 12月23日）。講座前に再確認する。
       Q5（2026-12-30 変更）：注意喚起の Table 4 の4つから2つに絞って表にした。外したもの：もう1つの main.exe 834efe9b392c6c000877ea5613a079445affc16fe8af5997d68c55cafc95e5d1、msmp.exe a82e496b7b5279cb6b93393ec167dd3f50aff1557366784b25f9e51cb23689d9
       Q4（2026-12-30 変更）：11個の IP アドレスから、国の異なる3つに絞って表にした。外したもの：70.36.99[.]82（米国、Perfect International。GreyNoise は観測なし）、67.43.53[.]10（米国、ColoGuys）、211.21.210[.]181（台湾、中華電信 HiNet）、182.204.21[.]240・182.204.16[.]112・123.244.187[.]144・182.204.39[.]118・123.246.37[.]108（中国、China Telecom 遼寧省）
     questions:
@@ -1959,25 +1959,25 @@ exercises:
         fields:
           - id: count
             label: 被害組織の件数
-            answer: 54件（28か国）
+            answer: 62件（31か国）
           - id: country
             label: 多い国
-            answer: 韓国 6、ブラジル 6、スペイン 4、ウルグアイ・タイ・香港 各3（日本は上位10か国に入っていない）
+            answer: 韓国 9、ブラジル 6、香港・スペイン 各4、ウルグアイ・タイ 各3（日本は2）
             multiline: true
             input_hint: 多い順に3つ以上
           - id: industry
             label: 多い業種
-            answer: 製造 13、専門サービス 9、医療 8、テクノロジー 6
+            answer: 製造 17、専門サービス 10、医療 8、テクノロジー 6、運輸 5
             multiline: true
             input_hint: 多い順に3つ以上
           - id: last
             label: 最後の被害公開日
-            answer: 2026-09-04
+            answer: 2026-12-27
         auto_grade: false
         volatile: true
         explanation: |
           https://www.ransomware.live/group/gunra
-          解答は 2026-12-18 時点の結果。最初の被害は 2025-04-07。件数や順位は、被害が公開されるたびに変わる。
+          解答は 2026-12-30 時点の結果。最初の被害は 2025-04-07。件数や順位は、被害が公開されるたびに変わる。
 
           リークサイトに公開された被害のみが載る。身代金を支払った組織などは載らない点に注意（基礎講座：事実と推測を分ける）。
       - id: q3
