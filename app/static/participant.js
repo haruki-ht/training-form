@@ -158,7 +158,7 @@
       act.append(el("button", {text: "提出する", onclick: submit}),
         el("span", {class: "savestate", id: "savestate", text: "入力内容は自動で保存されます"}));
     }
-    if (d.revealed && !d.submitted && d.status !== "none") act.append(el("span", {}, badge(d.status), " 提出前に解答が公開されました"));
+    if (d.revealed && !d.submitted && d.status !== "none") act.append(el("span", {}, d.status !== "submitted" ? badge(d.status) : null, " 提出前に解答が公開されました"));
     if (!d.accepting) act.append(el("span", {class: "badge b-closed", text: "受付終了"}));
     if (d.revealed) act.append(el("span", {class: "muted", text: "解答が公開されました。自分の回答と見比べてください。"}));
     box.append(act);

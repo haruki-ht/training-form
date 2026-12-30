@@ -449,7 +449,7 @@ def test_fields_content():
     store.reload()
     found = {(c.id, e.id, q.id): q for c in store.courses.values() for e in c.exercises for q in e.questions
              if q.type == "fields"}
-    assert len(found) == 24 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
+    assert len(found) == 23 and {k for k, q in found.items() if q.gradable} == set(FIELD_ANSWERS)
     for k, good in FIELD_ANSWERS.items():
         q = found[k]
         assert grade(q, good) is True, k
@@ -688,6 +688,10 @@ def test_revealed_without_submit(admin):
     assert x["status"] == d["status"] == "partial" and x["score"] == 1 and d["submitted"] is False
     assert item("ch1-2")["status"] == "none"  # 空のまま公開されたもの
     assert "入力中" not in p.get("/p/download").text
+    # 採点対象の設問がない演習は「提出済」と書かない
+    p.put("/api/p/ex/osint-advanced/ho4", json={"values": {"q1": "x", "q2": {"1件目": {"ファイル名": "a.lnk"}}}, "submit": False}, headers=H)
+    reveal("ho4", True)
+    assert item("ho4")["label"] == "解答公開" and "提出済" not in p.get("/p/download").text
     # 講師の画面では未提出と分かる。公開を取り消せば続きを書いて提出できる
     row = admin.get(f"/api/a/events/{eid}/board?course=osint-advanced").json()["rows"][0]
     assert row["cells"]["ch1-1"]["status"] == "draft"

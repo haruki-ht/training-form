@@ -7,7 +7,7 @@ import json
 
 from .content import Course, MODES, value_text
 from .db import DB, fmt_time
-from .service import STATUS_LABEL, Service
+from .service import Service
 
 
 def answers_csv(svc: Service, ev: dict) -> str:
@@ -132,7 +132,7 @@ def participant_html(svc: Service, ev: dict, p: dict, generated: str) -> str:
             show = st["revealed"] or (ev["instant_feedback"] and sub and sub["status"] == "submitted")
             score = f"　正解を確認できた設問 {res['score']}/{res['total']}" if show and res["total"] else ""
             parts.append(f"<h3>{h(e.title)}<span class='badge'>{h(c.kind_label(e.kind))}</span>"
-                         f"<span class='badge'>{h(STATUS_LABEL[res['p_status']] if show else ('提出済' if sub and sub['status'] == 'submitted' else '未提出'))}</span></h3>")
+                         f"<span class='badge'>{h(res['p_label'] if show else ('提出済' if sub and sub['status'] == 'submitted' else '未提出'))}</span></h3>")
             if sub and sub["submitted_at"]:
                 parts.append(f"<p class='meta'>提出：{h(fmt_time(sub['submitted_at']))}{h(score)}</p>")
             if e.context:

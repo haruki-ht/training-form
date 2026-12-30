@@ -233,7 +233,7 @@ def p_state(request: Request):
             status = res["p_status"] if show or res["status"] in ("none", "draft") else "submitted"
             exs.append({"id": e.id, "kind": e.kind, "title": e.title, "chapter": e.chapter, "minutes": e.minutes,
                         "mode": e.mode, "accepting": st["accepting"], "revealed": st["revealed"],
-                        "hints": len(st["hints"]), "status": status, "label": STATUS_LABEL[status],
+                        "hints": len(st["hints"]), "status": status, "label": res["p_label"] if show else STATUS_LABEL[status],
                         "score": res["score"] if show else None, "total": res["total"] if show else None})
         courses.append({"id": c.id, "title": c.title, "description": c.description,
                         "kinds": [k for k in c.kinds if any(x["kind"] == k["id"] for x in exs)], "exercises": exs})
