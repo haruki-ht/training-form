@@ -1935,24 +1935,49 @@ exercises:
       Q4（2026-12-30 変更）：11個の IP アドレスから、国の異なる3つに絞って表にした。外したもの：70.36.99[.]82（米国、Perfect International。GreyNoise は観測なし）、67.43.53[.]10（米国、ColoGuys）、211.21.210[.]181（台湾、中華電信 HiNet）、182.204.21[.]240・182.204.16[.]112・123.244.187[.]144・182.204.39[.]118・123.246.37[.]108（中国、China Telecom 遼寧省）
     questions:
       - id: q1
-        type: long
+        type: fields
         prompt: Gunra の観測開始時期と、攻撃の手口（提供形態・恐喝の方法）を確認してください
-        answer: |
-          2025年4月に FBI が初観測。2022年に流出した Conti のソースコードを基にしている。2026年初めから RaaS（アフィリエイトプログラム）として提供
-          二重恐喝（データを窃取してから暗号化し、リークサイトで公開すると脅す。データの販売も行う）。身代金要求文を各フォルダに置き、5〜7日以内に qTox で連絡するよう求める
+        fields:
+          - id: start
+            label: 観測開始時期
+            answer: 2025年4月（FBI が初観測）
+          - id: model
+            label: 提供形態
+            answer: RaaS（2026年初めからアフィリエイトプログラムとして提供）
+          - id: extortion
+            label: 恐喝の方法
+            answer: 二重恐喝（データを窃取してから暗号化し、リークサイトで公開すると脅す。データの販売も行う）
+            multiline: true
         auto_grade: false
-        explanation: AhnLab などが北朝鮮の Lazarus との関連を指摘している
+        explanation: |
+          ・2022年に流出した Conti のソースコードを基にしている
+          ・身代金要求文を各フォルダに置き、5〜7日以内に qTox で連絡するよう求める
+          ・AhnLab などが北朝鮮の Lazarus との関連を指摘している
       - id: q2
-        type: long
+        type: fields
         prompt: ransomware.live で、被害組織の件数・国・業種の傾向と最後の被害公開日を確認してください
-        answer: |
-          被害組織 54件、28か国。上位は韓国 6、ブラジル 6、スペイン 4、ウルグアイ・タイ・香港 各3（日本は上位10か国に入っていない）
-          業種は製造 13、専門サービス 9、医療 8、テクノロジー 6
-          最初の被害 2025-04-07、最後の被害公開 2026-09-04（その後は公開なし）
+        fields:
+          - id: count
+            label: 被害組織の件数
+            answer: 54件（28か国）
+          - id: country
+            label: 多い国
+            answer: 韓国 6、ブラジル 6、スペイン 4、ウルグアイ・タイ・香港 各3（日本は上位10か国に入っていない）
+            multiline: true
+            input_hint: 多い順に3つ以上
+          - id: industry
+            label: 多い業種
+            answer: 製造 13、専門サービス 9、医療 8、テクノロジー 6
+            multiline: true
+            input_hint: 多い順に3つ以上
+          - id: last
+            label: 最後の被害公開日
+            answer: 2026-09-04
         auto_grade: false
         volatile: true
         explanation: |
           https://www.ransomware.live/group/gunra
+          解答は 2026-12-18 時点の結果。最初の被害は 2025-04-07。件数や順位は、被害が公開されるたびに変わる。
 
           リークサイトに公開された被害のみが載る。身代金を支払った組織などは載らない点に注意（基礎講座：事実と推測を分ける）。
       - id: q3
