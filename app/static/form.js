@@ -95,7 +95,7 @@ function renderExercise(root, data, onChange) {
         }
         t.append(tr);
       }
-      box.append(t);
+      box.append(el("div", {class: "grid-x"}, t));  // 列が多い表は、狭い画面では表の中だけ横に動かす
     } else if (q.type === "fields") {
       // 見出し付きの欄を並べる。値は {欄の id: 文字列}
       const cur = v && typeof v === "object" && !Array.isArray(v) ? v : {};
